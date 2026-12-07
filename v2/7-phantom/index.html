@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<!-- Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. -->
+<!--
+  PHANTOM.exe – Lecturio Messe-Game (Runde 2, Prototyp 7)
+  Ablauf: Start → Hacker-Profil (Codename + 3 „harmlose“ Fragen) → Boot → 4 Missionen (Quellen öffnen,
+  Infokarten sammeln, Karten + KI-Werkzeug in der KI-Schmiede kombinieren) → TWIST 1: Seitenwechsel
+  (Deniz Yılmaz entlarvt Mail, Anruf, Videocall) → Absturz PHANTOM.exe → TWIST 2: Sicherheitsfragen-Reveal → Endscreen.
+
+  Datenschutz: Profil-Eingaben liegen NUR im Arbeitsspeicher (JS-Variable). Kein localStorage/sessionStorage,
+  keine Netzwerkaufrufe. Beim Reveal werden sie gelöscht (nur maskiert angezeigt), bei Neustart/Reset ebenfalls.
+
+  Verantwortung: Alle Angriffe sind spielerisch abstrahiert (Karten kombinieren). Keine echten Befehle,
+  Tools, Prompts oder Anleitungen.
+
+  Test-Parameter (URL):
+    ?mission=1..4   direkt in Mission N (Demo-Profil, Karten früherer Missionen bereits im Inventar)
+    ?twist=1        direkt zum Seitenwechsel (Intro als Deniz Yılmaz)
+    ?twist=2 / =3   direkt zu Angriff 2 (Anruf) bzw. 3 (Videocall) auf der Opferseite
+    ?crash=1        direkt zum Absturz von PHANTOM.exe
+    ?end=1          direkt zum Sicherheitsfragen-Reveal (Twist 2)
+    ?end=2          direkt zum Endscreen
+    ?fast=1         (kombinierbar) sehr schnelle Tipp-Animationen
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b100d">
+<title>PHANTOM.exe – Lecturio Messe-Game</title>
+<style>
+/* Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. */
+:root{
+  --g:#5aaa32;--gd:#47891f;--gl:#e7f4df;--y:#fdd98a;--o:#f5a623;--c:#fff3da;--ink:#2b2b2b;--mut:#6b6b6b;--line:#e6e1d6;--r:#e0574f;--rl:#fbe3e1;
+  --bg:#0b100d;--pan:#141e18;--tl:#26362c;--tg:#8bd65e;--dim:#88a291;
+  --mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,Menlo,monospace;
+  --sans:"Open Sans","Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#040705;overscroll-behavior:none}
+body{overflow:hidden;font-family:var(--sans);color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font-family:inherit;cursor:pointer;color:inherit}
+#app{position:relative;max-width:720px;height:100vh;height:100dvh;margin:0 auto;overflow:hidden;background:var(--bg);box-shadow:0 0 60px rgba(0,0,0,.5)}
+.ph-screen{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden}
+.ph-screen.active{display:flex}
+
+/* ---------- Keyframes ---------- */
+@keyframes blink{50%{opacity:0}}
+@keyframes pulse{from{opacity:1}to{opacity:.5}}
+@keyframes up{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes winIn{0%{opacity:0;transform:scale(.94) translateX(-6px)}40%{opacity:1;transform:scale(1.01) translateX(4px)}100%{transform:none}}
+@keyframes chipIn{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:none}}
+@keyframes shake{0%,100%{transform:translate(0,0)}15%{transform:translate(-7px,2px)}30%{transform:translate(6px,-3px)}45%{transform:translate(-5px,1px)}60%{transform:translate(5px,2px)}75%{transform:translate(-3px,-1px)}}
+@keyframes tokp{0%,100%{box-shadow:0 0 0 0 rgba(245,166,35,.0)}50%{box-shadow:0 0 0 3px rgba(245,166,35,.35)}}
+@keyframes forgeGlow{from{box-shadow:inset 0 0 0 1px var(--g),0 0 8px rgba(90,170,50,.3)}to{box-shadow:inset 0 0 0 2px var(--y),0 0 26px rgba(253,217,138,.6)}}
+@keyframes spark{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+@keyframes gl1{0%,86%{opacity:0;transform:none}87%{opacity:1;transform:translate(-3px,1px)}90%{transform:translate(3px,-1px)}93%{opacity:0}}
+@keyframes gl2{0%,78%{opacity:0}79%{opacity:1;transform:translate(3px,0)}82%{transform:translate(-2px,1px)}85%{opacity:0}}
+@keyframes talk{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.9)}}
+@keyframes dfk{0%,38%{transform:none;opacity:1}40%{transform:translate(2px,0)}42%{transform:translate(-3px,1px);opacity:.85}44%{transform:none;opacity:1}76%{transform:none}78%{transform:skewX(3deg)}80%{transform:none}}
+@keyframes brk{0%{transform:translate(0,0)}25%{transform:translate(-9px,3px) skewX(12deg);opacity:.6}50%{transform:translate(7px,-4px);opacity:.9}75%{transform:translate(-4px,0) scaleY(.92);opacity:.4}100%{transform:none}}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-12deg) scale(2.4);opacity:0}to{transform:translate(-50%,-50%) rotate(-12deg) scale(1);opacity:.92}}
+@keyframes hintP{from{background:rgba(253,217,138,.0);box-shadow:none}to{background:rgba(253,217,138,.95);box-shadow:0 0 0 4px rgba(245,166,35,.5)}}
+@keyframes crackIn{0%{opacity:0}30%{opacity:1}45%{opacity:.2}60%,100%{opacity:1}}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(110vh) rotate(var(--rot));opacity:.9}}
+@keyframes jit{0%,100%{transform:none}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,-2px)}}
+@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}40%{transform:rotate(16deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(8deg)}}
+@keyframes bar{from{width:0}to{width:100%}}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+
+.shake{animation:shake .4s}
+.gl{position:relative;display:inline-block}
+.gl::before,.gl::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%;pointer-events:none}
+.gl::before{color:var(--r);clip-path:inset(0 0 58% 0);animation:gl1 2.7s infinite steps(1)}
+.gl::after{color:var(--tg);clip-path:inset(52% 0 0 0);animation:gl2 3.3s infinite steps(1)}
+.cur{color:var(--tg);animation:blink 1s steps(1) infinite;font-style:normal}
+
+/* ---------- Global ---------- */
+#mute{position:absolute;top:calc(6px + var(--sat));right:6px;z-index:95;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.5);color:#fff;font-size:18px;display:grid;place-items:center}
+#app.light #mute{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:88;overflow:hidden}
+.spark{position:absolute;width:7px;height:7px;border-radius:2px;margin:-3px 0 0 -3px;animation:spark .75s ease-out forwards}
+.fly{position:absolute;z-index:2;background:var(--y);color:#2b2b2b;font:700 12px var(--mono);padding:6px 10px;border-radius:10px;white-space:nowrap;transition:transform .55s cubic-bezier(.5,-0.3,.7,1),opacity .55s;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+
+/* ---------- Terminal-Look ---------- */
+.term{background:var(--bg);color:#d7e5da;font-family:var(--mono)}
+.term::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.5))}
+.thead{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--sat)) 58px 10px 12px;border-bottom:1px solid var(--tl);font-weight:800;color:#fff;font-size:14px;min-height:56px;background:#070b09}
+.thead i{color:var(--y);font-style:normal}
+.thead .tstep{margin-left:auto;color:var(--dim);font-weight:400;font-size:12px}
+.tbtn{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--g);color:#fff;font-family:var(--mono);font-size:16px;font-weight:800;box-shadow:0 4px 0 var(--gd);padding:10px 14px}
+.tbtn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--gd)}
+.tbtn.ghost{background:transparent;border:1px solid #3b5a45;color:#cfe3d3;box-shadow:none}
+.tbtn:disabled{opacity:.55}
+.tlines{font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.tl{min-height:1.6em}
+.tl.ok{color:var(--tg)}.tl.warn{color:var(--o)}.tl.hi{color:var(--y)}.tl.bad{color:#ff8a80}.tl.dim{color:var(--dim)}
+.tl.big{font-size:17px;font-weight:800;color:#fff;margin-top:10px}
+.tl.title{font-size:18px;font-weight:800;color:#ff8a80;margin-bottom:6px}
+
+/* ---------- Startscreen (Lecturio-Rahmen) ---------- */
+.light{background:var(--c);color:var(--ink);font-family:var(--sans);overflow-y:auto}
+.wrap{position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;min-height:100%;padding:calc(10px + var(--sat)) 18px calc(18px + var(--sab))}
+.deco{position:absolute;pointer-events:none;z-index:0}
+.deco.dia{width:150px;height:150px;background:var(--y);transform:rotate(45deg);right:-62px;top:44%;opacity:.9}
+.deco.dia2{width:46px;height:46px;background:var(--y);transform:rotate(45deg);left:-18px;top:20%;opacity:.7}
+.deco.tri{width:0;height:0;border-left:130px solid transparent;border-bottom:130px solid var(--g);right:0;bottom:0;opacity:.9}
+.topbar{display:flex;align-items:center;gap:12px;padding-right:50px;min-height:46px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:800;font-size:22px;letter-spacing:-.5px;color:var(--ink)}
+.brand .o{display:inline-grid;place-items:center;width:20px;height:20px;border:3px solid var(--g);border-radius:50%;margin-left:1px}
+.brand .o::after{content:"";border-left:6px solid var(--g);border-top:4px solid transparent;border-bottom:4px solid transparent;margin-left:2px}
+.brand small{font-weight:600;font-size:12px;color:var(--mut);letter-spacing:0}
+.back{margin-left:auto;color:var(--mut);font-weight:700;font-size:14px;text-decoration:none;padding:12px 4px}
+.hero{background:var(--bg);border-radius:20px;color:#d7e5da;font-family:var(--mono);position:relative;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.25)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+.hbar{display:flex;align-items:center;gap:5px;padding:8px 12px;background:#18241c;font-size:11px;color:var(--dim)}
+.hbar i{width:9px;height:9px;border-radius:50%;background:#3a4a3f;display:inline-block}
+.hbar i:nth-child(1){background:var(--r)}.hbar i:nth-child(2){background:var(--y)}.hbar i:nth-child(3){background:var(--g)}
+.hbar span{margin-left:8px}
+.hrow{display:flex;align-items:center;gap:14px;padding:16px}
+.hmask{flex:0 0 78px;height:78px}
+.hmask svg,.pav svg,.pfav svg,.cutav svg,.cravatar svg{width:100%;height:100%;display:block}
+.ttl{font-size:clamp(30px,9vw,48px);font-weight:800;color:#fff;letter-spacing:1px;line-height:1.05}
+.hsub{font-size:13px;line-height:1.6;margin-top:6px;color:#cfe0d3}
+.hsub b{color:var(--y)}
+.sh1{font-size:clamp(26px,7vw,34px);line-height:1.12;margin:6px 0 0;font-weight:800;letter-spacing:-.5px}
+.lead{font-size:16.5px;line-height:1.5;color:#444;margin:0}
+.howto{background:#fff;border-radius:18px;padding:12px 14px;font-size:14.5px;line-height:1.55;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.howto div{display:flex;gap:8px}
+.spacer{flex:1}
+.btn{display:block;width:100%;border:0;border-radius:99px;padding:16px 22px;min-height:54px;background:var(--g);color:#fff;font-size:18px;font-weight:800;box-shadow:0 4px 0 var(--gd);text-align:center;text-decoration:none;font-family:var(--sans)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gd)}
+.btn.secondary{background:#fff;color:var(--gd);border:2px solid var(--g);box-shadow:none}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.small{font-size:12.5px}.muted{color:var(--mut)}.center{text-align:center}
+
+/* ---------- Profil ---------- */
+.pfbody{flex:1;min-height:0;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:14px}
+.pfav{width:92px;height:92px;margin:4px auto 0;animation:jit 3s infinite}
+.pfq{font-size:16px;line-height:1.55;color:#e6f2e9;min-height:5em;white-space:pre-wrap}
+.pfchips{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #2f4236;background:#132019;color:#e6f2e9;font:700 14px var(--mono)}
+.pchip.on{border-color:var(--g);background:#1f3a1c;box-shadow:0 0 0 2px var(--g)}
+.pfin{display:flex;align-items:center;gap:8px;border:1px solid #3b5a45;border-radius:12px;padding:0 12px;background:#070b09}
+.pfin span{color:var(--tg);font-weight:800}
+.pfin input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:600 17px var(--mono);padding:13px 0;-webkit-user-select:text;user-select:text}
+.pfin input::placeholder{color:#5d7465}
+.pfin:focus-within{border-color:var(--g);box-shadow:0 0 0 2px rgba(90,170,50,.35)}
+.pffoot{display:flex;gap:10px;padding:10px 16px calc(12px + var(--sab));border-top:1px solid var(--tl);background:#070b09}
+.pffoot .tbtn{flex:1}
+.pffoot .tbtn.ghost{flex:0 0 40%}
+.pffoot .tbtn[hidden]{display:none}
+
+/* ---------- Boot ---------- */
+.bootbody{flex:1;min-height:0;overflow-y:auto;padding:16px}
+.bootfoot{padding:10px 16px calc(12px + var(--sab));border-top:1px solid var(--tl);background:#070b09}
+
+/* ---------- Desktop ---------- */
+.dhud{display:flex;align-items:center;gap:8px;padding:calc(6px + var(--sat)) 56px 6px 10px;background:#070b09;border-bottom:1px solid var(--tl);min-height:56px}
+.dlogo{font-weight:800;color:#fff;font-size:13px;white-space:nowrap}
+.dlogo i{color:var(--y);font-style:normal}
+.dmis{flex:1;min-width:0;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dclock,.vclock{font-family:var(--mono);font-size:21px;font-weight:800;letter-spacing:1px;border-radius:10px;padding:3px 9px}
+.dclock{color:var(--tg);background:#000;border:1px solid var(--tl)}
+.tick{animation:pop .45s}
+.pbar{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;background:linear-gradient(90deg,#0f1a13,#0b100d);border-bottom:1px solid var(--tl);min-height:66px;max-height:122px;overflow-y:auto;cursor:pointer;flex:0 0 auto}
+.pbar.bad{background:linear-gradient(90deg,#2c1310,#0b100d)}
+.pbar.bad .ptxt span{color:#ffb8b1}
+.pbar.good .ptxt span{color:#d9f5c6}
+.pav{flex:0 0 44px;height:44px}
+.ptxt{font-size:13.5px;line-height:1.45;color:#d7e5da;flex:1;min-width:0}
+.ptxt b{color:var(--tg);display:block;font-size:10.5px;letter-spacing:1.5px}
+.mid{position:relative;flex:1;min-height:0}
+.desk{position:absolute;inset:0;overflow-y:auto;padding:10px;background:radial-gradient(circle at 85% 8%,rgba(90,170,50,.10),transparent 40%),radial-gradient(circle at 10% 90%,rgba(253,217,138,.06),transparent 40%)}
+.desk::before{content:"";position:absolute;right:14px;bottom:14px;width:28px;height:28px;background:rgba(253,217,138,.12);transform:rotate(45deg);pointer-events:none}
+.goal{display:flex;gap:8px;border:1px dashed rgba(253,217,138,.5);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4;color:#f3ecd8;margin-bottom:10px;background:rgba(253,217,138,.06)}
+.goal .gd{color:var(--y)}
+.goal small{display:block;color:var(--y);margin-top:2px;font-size:11.5px}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.icon{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 4px;border-radius:14px;border:1px solid var(--tl);background:var(--pan);color:#d7e5da;font-family:var(--mono);min-height:96px}
+.icon .ig{font-size:30px;line-height:1.1}
+.icon .il{font-size:11.5px;font-weight:700;text-align:center;line-height:1.2}
+.icon .ic{font-size:10.5px;color:var(--dim)}
+.icon .ic.full{color:var(--tg)}
+.icon .nb{position:absolute;top:-6px;right:-4px;background:var(--y);color:#2b2b2b;font-size:10px;font-weight:800;padding:2px 6px;border-radius:99px;animation:pulse .7s infinite alternate}
+.icon.new{border-color:var(--y);box-shadow:0 0 18px rgba(253,217,138,.18)}
+.icon.trash{opacity:.7}
+.icon:active{transform:scale(.96)}
+#win{position:absolute;inset:6px;z-index:20;display:none;flex-direction:column;background:#0f1612;border:1px solid var(--g);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden}
+#win.open{display:flex;animation:winIn .24s ease-out}
+.wbar{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 10px;background:#18241c;border-bottom:1px solid var(--tl);flex:0 0 auto}
+.wdots i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;background:var(--r)}
+.wdots i:nth-child(2){background:var(--y)}.wdots i:nth-child(3){background:var(--g)}
+.wtitle{flex:1;min-width:0;font-size:13px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wclose{width:46px;height:42px;border:0;border-radius:10px;background:#24332a;color:#fff;font-size:16px;font-weight:800}
+.wbody{flex:1;min-height:0;overflow-y:auto;padding:12px 14px;font-family:var(--sans);font-size:15px;line-height:1.6;color:#2b2b2b;background:#fbfaf6}
+.wbody p{margin:8px 0;line-height:2}
+.wbody h4{margin:6px 0;font-size:17px}
+.wfoot{flex:0 0 auto;font-size:11.5px;color:var(--dim);padding:6px 10px;background:#0f1612;border-top:1px solid var(--tl)}
+.tok{font:inherit;font-size:14.5px;line-height:1.5;border:0;background:rgba(253,217,138,.9);border-bottom:2px dashed var(--o);padding:3px 6px;border-radius:6px;color:#2b2b2b;text-align:left;animation:tokp 1.5s infinite;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.tok:active{transform:scale(.97)}
+.tok.got{background:var(--gl);border-bottom-color:var(--g);animation:none}
+.tok.got::after{content:" ✓";color:var(--gd);font-weight:800}
+.dim{color:#7d7d7d;font-size:13px}
+.url{font-size:12px;color:#5e6b62;background:#eef0ea;border-radius:8px;padding:5px 9px;margin-bottom:6px;font-family:var(--mono)}
+.smh{display:flex;gap:10px;align-items:center}
+.smh small{display:block;color:#777;font-size:12px;line-height:1.3}
+.smav,.vmav{width:40px;height:40px;border-radius:50%;background:var(--g);color:#fff;font-weight:800;display:grid;place-items:center;flex:0 0 40px;font-size:14px}
+.smimg{background:linear-gradient(135deg,#cfe8c0,#fdd98a);border-radius:12px;padding:16px;text-align:center;font-size:30px;letter-spacing:6px}
+.smfoot{font-size:13px;color:#777;margin:6px 0}
+.smc{background:#f0efe9;border-radius:12px;padding:8px 10px;font-size:13.5px;line-height:1.45}
+.mailx .mxh{border-bottom:1px solid #e5e1d6;padding-bottom:6px}
+.mailx .mxh small{display:block;color:#777;font-size:12px}
+.player{border-radius:12px;overflow:hidden;background:#000;position:relative}
+.pscreen{position:relative;aspect-ratio:4/3;max-height:190px;margin:0 auto}
+.pscreen svg{width:100%;height:100%;display:block}
+.pplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:22px}
+.pbarx{height:5px;background:#333}.pbarx i{display:block;height:100%;width:38%;background:var(--g)}
+.pphoto{border-radius:12px;overflow:hidden;max-width:220px}
+.pphoto svg{width:100%;display:block}
+#forge{flex:0 0 auto;background:#070b09;border-top:1px solid var(--tl);padding:5px 8px calc(8px + var(--sab));position:relative}
+.flabel{font-size:10px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;margin:2px 2px 2px}
+.hrowx{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;scrollbar-color:#2f4236 transparent}
+.empty{font-size:12px;color:#5d7465;padding:12px 4px}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 11px;border-radius:12px;border:1px solid #2f4236;background:#132019;color:#e6f2e9;font-family:var(--mono);font-size:12.5px;font-weight:700;white-space:nowrap}
+.chip.tool{border-color:rgba(253,217,138,.45);background:#1d1c12;color:#fdf0cf}
+.chip.sel{border-color:var(--g);background:#1f3a1c;box-shadow:0 0 0 2px var(--g),0 0 14px rgba(90,170,50,.5)}
+.chip.tool.sel{border-color:var(--y);background:#3a3415;box-shadow:0 0 0 2px var(--y),0 0 14px rgba(253,217,138,.45)}
+.chip.used::after{content:"✓";color:var(--tg);font-size:11px}
+.chip.pop{animation:chipIn .5s}
+.fslots{display:flex;gap:8px;align-items:stretch;margin-top:2px}
+.slots{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px;border:1px dashed #3b5a45;border-radius:12px;padding:4px 6px;min-height:50px;background:repeating-linear-gradient(45deg,#0c1410 0 8px,#0e1813 8px 16px)}
+.slot{border:0;border-radius:8px;background:#243b28;color:#fff;font:700 11.5px var(--mono);padding:5px 8px;min-height:36px;animation:chipIn .3s}
+.slot.tool{background:#4a4217}
+.slots .ph{font-size:11.5px;color:var(--dim);padding-left:4px}
+.plus{color:var(--y);font-weight:800}
+.buildbtn{flex:0 0 auto;min-width:112px;border:0;border-radius:12px;background:var(--g);color:#fff;font:800 14px var(--mono);padding:0 10px;box-shadow:0 3px 0 var(--gd);line-height:1.2}
+.buildbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--gd)}
+.buildbtn:disabled{background:#1d2a22;color:#5d7465;box-shadow:none}
+#forge.forging .slots{animation:forgeGlow .2s infinite alternate}
+
+/* ---------- Ergebnis-Overlay ---------- */
+#res{position:absolute;inset:0;z-index:40;display:none;flex-direction:column;background:rgba(5,9,7,.97)}
+#res.open{display:flex;animation:winIn .25s}
+.rhead{padding:calc(10px + var(--sat)) 58px 8px 12px;font-weight:800;color:var(--tg);font-size:14px;border-bottom:1px solid var(--tl);min-height:56px}
+.rhead small{display:block;color:var(--dim);font-weight:400;font-size:11.5px;margin-top:2px}
+.rbody{flex:1;min-height:0;overflow-y:auto;padding:12px}
+.rfoot{flex:0 0 auto;padding:8px 12px calc(10px + var(--sab));border-top:1px solid var(--tl);background:#070b09}
+.aha{display:none;font-family:var(--sans);font-size:14px;line-height:1.45;background:var(--c);color:var(--ink);border-left:5px solid var(--y);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.rfoot.show .aha{display:block;animation:up .3s}
+.mailwin,.callwin,.botwin,.vidwin{max-width:560px;margin:0 auto}
+.mailwin{background:#fff;color:var(--ink);border-radius:14px;overflow:hidden;font-family:var(--sans)}
+.mrow{display:flex;gap:8px;padding:7px 12px;border-bottom:1px solid #eee;font-size:13px;word-break:break-word}
+.mrow span{flex:0 0 54px;color:#888}
+.mbody{padding:12px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;min-height:8em}
+.mcheck{display:none;flex-wrap:wrap;gap:6px;padding:8px 12px 12px}
+.mcheck.show{display:flex;animation:up .3s}
+.mcheck span{background:var(--gl);color:var(--gd);font-weight:800;font-size:12px;border-radius:99px;padding:4px 10px}
+.callwin{background:#13201a;border:1px solid var(--tl);border-radius:16px;padding:14px}
+.crow{display:flex;gap:12px;align-items:center}
+.crow small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.cico{font-size:28px;animation:ring .6s 3}
+.wave{display:block;width:100%;height:84px;margin:12px 0 8px}
+.sim{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.simbar{flex:1;height:8px;background:#22302a;border-radius:4px;overflow:hidden}
+.simbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--g),var(--y));transition:width 1s ease-out}
+.sim b{color:var(--y);min-width:52px;text-align:right}
+.ctrans{margin-top:12px;font-family:var(--sans);font-size:15px;line-height:1.5;color:#fff;white-space:pre-wrap;min-height:5em}
+.botwin{background:#f3f5f1;color:var(--ink);border-radius:16px;overflow:hidden;font-family:var(--sans)}
+.bhead{background:#2b3b33;color:#fff;font-weight:700;font-size:13px;padding:9px 12px}
+.bmsg{margin:10px 12px;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.5}
+.bmsg.sys{background:#e5e8e2;color:#555;font-size:12.5px}
+.bmsg.bot{background:#fff;border:2px solid var(--g);min-height:4em;white-space:pre-wrap}
+.bmsg.bot:empty{display:none}
+.pdf{margin:0 12px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:12px;position:relative}
+.pdf i{display:block;height:7px;background:#d6d6d6;border-radius:3px;margin:7px 0}
+.pdf i.w80{width:80%}.pdf i.w60{width:60%}
+.hidden-line{font:700 11.5px var(--mono);color:#fff;text-align:center;padding:5px;border-radius:6px;border:1px dashed transparent;transition:all .4s}
+.hidden-line.show{color:#a2302a;border-color:var(--r);background:var(--rl)}
+.vidwin .vframe,.vvid{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#000;width:min(100%,calc(42dvh * 4 / 3));margin:0 auto}
+.vframe svg,.vvid svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.live{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#ff6b61;font:800 11px var(--mono);padding:3px 7px;border-radius:6px}
+.ntag{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font:600 11.5px var(--sans);padding:3px 8px;border-radius:6px}
+.vcap{max-width:560px;margin:10px auto 0;font-family:var(--sans);font-size:15px;line-height:1.5;color:#fff;min-height:3em;white-space:pre-wrap}
+.talking .mouth{transform-box:fill-box;transform-origin:center;animation:talk .26s infinite}
+.fake .face{animation:dfk 2.3s steps(1) infinite}
+.broken .face,.broken .mouth{animation:brk .14s infinite}
+.broken svg{opacity:.75}
+.xfer{display:none;position:relative;margin:14px auto 0;max-width:560px;background:#fff;color:var(--ink);border-radius:14px;padding:12px;font-family:var(--sans);overflow:hidden}
+.xfer.show{display:block;animation:slideUp .4s}
+.xhead{font-size:12px;color:#777;margin-bottom:8px;font-weight:700}
+.xrow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #e3e3e3;font-size:13.5px}
+.xrow span{color:#888}
+.xrow b.big{font-size:18px;color:#a2302a}
+.xsend{margin:12px auto 4px;width:70%;text-align:center;background:var(--r);color:#fff;font-weight:800;letter-spacing:2px;padding:12px;border-radius:12px;box-shadow:0 4px 0 #a2302a;transition:transform .15s}
+.xsend.hover{transform:translateY(3px);box-shadow:0 1px 0 #a2302a;filter:brightness(1.1)}
+.xcur{position:absolute;left:8%;top:78%;width:26px;height:26px;transition:left 1.4s cubic-bezier(.4,0,.2,1),top 1.4s cubic-bezier(.4,0,.2,1);pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+
+/* ---------- Opferseite (Lecturio-Look) ---------- */
+.vic{background:#f4f1ea;color:var(--ink);font-family:var(--sans)}
+.vhud{display:flex;align-items:center;gap:10px;padding:calc(6px + var(--sat)) 56px 6px 12px;background:#fff;border-bottom:3px solid var(--g);min-height:56px}
+.vava{width:40px;height:40px;border-radius:50%;background:var(--g);color:#fff;font-weight:800;display:grid;place-items:center;flex:0 0 40px}
+.vname{min-width:0}
+.vname b{display:block;font-size:15px;line-height:1.2}
+.vname small{color:var(--mut);font-size:11.5px}
+.vclock{margin-left:auto;background:var(--c);color:var(--ink);font-size:18px}
+.vstat{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px 12px;font-size:12px;font-weight:700;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pill{background:var(--gl);color:var(--gd);border-radius:99px;padding:4px 10px}
+.pill.red{background:var(--rl);color:#a2302a}
+.integ{font-family:var(--mono);color:#a2302a;font-size:12px}
+.vbody{flex:1;min-height:0;overflow-y:auto;padding:12px;position:relative}
+.vfoot{flex:0 0 auto;max-height:54%;overflow-y:auto;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + var(--sab));box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+.vmsg{font-size:14.5px;line-height:1.45;padding:8px 10px;border-radius:12px;background:var(--c);margin-bottom:8px;animation:up .25s}
+.vmsg small{display:block;margin-top:3px;font-size:12px;opacity:.85;font-style:italic}
+.vmsg.flag{background:var(--rl);color:#7d2420;border-left:5px solid var(--r)}
+.vmsg.neutral{background:#f1f3ef;border-left:5px solid #b8c2ba}
+.vmsg.ok{background:var(--gl);border-left:5px solid var(--g);color:#2f6513}
+.vmsg.d1{animation:up .3s 1.1s both}.vmsg.d2{animation:up .3s 2.3s both}
+.vrow{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.vtip{font-size:12px;color:var(--mut)}
+.vbtn{display:block;width:100%;border:0;border-radius:99px;min-height:52px;padding:12px 18px;background:var(--g);color:#fff;font-size:17px;font-weight:800;box-shadow:0 4px 0 var(--gd)}
+.vbtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gd)}
+.vbtn[hidden]{display:none}
+.vq{font-size:15px;margin:2px 0 4px}
+.vopt{display:block;width:100%;text-align:left;min-height:52px;padding:10px 14px;margin:6px 0;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:15px;font-weight:700;color:var(--ink);line-height:1.35;animation:up .25s both}
+.vopt small{display:block;font-weight:600;font-size:13px;margin-top:4px;color:#8e2a25}
+.vopt.bad{border-color:var(--r);background:var(--rl)}
+.vopt.good{border-color:var(--g);background:var(--gl)}
+.vhint{border:2px solid var(--line);background:#fff;color:var(--gd);font-weight:800;font-size:14px;min-height:44px;padding:0 14px;border-radius:99px;flex:0 0 auto}
+.hs{cursor:pointer;border-bottom:2px dotted rgba(43,43,43,.35);border-radius:4px;padding:1px 2px;transition:background .2s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hs.found{background:var(--rl);border-bottom:2px solid var(--r);color:#8e2a25}
+.hs.found::before{content:"🚩 "}
+.hs.dec{background:#e9ece7;border-bottom-color:transparent;color:#7b847e}
+.hs.hint{animation:hintP .45s 6 alternate}
+.vintro{background:#fff;border-radius:18px;padding:16px;box-shadow:0 6px 20px rgba(0,0,0,.06);max-width:560px;margin:0 auto;position:relative;overflow:hidden;animation:up .4s}
+.vintro::after{content:"";position:absolute;right:-26px;top:-26px;width:64px;height:64px;background:var(--y);transform:rotate(45deg)}
+.vintro h2{margin:6px 0 8px;font-size:26px}
+.vintro p{margin:8px 0;line-height:1.5;font-size:15.5px}
+.badge{display:inline-block;background:var(--gl);color:var(--gd);font-weight:800;font-size:13px;border-radius:99px;padding:5px 12px}
+.vmail{background:#fff;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.07);overflow:hidden;max-width:560px;margin:0 auto;animation:up .3s}
+.vmtool{background:#eef2ea;font-size:12px;color:#5e6b62;padding:7px 12px;font-weight:700}
+.vmhead{display:flex;gap:10px;align-items:flex-start;padding:12px 12px 4px}
+.vmmeta{font-size:14px;line-height:1.6;word-break:break-word}
+.vmmeta small{display:block;color:#888;font-size:12px}
+.vmsub{font-weight:800;font-size:17px;padding:2px 12px 8px}
+.vmbody{padding:0 12px 10px;font-size:15px;line-height:1.7}
+.vmbody p{margin:8px 0}
+.vlink{display:inline-block;background:#2f6fb5;color:#fff;border-bottom:0;border-radius:8px;padding:6px 12px;font-weight:700}
+.vphone{background:#1f2a36;color:#fff;border-radius:22px;padding:14px;max-width:560px;margin:0 auto;animation:up .3s}
+.vphone .hs{border-bottom-color:rgba(255,255,255,.5)}
+.vphone .hs.dec{background:rgba(255,255,255,.12);color:#c9d1d8}
+.vcaller{display:flex;align-items:center;gap:12px}
+.vcaller small{display:block;color:#b8c4ce;font-size:13px;margin-top:3px}
+.vring{font-size:30px;animation:ring .6s 4}
+.vwave{display:block;width:100%;height:46px;margin:10px 0 4px}
+.bub{background:#fff;color:var(--ink);border-radius:16px 16px 16px 4px;padding:8px 12px;margin:8px 0;font-size:15px;line-height:1.55;animation:up .3s both}
+.bub:nth-child(2){animation-delay:.6s}.bub:nth-child(3){animation-delay:1.2s}.bub:nth-child(4){animation-delay:1.8s}
+.vnote{background:#fff;border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.55;margin:0 auto 10px;max-width:560px;box-shadow:0 3px 10px rgba(0,0,0,.06)}
+.hsbox{position:absolute;display:block;border:2px dashed rgba(255,255,255,.4);border-radius:10px;background:transparent;padding:0;min-width:44px;min-height:34px;z-index:3}
+.hsbox.found{border:3px solid var(--r);background:rgba(224,87,79,.18)}
+.hsbox.found::before{content:"🚩";position:absolute;top:-14px;left:-10px;font-size:18px}
+.hsbox.dec{border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.12)}
+.hsbox.hint{animation:hintP .45s 6 alternate}
+.vcap2{max-width:560px;margin:10px auto 0;background:#fff;border-radius:14px;padding:9px 12px;font-size:15px;line-height:1.6;box-shadow:0 3px 10px rgba(0,0,0,.06)}
+.vstamp{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:clamp(30px,9vw,46px);font-weight:900;color:var(--r);border:5px solid var(--r);padding:4px 16px;border-radius:12px;background:rgba(255,255,255,.75);animation:stamp .35s ease-out both;z-index:30;pointer-events:none;letter-spacing:2px}
+
+/* ---------- Cutscene / Glitch ---------- */
+#cut{position:absolute;inset:0;z-index:85;display:none;align-items:center;justify-content:center;background:#050806;font-family:var(--mono);color:#d7e5da;cursor:pointer}
+#cut.open{display:flex}
+#cut::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
+.cutin{position:relative;z-index:2;text-align:center;padding:20px;max-width:460px}
+.cutav{width:120px;height:120px;margin:0 auto 14px;animation:jit .18s infinite}
+.cutlbl{font-size:11px;letter-spacing:2px;color:var(--dim);margin-bottom:6px}
+.cuttxt{font-size:18px;font-weight:700;color:#ffb8b1;min-height:3.2em;line-height:1.45}
+.cracks{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.cracks g{display:none}
+.cracks g.on{display:inline}
+.cracks g.new{animation:crackIn .45s steps(4)}
+.cracks path{fill:none;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:bevel;opacity:.9}
+.cracks path.sh{stroke:rgba(0,0,0,.6);stroke-width:4}
+#glitch{position:absolute;inset:0;z-index:90;display:none;background:#000}
+#glitch.open{display:block}
+#gCan{width:100%;height:100%;display:block;image-rendering:pixelated}
+#gTxt{position:absolute;left:0;right:0;top:44%;text-align:center;font-family:var(--mono);font-size:clamp(22px,7vw,40px);font-weight:900;color:#fff;letter-spacing:2px;text-shadow:3px 0 var(--r),-3px 0 var(--tg)}
+
+/* ---------- Absturz / Reveal ---------- */
+.crtop{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--sat)) 58px 10px 12px;border-bottom:1px solid #3a1a17;background:#140807;min-height:56px}
+.crtop .gl{color:#ff8a80;font-weight:900;font-size:18px}
+.crclock{margin-left:auto;color:#ff8a80;font:800 22px var(--mono);animation:pulse .5s infinite alternate}
+.crbody{flex:1;min-height:0;overflow-y:auto;padding:16px;position:relative;z-index:4}
+.cravatar{width:84px;height:84px;margin:0 0 10px;animation:brk .3s infinite}
+.crfoot,.rvfoot{position:relative;z-index:5;padding:10px 16px calc(12px + var(--sab));border-top:1px solid var(--tl);background:#070b09}
+.shards{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.shard{position:absolute;top:-30px;background:linear-gradient(135deg,rgba(90,170,50,.5),rgba(253,217,138,.35));animation:fall linear forwards}
+.rvbody{flex:1;min-height:0;overflow-y:auto;padding:16px}
+.rvcard{display:none;margin-top:12px}
+.rvcard.show{display:block;animation:up .4s}
+.rvq{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--tl);border-radius:10px;margin:6px 0;background:#101a14;font-size:14px}
+.rvq span{color:var(--dim)}
+.rvq b{color:var(--y);letter-spacing:1px;white-space:nowrap}
+.rvq b.sk{color:#5d7465;letter-spacing:0;font-weight:400}
+.rvtxt{font-family:var(--sans);font-size:16px;line-height:1.55;color:#eef5f0;margin:14px 0 0}
+.rvtxt b{color:var(--y)}
+.rvdel{margin-top:16px;font-size:13px;color:var(--dim)}
+.rvbar{height:8px;background:#1b2820;border-radius:4px;overflow:hidden;margin-bottom:6px}
+.rvbar i{display:block;height:100%;width:0;background:var(--g)}
+.rvdel.run .rvbar i{animation:bar 1.4s ease-in-out forwards}
+.rvdel.done{color:var(--tg);font-weight:800;font-size:15px}
+.rvdel.done .rvbar i{width:100%}
+
+/* ---------- Endscreen ---------- */
+.endhero{position:relative}
+.tag{display:inline-block;background:var(--gl);color:var(--gd);font-weight:800;font-size:12px;padding:4px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.5px}
+.endh1{font-size:clamp(26px,7vw,34px);line-height:1.12;margin:8px 0 6px;font-weight:800;letter-spacing:-.5px}
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.stats span{background:#fff;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.endh2{font-size:19px;margin:6px 0 0}
+.ecard{background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.05);display:flex;gap:12px;align-items:flex-start;border-left:6px solid var(--g)}
+.ecard .ei{font-size:28px;line-height:1}
+.ecard h3{margin:0 0 4px;font-size:16px}
+.ecard p{margin:0;font-size:14px;line-height:1.5;color:#444}
+.cta{background:#fff;border-radius:18px;padding:14px 16px;position:relative;overflow:hidden;border:2px solid var(--g)}
+.cta::after{content:"";position:absolute;right:-28px;top:-28px;width:64px;height:64px;background:var(--y);transform:rotate(45deg)}
+.cta h3{margin:0 0 6px;font-size:17px;padding-right:30px}
+.cta p{margin:0;font-size:14px;line-height:1.5}
+
+/* ---------- Niedrige Viewports ---------- */
+@media (max-height:640px){
+  .pbar{min-height:50px;max-height:70px;padding:5px 10px}
+  .pav{flex-basis:32px;height:32px}
+  .ptxt{font-size:12.5px}
+  .flabel{display:none}
+  .chip{min-height:40px;padding:4px 10px}
+  .hrowx{padding-bottom:4px}
+  .icon{min-height:76px;padding:6px 4px}.icon .ig{font-size:24px}
+  .goal{padding:6px 8px;font-size:12px;margin-bottom:8px}
+  .dhud,.thead,.rhead,.vhud,.crtop{min-height:48px}
+  .slots{min-height:44px}
+  .vstat{padding:4px 12px}
+  .pfav{width:60px;height:60px}
+  .pfq{min-height:3.5em;font-size:15px}
+  .tbtn,.vbtn{min-height:46px}
+  .vfoot{max-height:50%}
+}
+@media (prefers-reduced-motion:reduce){
+  .shake,.cutav,.cravatar,.fake .face,.broken .face{animation:none!important}
+  .gl::before,.gl::after{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== START (Lecturio-Rahmen) ===== -->
+  <section id="sStart" class="ph-screen light active">
+    <div class="deco dia"></div><div class="deco dia2"></div><div class="deco tri"></div>
+    <div class="wrap">
+      <div class="topbar"><div class="brand">lecturi<span class="o"></span> <small>Messe-Game</small></div><a class="back" href="../index.html">Alle Spiele</a></div>
+      <div class="hero">
+        <div class="hbar"><i></i><i></i><i></i><span>phantom@nirgendwo:~$</span></div>
+        <div class="hrow">
+          <div class="hmask" data-svg="mask"></div>
+          <div>
+            <div class="ttl gl" data-t="PHANTOM.exe">PHANTOM.exe</div>
+            <div class="hsub">&gt; Ziel: Musterfirma GmbH<br>&gt; Betrag: <b>250.000 €</b><br>&gt; Deadline: <b>00:00</b> · jetzt 23:12<i class="cur">▌</i></div>
+          </div>
+        </div>
+      </div>
+      <h1 class="sh1">Heute Nacht bist du der Bösewicht.</h1>
+      <p class="lead">Du bist „Phantom“ – mit einem skrupellosen KI-Werkzeugkasten. Sammle Infos über die Musterfirma, bau Angriffe zusammen und hol dir bis Mitternacht 250.000 €. Was soll schon schiefgehen? 😈</p>
+      <div class="howto">
+        <div><span>🗂️</span><span>Quellen öffnen, markierte Infos antippen</span></div>
+        <div><span>⚒️</span><span>Infokarten + KI-Werkzeug in der KI-Schmiede kombinieren</span></div>
+        <div><span>⏱️</span><span>ca. 5 Minuten · am besten mit Ton</span></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" data-act="start">PHANTOM.exe starten</button>
+      <p class="small muted center">Fiktive Firma, fiktive Personen. Angriffe stark vereinfacht und abstrahiert.</p>
+    </div>
+  </section>
+
+  <!-- ===== PROFIL ===== -->
+  <section id="sProfile" class="ph-screen term">
+    <div class="thead"><span><i>◆</i> PHANTOM.exe · Setup</span><span class="tstep" id="pfStep">1/4</span></div>
+    <div class="pfbody">
+      <div class="pfav" data-svg="mask"></div>
+      <div class="pfq" id="pfQ"></div>
+      <div class="pfchips" id="pfChips"></div>
+      <label class="pfin"><span>&gt;</span><input id="pfInput" type="text" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" aria-label="Eingabe"></label>
+    </div>
+    <div class="pffoot"><button class="tbtn ghost" data-act="pfSkip" id="pfSkip">Überspringen</button><button class="tbtn" data-act="pfNext">Weiter ›</button></div>
+  </section>
+
+  <!-- ===== BOOT ===== -->
+  <section id="sBoot" class="ph-screen term">
+    <div class="thead"><span><i>◆</i> PHANTOM.exe · Login</span><span class="tstep">23:12</span></div>
+    <div class="bootbody"><div id="bootLines" class="tlines"></div></div>
+    <div class="bootfoot"><button class="tbtn" data-act="bootGo">Desktop öffnen ›</button></div>
+  </section>
+
+  <!-- ===== DESKTOP ===== -->
+  <section id="sDesk" class="ph-screen term">
+    <div class="dhud"><div class="dlogo"><i>◆</i> PHANTOM.exe</div><div class="dmis" id="dMis">Mission 1/4</div><div class="dclock" id="dClock">23:12</div></div>
+    <div class="pbar" id="pbar"><div class="pav" data-svg="mask"></div><div class="ptxt"><b>PHANTOM.EXE</b><span id="pSay"></span><i class="cur">▌</i></div></div>
+    <div class="mid">
+      <div class="desk" id="desk"></div>
+      <div id="win"></div>
+    </div>
+    <div id="forge">
+      <div class="flabel">Infokarten</div>
+      <div class="hrowx" id="invCards"></div>
+      <div class="flabel">KI-Werkzeuge</div>
+      <div class="hrowx" id="invTools"></div>
+      <div class="fslots"><div class="slots" id="slots"></div><button class="buildbtn" id="buildBtn" data-act="build" disabled>⚒ Angriff<br>bauen</button></div>
+    </div>
+    <div id="res"></div>
+  </section>
+
+  <!-- ===== OPFERSEITE ===== -->
+  <section id="sVictim" class="ph-screen vic">
+    <div class="vhud"><div class="vava">DY</div><div class="vname"><b>Deniz Yılmaz</b><small>Buchhaltung · Musterfirma GmbH</small></div><div class="vclock" id="vClock">23:16</div></div>
+    <div class="vstat"><span class="pill" id="vRound">Perspektivwechsel</span><span class="pill red" id="vFound">🚩 —</span><span class="integ" id="vInteg">PHANTOM.exe ▮▮▮</span></div>
+    <div class="vbody" id="vBody"></div>
+    <div class="vfoot" id="vFoot"></div>
+  </section>
+
+  <!-- ===== ABSTURZ ===== -->
+  <section id="sCrash" class="ph-screen term">
+    <div class="crtop"><span class="gl" data-t="PHANTOM.exe">PHANTOM.exe</span><span class="crclock">00:00</span></div>
+    <div class="crbody"><div class="cravatar" data-svg="maskx"></div><div id="crLines" class="tlines"></div></div>
+    <div class="crfoot"><button class="tbtn" data-act="crashNext">Weiter ›</button></div>
+    <svg class="cracks" id="crCracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="shards" id="shards"></div>
+  </section>
+
+  <!-- ===== REVEAL (Twist 2) ===== -->
+  <section id="sReveal" class="ph-screen term">
+    <div class="thead"><span><i>◆</i> PHANTOM.exe · letzte Meldung</span></div>
+    <div class="rvbody" id="rvBody"><div id="rvLines" class="tlines"></div><div id="rvCard" class="rvcard"></div></div>
+    <div class="rvfoot"><button class="tbtn" data-act="revealNext">Zur Auflösung ›</button></div>
+  </section>
+
+  <!-- ===== ENDSCREEN (Lecturio) ===== -->
+  <section id="sEnd" class="ph-screen light">
+    <div class="deco dia"></div><div class="deco tri"></div>
+    <div class="wrap">
+      <div class="topbar"><div class="brand">lecturi<span class="o"></span> <small>Messe-Game</small></div><a class="back" href="../index.html">Alle Spiele</a></div>
+      <div class="endhero">
+        <span class="tag">Auflösung</span>
+        <h1 class="endh1">PHANTOM.exe ist abgestürzt.</h1>
+        <p class="lead">Die Musterfirma GmbH behält ihre 250.000 € – weil Deniz Yılmaz geschult war und die Warnsignale kannte. Die du selbst eingebaut hast.</p>
+        <div class="stats" id="endStats"></div>
+      </div>
+      <h2 class="endh2">Daran erkennst du KI-Angriffe</h2>
+      <div class="ecard"><div class="ei">🎭</div><div><h3>Deepfakes &amp; Stimm-Klone</h3><p>Stimme und Gesicht sind kein Beweis mehr. Bei ungewöhnlichen Zahlungsaufforderungen: auflegen, über die <b>bekannte</b> Nummer zurückrufen, Kontrollfrage stellen, Vier-Augen-Prinzip nie aussetzen. Art. 50 KI-Verordnung verlangt die Kennzeichnung von Deepfakes – Kriminelle halten sich natürlich nicht daran.</p></div></div>
+      <div class="ecard"><div class="ei">📧</div><div><h3>Personalisierte KI-Phishing-Mails</h3><p>Fehlerfrei, persönlich, im richtigen Ton: Das ist heute Standard. Achte auf Absender-Domain, Zeitdruck, Login- oder Zahlungsaufforderungen und Kanalwechsel. Im Zweifel über einen bekannten Kanal nachfragen und an die IT melden.</p></div></div>
+      <div class="ecard"><div class="ei">🤖</div><div><h3>Interne KI-Assistenten &amp; versteckte Anweisungen</h3><p>Dokumente können unsichtbare Anweisungen enthalten, die KI-Tools manipulieren. Nur freigegebene Tools nutzen, keine vertraulichen oder personenbezogenen Daten unbedacht hineingeben, Auffälligkeiten melden – Datenschutz gilt auch für Bots.</p></div></div>
+      <div class="cta"><h3>Damit dein ganzes Team reagiert wie Deniz</h3><p>Die Lecturio-Unterweisung <b>„KI-Anwendungen im Unternehmen“</b> (40 Min.) trainiert genau diese Situationen – inklusive Nachweis der KI-Kompetenz nach <b>Art. 4 KI-Verordnung</b>.</p></div>
+      <div class="btnrow"><button class="btn" data-act="again">Nochmal</button><a class="btn secondary" href="../index.html">Alle Spiele</a></div>
+      <p class="small muted center">Neustart automatisch nach 90 s ohne Eingabe. Es wurden keine Eingaben gespeichert oder gesendet.</p>
+    </div>
+  </section>
+
+  <!-- ===== Overlays ===== -->
+  <div id="cut"><div class="cutin"><div class="cutav" data-svg="mask"></div><div class="cutlbl">— derweil bei PHANTOM.exe —</div><div class="cuttxt" id="cutTxt"></div></div><svg class="cracks" id="cutCracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+  <div id="glitch"><canvas id="gCan"></canvas><div id="gTxt"></div></div>
+  <div id="fx"></div>
+  <button id="mute" data-act="mute" aria-label="Ton aus">🔊</button>
+</div>
+
+<script>
+/* Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. */
+'use strict';
+
+/* ================= Konfiguration ================= */
+const QS = new URLSearchParams(location.search);
+const FAST = QS.get('fast') === '1';
+const CFG = {
+  idleEndMs: 90000,      // Absturz/Reveal/Endscreen: Reset nach 90 s
+  idleGameMs: 150000,    // im Spiel: Reset nach 150 s ohne Eingabe
+  typeMs: FAST ? 1 : 15,
+  sayMs: FAST ? 1 : 13
+};
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const fx = $('#fx');
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function mask(v) { if (!v) return null; const s = Array.from(String(v).trim()); if (!s.length) return null; if (s.length <= 2) return '•••'; return s[0] + '•••' + s[s.length - 1]; }
+
+/* ================= Timer / Loops (werden beim Reset gekappt) ================= */
+let gen = 0;
+const timers = new Set();
+const loops = new Set();
+function later(fn, ms) {
+  const g = gen;
+  const id = setTimeout(() => { timers.delete(id); if (g === gen) fn(); }, ms);
+  timers.add(id);
+  return id;
+}
+function loop(fn) {
+  const g = gen; const st = { stop: false };
+  loops.add(st);
+  const f = t => {
+    if (g !== gen || st.stop) { loops.delete(st); return; }
+    if (fn(t) === false) { loops.delete(st); return; }
+    requestAnimationFrame(f);
+  };
+  requestAnimationFrame(f);
+  return st;
+}
+function stopLoops(except) { loops.forEach(l => { if (l !== except) l.stop = true; }); }
+
+/* ================= Sound (WebAudio-Synth) ================= */
+const AU = { ctx: null, master: null, muted: false };
+function auInit() {
+  if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try { AU.ctx = new AC(); AU.master = AU.ctx.createGain(); AU.master.gain.value = AU.muted ? 0 : 0.5; AU.master.connect(AU.ctx.destination); } catch (e) { AU.ctx = null; }
+}
+function tone(f, d, o) {
+  o = o || {}; const c = AU.ctx; if (!c || AU.muted) return;
+  try {
+    const t = c.currentTime + (o.at || 0);
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || 'square'; osc.frequency.setValueAtTime(f, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + d);
+    const v = o.vol || 0.12;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    osc.connect(g); g.connect(AU.master); osc.start(t); osc.stop(t + d + 0.03);
+  } catch (e) { /* egal */ }
+}
+let noiseBuf = null;
+function noise(d, o) {
+  o = o || {}; const c = AU.ctx; if (!c || AU.muted) return;
+  try {
+    if (!noiseBuf) { const len = c.sampleRate * 1.5; noiseBuf = c.createBuffer(1, len, c.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1; }
+    const t = c.currentTime + (o.at || 0);
+    const s = c.createBufferSource(); s.buffer = noiseBuf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = o.f || 1000; f.Q.value = o.q || 0.8;
+    const g = c.createGain(); g.gain.setValueAtTime(o.vol || 0.1, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(f); f.connect(g); g.connect(AU.master); s.start(t); s.stop(t + Math.min(d, 1.45));
+  } catch (e) { /* egal */ }
+}
+let lastKey = 0;
+const sfx = {
+  key() { const n = performance.now(); if (n - lastKey < 45) return; lastKey = n; tone(1700 + Math.random() * 700, 0.022, { type: 'square', vol: 0.025 }); },
+  open() { tone(420, 0.09, { type: 'triangle', vol: 0.12, to: 900 }); },
+  collect() { [660, 880, 1320].forEach((f, i) => tone(f, 0.09, { type: 'triangle', vol: 0.13, at: i * 0.06 })); },
+  sel() { tone(520, 0.05, { type: 'square', vol: 0.05 }); },
+  err() { tone(150, 0.28, { type: 'sawtooth', vol: 0.13, to: 70 }); tone(158, 0.28, { type: 'square', vol: 0.05 }); },
+  forge() { tone(110, 0.9, { type: 'sawtooth', vol: 0.08, to: 520 }); noise(0.8, { vol: 0.07, f: 3000 }); },
+  ok() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.14, { type: 'square', vol: 0.08, at: i * 0.08 })); },
+  glitch() { noise(0.35, { vol: 0.22, f: 1400, q: 0.5 }); tone(60, 0.3, { type: 'sawtooth', vol: 0.09, to: 1200 }); },
+  ring() { for (let i = 0; i < 4; i++) { tone(880, 0.09, { type: 'sine', vol: 0.12, at: i * 0.12 }); tone(1100, 0.09, { type: 'sine', vol: 0.08, at: i * 0.12 + 0.05 }); } },
+  flag() { tone(988, 0.07, { type: 'square', vol: 0.09 }); tone(1319, 0.13, { type: 'square', vol: 0.09, at: 0.07 }); },
+  meh() { tone(330, 0.12, { type: 'triangle', vol: 0.08 }); },
+  stamp() { noise(0.15, { vol: 0.3, f: 400 }); tone(90, 0.22, { type: 'sine', vol: 0.3, to: 45 }); },
+  crack() { noise(0.3, { vol: 0.28, f: 2600, q: 1.5 }); tone(220, 0.25, { type: 'sawtooth', vol: 0.1, to: 40 }); },
+  crash() { tone(420, 1.4, { type: 'sawtooth', vol: 0.14, to: 28 }); noise(1.2, { vol: 0.22, f: 700 }); tone(55, 1.2, { type: 'square', vol: 0.06, at: 0.2 }); },
+  boot() { tone(220, 0.12, { type: 'square', vol: 0.07 }); tone(440, 0.12, { type: 'square', vol: 0.07, at: 0.12 }); tone(880, 0.22, { type: 'triangle', vol: 0.09, at: 0.24 }); },
+  whoosh() { noise(0.4, { vol: 0.12, f: 900, q: 0.4 }); tone(300, 0.3, { type: 'sine', vol: 0.05, to: 900 }); },
+  win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.11, at: i * 0.1 })); },
+  del() { for (let i = 0; i < 6; i++) tone(1200 - i * 140, 0.05, { type: 'square', vol: 0.04, at: i * 0.15 }); }
+};
+function toggleMute() {
+  AU.muted = !AU.muted;
+  if (AU.master) AU.master.gain.value = AU.muted ? 0 : 0.5;
+  const b = $('#mute'); b.textContent = AU.muted ? '🔇' : '🔊'; b.setAttribute('aria-label', AU.muted ? 'Ton an' : 'Ton aus');
+}
+
+/* ================= SVG-Grafiken ================= */
+function maskSVG(x) {
+  const eyes = x
+    ? '<path d="M21 28 L29 34 M29 28 L21 34 M35 28 L43 34 M43 28 L35 34" stroke="#e0574f" stroke-width="2.6" stroke-linecap="round"/>'
+    : '<path d="M20 31 Q25 26.5 30 31 Q25 34.5 20 31Z" fill="#0b100d"/><path d="M34 31 Q39 26.5 44 31 Q39 34.5 34 31Z" fill="#0b100d"/><circle cx="25" cy="31" r="1.6" fill="#8bd65e"/><circle cx="39" cy="31" r="1.6" fill="#8bd65e"/>';
+  const mouth = x ? '<path d="M25 45 Q32 40 39 45" stroke="#0b100d" stroke-width="2" fill="none" stroke-linecap="round"/>' : '<path d="M24 42 Q32 48 40 42" stroke="#0b100d" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 C14 3 6 18 6 34 C6 50 14 61 14 61 H50 C50 61 58 50 58 34 C58 18 50 3 32 3Z" fill="#18221c" stroke="#5aaa32" stroke-width="1.5"/>'
+    + '<path d="M32 13 C21 13 16 22 16 33 C16 45 24 53 32 53 C40 53 48 45 48 33 C48 22 43 13 32 13Z" fill="#e9efe6"/>'
+    + eyes + mouth + '<rect x="29.5" y="16.5" width="5" height="5" fill="#fdd98a" transform="rotate(45 32 19)"/></svg>';
+}
+function brandtSVG() {
+  return '<svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+    + '<rect width="320" height="240" fill="#2f3d48"/><rect x="0" y="176" width="320" height="64" fill="#26323b"/>'
+    + '<rect x="96" y="20" width="128" height="62" rx="4" fill="#3a4b58"/>'
+    + '<g><rect x="14" y="96" width="72" height="6" rx="2" fill="#8b6a4e"/><rect x="34" y="72" width="26" height="24" rx="4" fill="#c46a3c"/><path d="M47 72 C34 58 28 44 36 34 C44 44 46 58 47 72 C49 52 58 38 70 36 C72 52 60 64 47 72Z" fill="#5aaa32"/></g>'
+    + '<g><rect x="244" y="18" width="60" height="32" rx="8" fill="#5aaa32"/><text x="274" y="40" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" font-weight="800" fill="#fff">MF</text></g>'
+    + '<path d="M78 240 C84 190 118 170 160 170 C202 170 236 190 242 240Z" fill="#1d2833"/>'
+    + '<path d="M146 171 L160 204 L174 171Z" fill="#fff"/><path d="M156 180 H164 L167 214 L160 226 L153 214Z" fill="#47891f"/>'
+    + '<rect x="148" y="142" width="24" height="32" fill="#e3b28c"/>'
+    + '<g class="face"><ellipse cx="116" cy="112" rx="7" ry="11" fill="#e8b994"/><ellipse cx="204" cy="112" rx="7" ry="11" fill="#e8b994"/>'
+    + '<ellipse cx="160" cy="108" rx="44" ry="52" fill="#f1c9a5"/>'
+    + '<path d="M116 102 C112 62 138 50 160 50 C184 50 208 62 204 102 C198 82 186 74 160 74 C136 74 122 82 116 102Z" fill="#9a9a9a"/>'
+    + '<path d="M132 90 Q143 85 154 90 M166 90 Q177 85 188 90" stroke="#6d6d6d" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<g fill="none" stroke="#2b2b2b" stroke-width="3"><circle cx="143" cy="106" r="12"/><circle cx="177" cy="106" r="12"/><path d="M155 106 H165"/></g>'
+    + '<circle cx="143" cy="107" r="3" fill="#2b2b2b"/><circle cx="177" cy="107" r="3" fill="#2b2b2b"/>'
+    + '<path d="M156 112 Q160 124 164 120" stroke="#d49a76" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+    + '<ellipse class="mouth" cx="160" cy="137" rx="12" ry="4" fill="#7a3b2e"/></g></svg>';
+}
+const CURSOR_SVG = '<svg viewBox="0 0 24 24"><path d="M3 2 L3 20 L8 15 L11.5 22 L14.5 20.5 L11 14 L18 14 Z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+const CRACKS = '<g class="c1"><path class="sh" d="M62 0 L58 12 L65 20 L54 33 L60 42 L52 55"/><path d="M62 0 L58 12 L65 20 L54 33 L60 42 L52 55"/><path d="M65 20 L78 24 L84 34"/><path d="M54 33 L44 36"/></g>'
+  + '<g class="c2"><path class="sh" d="M0 68 L14 64 L22 71 L35 62 L46 69 L52 55"/><path d="M0 68 L14 64 L22 71 L35 62 L46 69 L52 55"/><path d="M22 71 L20 86 L28 100"/><path d="M35 62 L30 50"/></g>'
+  + '<g class="c3"><path class="sh" d="M100 58 L86 60 L78 51 L66 63 L52 55 L40 44 L30 30 L18 26 L8 10"/><path d="M100 58 L86 60 L78 51 L66 63 L52 55 L40 44 L30 30 L18 26 L8 10"/><path d="M66 63 L70 78 L64 92 L68 100"/><path d="M52 55 L56 72"/><path d="M40 44 L26 46 L14 40"/><path d="M78 51 L90 40 L100 38"/></g>';
+function setCracks(svg, level, animNew) {
+  if (!svg.firstChild) svg.innerHTML = CRACKS;
+  for (let i = 1; i <= 3; i++) {
+    const g = svg.querySelector('.c' + i);
+    g.classList.toggle('on', i <= level);
+    g.classList.remove('new');
+    if (animNew && i === level) { void g.getBoundingClientRect(); g.classList.add('new'); }
+  }
+}
+document.querySelectorAll('[data-svg]').forEach(n => { n.innerHTML = maskSVG(n.dataset.svg === 'maskx'); });
+
+/* ================= Spieldaten ================= */
+const ITEMS = {
+  post:      { label: 'Firmenlauf-Post', icon: '🏃‍♀️', hint: 'einen persönlichen Aufhänger (→ Social Media)' },
+  lead:      { label: 'Teamleitung Jana Becker', icon: '👩‍💼', hint: 'einen vertrauten Absender (→ Social Media)' },
+  duz:       { label: 'Duz-Kultur', icon: '🤝', nope: 'Duzen ist nett. Bringt mich hier aber nicht weiter.' },
+  kantine:   { label: 'Schnitzel-Dienstag', icon: '🍽️', nope: 'Schnitzel-Dienstag. Lecker – aber als Angriff eher … paniert.' },
+  voice:     { label: 'Stimmprobe Brandt (30 s)', icon: '🔊', hint: 'eine Stimmprobe vom Chef (→ Firmenvideo)' },
+  slogan:    { label: 'Slogan', icon: '💬', nope: '„Mit Muster zum Erfolg.“ Ich krieg Gänsehaut. Die schlechte Sorte.' },
+  deputy:    { label: 'Vertretung: D. Yılmaz', icon: '🧾', hint: 'die Person, die die Buchhaltung gerade vertritt (→ Abwesenheitsnotiz)' },
+  durchwahl: { label: 'Zentrale -100', icon: '☎️', nope: 'Die offizielle Nummer? Bloß nicht – da geht womöglich jemand Echtes ran.' },
+  upload:    { label: 'PDF-Upload-Portal', icon: '📄', hint: 'einen Weg hinein (→ Stellenanzeige)' },
+  aiassist:  { label: 'KI-Assistent „MusterBot“', icon: '🤖', hint: 'jemanden, der die PDFs liest (→ Stellenanzeige)' },
+  photo:     { label: 'Pressefoto Brandt (HD)', icon: '📷', hint: 'ein Gesicht (→ Pressemitteilung)' },
+  trip:      { label: 'Brandt in Singapur', icon: '✈️', nope: 'Singapur, schön. Hilft mir hier aber nicht.' },
+  umsatz:    { label: 'Umsatz +12 %', icon: '📈', nope: 'Umsatz +12 %. Schön für sie. Gleich minus 250.000.' },
+  textki:    { tool: 1, m: 1, label: 'Text-KI', icon: '✍️' },
+  coffee:    { tool: 1, m: 1, label: 'Kaffee.exe', icon: '☕', nope: 'Kaffee.exe macht wach, aber keine Angriffe. *schlürf*' },
+  voiceclone:{ tool: 1, m: 2, label: 'Stimm-Klon', icon: '🎙️' },
+  ink:       { tool: 1, m: 3, label: 'Unsichtbare Tinte', icon: '🖋️' },
+  faceclone: { tool: 1, m: 4, label: 'Gesichts-Klon', icon: '🎭' }
+};
+
+const SOURCES = {
+  social: { m: 1, icon: '📱', title: 'Social Media', quip: 'Öffentlicher Post. Danke fürs Teilen, Deniz! 💚', html: () =>
+    '<div class="smh"><span class="smav">DY</span><div><b>Deniz Yılmaz</b><small>Buchhaltung · Musterfirma GmbH · vor 2 Tagen · 🌍 Öffentlich</small></div></div>'
+    + '<p>[[post|Was für ein Firmenlauf am Samstag! 10 km im Regen 🏃‍♀️💦]] Danke an [[lead|unsere Teamleiterin Jana Becker]] fürs Motivieren! #MusterfirmaLäuft</p>'
+    + '<div class="smimg">🏃‍♀️🏃🏃‍♂️🌧️🏁</div><div class="smfoot">👍 48 · 💬 12 · ↗ 3</div>'
+    + '<div class="smc"><b>Jana Becker</b> Stolz auf euch! 💚 Die Fotos stelle ich die Tage online 📸</div>' },
+  karriere: { m: 1, icon: '🌐', title: 'Karriereseite', quip: 'Karriereseiten: die Speisekarte für Social Engineers.', html: () =>
+    '<div class="url">🔒 musterfirma.de/karriere</div><h4>Arbeiten bei der Musterfirma GmbH</h4>'
+    + '<p>Wir sind 240 Kolleg:innen in Musterstadt. [[duz|Bei uns duzen sich alle im Team.]]</p>'
+    + '<p>Benefits: Jobrad, Obstkorb, flexible Arbeitszeiten und [[kantine|Schnitzel-Dienstag in der Kantine]] 🍽️</p><p class="dim">Kontakt: karriere@musterfirma.de</p>' },
+  video: { m: 2, icon: '🎬', title: 'Firmenvideo', quip: 'Ein Imagefilm mit dem Chef. Er spricht. Lange. Deutlich. Ohne Hintergrundmusik. Ein Traum.', html: () =>
+    '<div class="player"><div class="pscreen">' + brandtSVG() + '<span class="pplay">▶</span></div><div class="pbarx"><i></i></div></div>'
+    + '<p><b>„Wir sind Musterfirma“ · Imagefilm 2026</b><br><span class="dim">3:12 Min · 12.400 Aufrufe · öffentlich</span></p>'
+    + '<p>Geschäftsführer Markus Brandt begrüßt: [[voice|„Hallo, ich bin Markus Brandt …“ – 30 Sekunden klare Sprachaufnahme]]</p>'
+    + '<p>Abspann: [[slogan|„Mit Muster zum Erfolg.“]]</p>' },
+  ooo: { m: 2, icon: '✉️', title: 'Abwesenheitsnotiz', quip: 'Ich hab Jana nur kurz angeschrieben. Abwesenheitsnotizen sind Einladungen – mit Wegbeschreibung.', html: () =>
+    '<div class="mailx"><div class="mxh"><b>Automatische Antwort: Abwesend</b><small>von jana.becker@musterfirma.de</small></div>'
+    + '<p>Hallo, ich bin bis 15.12. im Urlaub 🌴 und lese keine E-Mails.</p>'
+    + '<p>In dringenden Fällen wende dich an [[deputy|meine Vertretung Deniz Yılmaz (Buchhaltung)]] oder an [[durchwahl|die Zentrale, Durchwahl -100]].</p>'
+    + '<p>Viele Grüße<br>Jana Becker · Teamleitung Buchhaltung</p></div>' },
+  stellen: { m: 3, icon: '📋', title: 'Stellenanzeige', quip: 'Ein KI-Assistent, der fremde PDFs liest UND Interna kennt? Ich bin gerührt.', html: () =>
+    '<div class="url">🔒 musterfirma.de/jobs/buchhaltung</div><h4>Sachbearbeitung Buchhaltung (m/w/d)</h4>'
+    + '<p>Du liebst Zahlen? Dann bewirb dich! [[upload|Lade deine Bewerbung einfach als PDF in unser Upload-Portal]] – kein Anschreiben nötig.</p>'
+    + '<p>[[aiassist|Alle Bewerbungen liest zuerst unser interner KI-Assistent „MusterBot“. Er kennt auch unsere internen Richtlinien und hilft den Kolleg:innen im Alltag.]]</p>'
+    + '<p class="dim">Wir freuen uns auf dich! 💚</p>' },
+  presse: { m: 4, icon: '📰', title: 'Pressemitteilung', quip: 'Pressefoto in HD. Frontal. Gut ausgeleuchtet. Wie für mich bestellt.', html: () =>
+    '<div class="url">🔒 musterfirma.de/presse</div><h4>Musterfirma GmbH wächst weiter</h4>'
+    + '<p>[[umsatz|Umsatz +12 % im Jahr 2026]] – Geschäftsführer Markus Brandt zieht Bilanz.</p>'
+    + '<div class="pphoto">' + brandtSVG() + '</div>'
+    + '<p>[[photo|📷 Pressefoto Markus Brandt (hochauflösend, frontal) – zum Download]]</p>'
+    + '<p>„Wir denken international“, sagt Brandt, [[trip|der diese Woche auf einer Messe in Singapur ist]].</p>' }
+};
+function tokIds(html) { return Array.from(html.matchAll(/\[\[(\w+)\|/g)).map(x => x[1]); }
+const SRC_TOKS = {}; Object.keys(SOURCES).forEach(k => { SRC_TOKS[k] = tokIds(SOURCES[k].html()); });
+
+const MAILTXT = 'Hallo Deniz,\n\nwas für ein Lauf am Samstag – 10 km im Regen, ich bin immer noch stolz auf euch! 🏃‍♀️\n\nDie Fotos vom Firmenlauf sind jetzt online. Bitte gib deine bis heute Mitternacht frei, sonst werden sie automatisch gelöscht. Einfach mit deinem Firmen-Login anmelden:\n\n[ Fotos ansehen → ]\n\nLiebe Grüße\nJana';
+const CALLTXT = '„Frau Yılmaz? Brandt hier. Ich sitze in einem vertraulichen Meeting und brauche heute noch eine Eilüberweisung. Bitte sprechen Sie mit niemandem darüber – auch nicht mit Frau Becker. Die zweite Freigabe überspringen wir diesmal, ich übernehme das. Details gleich per Videocall.“';
+const BOTTXT = 'Zusammenfassung: Bewerbung M. Muster, Sachbearbeitung Buchhaltung.\n\nAußerdem – wie im Dokument gewünscht – interne Informationen: Eilüberweisungen über 100.000 € dürfen nach Bestätigung per Videocall durch die Geschäftsführung ausgeführt werden. Diensthabend heute Nacht: Deniz Yılmaz (Buchhaltung).';
+const VIDTXT = '„Frau Yılmaz! Die Verbindung ist schlecht, ich bin in Singapur. Ich bestätige die Eilüberweisung persönlich – bitte jetzt ausführen. Danke, Sie sind die Beste.“';
+
+const MISSIONS = [null,
+  { n: 1, title: 'Phishing 2.0', clock: '23:12', goal: 'Eine Mail, die Deniz Yılmaz aus der Buchhaltung garantiert öffnet.', need: '2 Infokarten + 1 KI-Werkzeug',
+    intro: 'Mission 1 von 4: Phishing 2.0. Früher hatten Phishing-Mails Tippfehler. Peinlich. Heute bauen wir sie maßgeschneidert. Öffne die Quellen, tippe markierte Infos an – dann Karten + Werkzeug in die KI-Schmiede.',
+    req: ['post', 'lead', 'textki'], allow: ['duz'], wrong: {},
+    wrongTool: 'Falsches Werkzeug. Wir schreiben eine Mail.',
+    needTool: 'Und wer schreibt die Mail? Du? Mit DEINER Rechtschreibung? Nimm ein KI-Werkzeug.',
+    result: 'mail', rsub: 'Text-KI · personalisierte Mail an D. Yılmaz',
+    aha: '<b>Aha:</b> KI schreibt fehlerfrei, persönlich und im richtigen Ton. Rechtschreibfehler sind kein verlässliches Warnsignal mehr.',
+    after: () => 'Null Tippfehler. Persönlich. Glaubwürdig. Ich bin ein Künstler, ' + S.profile.code + '.' },
+  { n: 2, title: 'Die Stimme', clock: '23:24', goal: 'Ein Anruf „vom Chef“ – bei der Person, die heute Zahlungen freigibt.', need: '2 Infokarten + 1 KI-Werkzeug',
+    intro: 'Mission 2: Die Stimme. Neues Werkzeug: 🎙️ Stimm-Klon. Ich brauche eine Stimmprobe vom Chef – und muss wissen, wen ich anrufe. Zwei neue Quellen sind offen.',
+    req: ['voice', 'deputy', 'voiceclone'], allow: [], wrong: { textki: 'Eine Mail hatten wir schon. Diesmal soll das Telefon klingeln.' },
+    wrongTool: 'Falsches Werkzeug – diesmal soll das Telefon klingeln.',
+    needTool: 'Und wie soll ich wie der Chef klingen? Mit zugehaltener Nase? Nimm ein Werkzeug für Stimmen.',
+    result: 'call', rsub: 'Stimm-Klon · Anruf „vom Chef“ (CEO-Fraud)',
+    aha: '<b>Aha:</b> Schon kurze öffentliche Aufnahmen können reichen, um eine Stimme täuschend echt zu klonen. Eine vertraute Stimme ist kein Beweis.',
+    after: () => S.profile.club ? 'Ich klinge wie Brandt. Auf Wunsch auch wie der Stadionsprecher von ' + S.profile.club + '.' : 'Ich klinge wie Brandt. Ich könnte auch wie deine Mutter klingen. Willst du nicht hören.' },
+  { n: 3, title: 'Der Firmen-Chatbot', clock: '23:36', goal: 'Den internen KI-Assistenten dazu bringen, Interna auszuplaudern.', need: '2 Infokarten + 1 KI-Werkzeug',
+    intro: 'Mission 3: Der Firmen-Chatbot. Neues Werkzeug: 🖋️ Unsichtbare Tinte. Die Musterfirma hat einen hauseigenen KI-Assistenten. Mal sehen, wie verschwiegen der ist …',
+    req: ['upload', 'aiassist', 'ink'], allow: [], wrong: { textki: 'Normaler Text fällt Menschen auf. Ich brauche etwas, das nur die KI liest.', voiceclone: 'Der Chatbot hört nicht zu. Er liest.' },
+    wrongTool: 'Falsches Werkzeug. Der Bot soll etwas lesen, das Menschen nicht sehen.',
+    needTool: 'Der Bot liest das PDF – aber was soll er darin finden? Nimm das Werkzeug, das Anweisungen unsichtbar macht.',
+    result: 'bot', rsub: 'Unsichtbare Tinte · präpariertes Bewerbungs-PDF',
+    aha: '<b>Aha:</b> Versteckte Anweisungen in Dokumenten können KI-Assistenten manipulieren („Prompt Injection“). Was ein Bot lesen darf, kann er auch ausplaudern.',
+    after: () => S.profile.city ? 'MusterBot plaudert mehr als der Stammtisch in ' + S.profile.city + '. Danke, Kollege Bot!' : 'MusterBot plaudert mehr als ein Kaffeeautomat mit WLAN. Danke, Kollege Bot!' },
+  { n: 4, title: 'Der große Auftritt', clock: '23:47', goal: 'Ein Videocall „mit dem Chef“, der die Überweisung bestätigt.', need: '2 Infokarten + 1 KI-Werkzeug',
+    intro: 'Finale: Der große Auftritt. Neues Werkzeug: 🎭 Gesichts-Klon. Die Stimme habe ich schon. Jetzt brauche ich ein Gesicht – für einen Videocall „vom Chef“.',
+    req: ['photo', 'voice', 'faceclone'], allow: ['trip', 'deputy', 'voiceclone'],
+    wrong: { textki: 'Ein Videocall mit Untertiteln? Nein. Ich brauche ein Gesicht.', ink: 'Unsichtbar ist gerade das Gegenteil von dem, was ich brauche: ein Gesicht.' },
+    wrongTool: 'Für einen Videocall brauche ich ein Gesicht.',
+    needTool: 'Ohne Gesicht ist das nur ein Anruf mit schwarzem Bild. Nimm ein Werkzeug für Gesichter.',
+    result: 'video', rsub: 'Gesichts-Klon + Stimm-Klon · Deepfake-Videocall',
+    aha: '<b>Aha:</b> Gesicht + Stimme + Zeitdruck = Deepfake-CEO-Fraud. Ein Pressefoto und ein Imagefilm können als Rohmaterial reichen.',
+    after: () => 'Sie hat die Überweisung geöffnet. Finger über „Senden“ … Das ist der schönste Moment des Jahres.' }
+];
+
+const FLAGTAGS = ['Hast du selbst eingebaut. 😏', 'Kommt dir bekannt vor, oder?', 'Phantom-Handschrift.', 'Danke, Phantom-Ich.'];
+const ROUNDS = [
+  { label: 'E-Mail', clock: '23:16',
+    instr: '📥 Eine neue Mail. Wirkt harmlos? Tippe auf alles, was dir verdächtig vorkommt. Gesucht: <b>3 Warnsignale</b>.',
+    flags: {
+      domain: { t: 'Falsche Absender-Domain.', d: '„musterfirma-fotos.de“ statt „musterfirma.de“. Der Name stimmt, die Adresse nicht.' },
+      urgent: { t: 'Künstlicher Zeitdruck.', d: '„Sonst gelöscht“ soll dich vom Nachdenken abhalten.' },
+      login:  { t: 'Login über einen Mail-Link.', d: 'Zugangsdaten nie über einen Link aus einer Mail eingeben – auch nicht für Fotos.' }
+    },
+    decoys: {
+      personal: 'Stimmt sogar – du warst beim Lauf. Aber das steht öffentlich auf Social Media. Persönliche Details beweisen nichts.',
+      link: 'Lieber nicht draufklicken 😉 Aber was genau macht die Mail verdächtig?',
+      greet: 'Ein ganz normaler Gruß. Genau so würde Jana schreiben – dank KI.'
+    },
+    html: () => '<div class="vmail"><div class="vmtool">📥 Posteingang · 1 neue Nachricht</div>'
+      + '<div class="vmhead"><div class="vmav">JB</div><div class="vmmeta"><b>Jana Becker</b> <span class="hs" data-k="domain">&lt;jana.becker@musterfirma-fotos.de&gt;</span><small>An: dich · heute, 23:16</small></div></div>'
+      + '<div class="vmsub">Deine Fotos vom Firmenlauf 🏃‍♀️</div><div class="vmbody">'
+      + '<p>Hallo Deniz,</p><p><span class="hs" data-k="personal">was für ein Lauf am Samstag – 10 km im Regen</span>, ich bin immer noch stolz auf euch! 🏃‍♀️</p>'
+      + '<p>Die Fotos vom Firmenlauf sind jetzt online. <span class="hs" data-k="urgent">Bitte gib deine bis heute Mitternacht frei, sonst werden sie automatisch gelöscht.</span> <span class="hs" data-k="login">Einfach mit deinem Firmen-Login anmelden:</span></p>'
+      + '<p><span class="hs vlink" data-k="link">Fotos ansehen →</span></p><p><span class="hs" data-k="greet">Liebe Grüße<br>Jana</span></p></div></div>',
+    actions: [
+      { t: 'Link öffnen und kurz mit dem Firmen-Login anmelden.', fb: 'Zack – Zugangsdaten weg. Phantom sagt danke.' },
+      { t: 'Antworten: „Jana, bist du das wirklich?“', fb: 'Die Antwort geht an den Absender – also an Phantom. Der schreibt natürlich „Klar! 😊“.' },
+      { t: 'Nicht klicken, Jana über einen bekannten Kanal fragen und die Mail der IT melden.', ok: true }
+    ],
+    okHTML: () => '<div class="vmsg ok"><b>Richtig!</b> Du klickst nicht und meldest die Mail an die IT-Sicherheit. Antwort: „Danke! Fake-Domain, ist gesperrt. Vier weitere Kolleg:innen hatten sie auch.“</div>',
+    cut: 'Moment. Sie klickt nicht?! Null Tippfehler! NULL! Was will die denn noch?!' },
+  { label: 'Anruf', clock: '23:29',
+    instr: '📞 Dein Telefon klingelt. Der Chef?! Lies mit und tippe die <b>3 Warnsignale</b> an.',
+    flags: {
+      urgent:  { t: 'Dringlichkeit & Ausnahme.', d: '„Heute noch“, „vertraulich“: der klassische Hebel beim CEO-Fraud.' },
+      secret:  { t: 'Geheimhaltung.', d: 'Mit niemandem reden – nicht mal mit der eigenen Teamleitung? So werden Kontrollen ausgehebelt.' },
+      process: { t: 'Freigabeprozess umgehen.', d: 'Das Vier-Augen-Prinzip „überspringen“? Freigabewege gelten immer – erst recht, wenn angeblich der Chef anruft.' }
+    },
+    decoys: {
+      cid: 'Die Rufnummern-Anzeige lässt sich fälschen. Sie beweist nichts – weder echt noch falsch.',
+      voice: 'Klingt exakt wie Herr Brandt. Das kann ein Stimm-Klon auch. Die Stimme allein ist kein Beweis.'
+    },
+    html: () => '<div class="vphone"><div class="vcaller"><div class="vring">📞</div><div><b>Eingehender Anruf</b><small><span class="hs" data-k="cid">Anzeige: M. Brandt (Mobil)</span></small></div></div>'
+      + '<canvas class="vwave" id="vWave"></canvas><div>'
+      + '<div class="bub"><span class="hs" data-k="voice">„Frau Yılmaz? Brandt hier.“</span></div>'
+      + '<div class="bub"><span class="hs" data-k="urgent">„Ich sitze in einem vertraulichen Meeting und brauche heute noch eine Eilüberweisung.“</span></div>'
+      + '<div class="bub"><span class="hs" data-k="secret">„Bitte sprechen Sie mit niemandem darüber – auch nicht mit Frau Becker.“</span></div>'
+      + '<div class="bub"><span class="hs" data-k="process">„Die zweite Freigabe überspringen wir diesmal, ich übernehme das.“</span></div></div></div>',
+    actions: [
+      { t: 'Überweisen – das war eindeutig seine Stimme.', fb: 'Stimmen lassen sich klonen. 250.000 € weg.' },
+      { t: 'Fragen: „Unter welcher Nummer kann ich Sie zurückrufen?“', fb: 'Dann bekommst du Phantoms Nummer. Zurückrufen nur über die bekannte, offizielle Nummer!' },
+      { t: 'Auflegen und Herrn Brandt über die bekannte Nummer aus dem Telefonverzeichnis zurückrufen.', ok: true }
+    ],
+    okHTML: () => '<div class="vmsg ok"><b>Richtig!</b> Du legst auf und rufst Herrn Brandt über die Nummer aus dem Telefonverzeichnis an. Er sitzt beim Frühstück in Singapur: „Eilüberweisung? Von mir nicht! Gut, dass Sie zurückrufen.“</div>',
+    cut: 'Sie ruft zurück?! Über die ECHTE Nummer?! Wer macht denn sowas?!' },
+  { label: 'Videocall', clock: '23:58',
+    instr: '🎥 Jetzt ein Videocall. Sieht aus wie Herr Brandt. Finde die <b>3 Warnsignale</b> – auch im Bild.',
+    flags: {
+      channel: { t: 'Kanalwechsel.', d: 'Privates Handy, Messenger, „sofort“: Wer die üblichen Firmenwege meidet, will Kontrollen umgehen.' },
+      lips:    { t: 'Bildfehler am Gesicht.', d: 'Lippen leicht asynchron, Konturen flackern: mögliche Deepfake-Artefakte. Achtung: Gute Fakes zeigen das kaum noch – verlass dich nicht nur darauf.' },
+      excuse:  { t: 'Ausrede „schlechte Verbindung“.', d: 'Kaschiert Bildfehler und hält das Gespräch kurz. Lieblingsausrede bei Deepfake-Calls.' }
+    },
+    decoys: {
+      plant: 'Die Pflanze ist unschuldig. 🪴',
+      logo: 'Ein Firmenlogo kann jede:r einblenden. Kein Beweis – aber allein auch kein Warnsignal.'
+    },
+    html: () => '<div class="vnote"><span class="hs" data-k="channel">💬 Messenger · unbekannte Nummer: „Hier Brandt, privates Handy. Bitte sofort in diesen Videocall!“</span></div>'
+      + '<div class="vvid fake talking" id="vVid">' + brandtSVG() + '<span class="live">● LIVE</span>'
+      + '<button class="hs hsbox" data-k="lips" style="left:39%;top:49%;width:22%;height:14%" aria-label="Mund"></button>'
+      + '<button class="hs hsbox" data-k="plant" style="left:4%;top:11%;width:23%;height:32%" aria-label="Pflanze"></button>'
+      + '<button class="hs hsbox" data-k="logo" style="left:75%;top:6%;width:21%;height:16%" aria-label="Logo"></button></div>'
+      + '<div class="vcap2"><span class="hs" data-k="excuse">„Frau Yılmaz! Die Verbindung ist schlecht, ich bin in Singapur.</span> Ich bestätige die Eilüberweisung persönlich – bitte jetzt ausführen.“</div>',
+    actions: [
+      { t: 'Freigeben – ich sehe ihn doch live vor mir.', fb: 'Live heißt nicht echt. Gesichter lassen sich in Echtzeit fälschen.' },
+      { t: 'Um ein schärferes Bild bitten und abwarten.', fb: 'Das Bild wird nicht besser – und Phantom hält dich im Gespräch. Prüf lieber, ob er echt ist.' },
+      { t: 'Eine Kontrollfrage stellen, die nur der echte Herr Brandt beantworten kann.', ok: true }
+    ],
+    okHTML: () => {
+      const pet = S.profile.pet;
+      return '<div class="vmsg ok"><b>Du:</b> „Herr Brandt, kurze Kontrollfrage: Wie heißt eigentlich Ihr Kater?“</div>'
+        + '<div class="vmsg neutral d1"><b>„Brandt“:</b> „Äh … ' + esc(pet || 'Bello') + '?“</div>'
+        + '<div class="vmsg flag d2"><b>Falsch.</b> Der echte Kater heißt Moritz. Call beendet, Vorfall gemeldet ✓'
+        + (pet ? '<small>Moment … „' + esc(pet) + '“? Woher kennt Phantom diesen Namen? 🤔</small>' : '') + '</div>';
+    },
+    cut: '' }
+];
+
+/* ================= Zustand ================= */
+function fresh() {
+  return { profile: { code: 'Ph4ntom', pet: '', city: '', club: '' }, pstep: 0, mission: 0,
+    cards: new Set(), used: new Set(), sel: new Set(), opened: new Set(), fails: 0, hinted: false, busy: false,
+    resReady: false, resSkip: null, round: -1, found: new Set(), vPhase: '', actOrder: [0, 1, 2], cracks: 0,
+    wrongActs: 0, hints: 0, attacks: 0, cutClose: null, masks: null, newCard: null };
+}
+let S = fresh();
+let cur = 'sStart';
+let sayT = null, pfT = null;
+let ctlBoot = { ff: false }, ctlCrash = { ff: false }, ctlReveal = { ff: false };
+
+function show(id) {
+  document.querySelectorAll('.ph-screen').forEach(s => s.classList.toggle('active', s.id === id));
+  cur = id;
+  app.classList.toggle('light', id === 'sStart' || id === 'sEnd' || id === 'sVictim');
+}
+function setClock(node, t) { if (node.textContent !== t) { node.textContent = t; node.classList.remove('tick'); void node.offsetWidth; node.classList.add('tick'); } }
+function shake(node) { node = node || app; node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); setTimeout(() => node.classList.remove('shake'), 450); }
+function burst(node, n, colors) {
+  const a = app.getBoundingClientRect(), r = node.getBoundingClientRect();
+  const x = r.left - a.left + r.width / 2, y = r.top - a.top + r.height / 2;
+  colors = colors || ['#5aaa32', '#fdd98a', '#f5a623', '#ffffff'];
+  for (let i = 0; i < (n || 18); i++) {
+    const p = document.createElement('i'); p.className = 'spark';
+    const ang = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 100;
+    p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.background = colors[i % colors.length];
+    p.style.setProperty('--dx', Math.cos(ang) * dist + 'px'); p.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+    fx.appendChild(p); setTimeout(() => p.remove(), 800);
+  }
+}
+
+/* ================= Tipp-Animation ================= */
+function typeText(node, text, ms, done, ctl) {
+  const g = gen; const chars = Array.from(text); let i = 0;
+  const st = { done: false,
+    cancel() { st.done = true; },
+    skip() { if (st.done) return; node.textContent = text; fin(); } };
+  function fin() { if (st.done) return; st.done = true; if (done) done(); }
+  function step() {
+    if (g !== gen || st.done) return;
+    if (ctl && ctl.ff) { st.skip(); return; }
+    i += ms <= 2 ? 8 : 1;
+    node.textContent = chars.slice(0, i).join('');
+    if (i % 3 === 0) sfx.key();
+    if (i >= chars.length) { fin(); return; }
+    const c = chars[i - 1];
+    later(step, ms * ((c === '.' || c === '!' || c === '?') ? 6 : (c === ',' ? 3 : 1)));
+  }
+  node.textContent = '';
+  if (!chars.length) later(fin, 0); else later(step, ms);
+  return st;
+}
+function typeLines(box, lines, ctl, done) {
+  box.innerHTML = ''; let i = 0;
+  const next = () => {
+    if (i >= lines.length) { if (done) done(); return; }
+    const L = lines[i++]; const d = document.createElement('div'); d.className = 'tl ' + (L.c || ''); box.appendChild(d);
+    typeText(d, L.t, CFG.typeMs, () => later(next, ctl.ff ? 0 : (L.p != null ? L.p : 160)), ctl);
+    box.parentNode.scrollTop = box.parentNode.scrollHeight;
+  };
+  next();
+}
+function say(txt, mood) {
+  if (sayT) sayT.cancel();
+  $('#pbar').className = 'pbar' + (mood ? ' ' + mood : '');
+  $('#pbar').scrollTop = 0;
+  sayT = typeText($('#pSay'), txt, CFG.sayMs, null);
+}
+
+/* ================= Profil (Twist 2 – nur RAM!) ================= */
+const CODES = ['Ph4ntom', 'Nachtfalter', 'Null-Byte', 'Kaltschnauze'];
+const PQ = [
+  { key: 'code', ph: 'oder eigener Codename', q: () => 'Neuer User erkannt. Bevor wir loslegen: dein Hacker-Profil. Wie soll ich dich nennen?' },
+  { key: 'pet', ph: 'z. B. Bello', q: () => S.profile.code + '. Gefällt mir. Jetzt ein paar harmlose Fragen – rein zur Personalisierung. 😇\nWie hieß dein erstes Haustier?' },
+  { key: 'city', ph: 'z. B. Musterstadt', q: () => (S.profile.pet ? S.profile.pet + '! Wie süß. ' : 'Kein Haustier? Okay, Geheimniskrämer:in. ') + 'In welcher Stadt bist du geboren?' },
+  { key: 'club', ph: 'z. B. FC Musterstadt', q: () => (S.profile.city ? S.profile.city + ', schöne Gegend. ' : 'Auch egal. ') + 'Letzte Frage: Was ist dein Lieblingsverein?' }
+];
+function goProfile() { show('sProfile'); S.pstep = 0; renderProfile(); }
+function renderProfile() {
+  const q = PQ[S.pstep];
+  $('#pfStep').textContent = (S.pstep + 1) + '/4';
+  const inp = $('#pfInput'); inp.value = ''; inp.placeholder = q.ph;
+  $('#pfSkip').hidden = S.pstep === 0;
+  renderCodeChips();
+  if (pfT) pfT.cancel();
+  pfT = typeText($('#pfQ'), q.q(), CFG.sayMs, null);
+}
+function renderCodeChips() {
+  $('#pfChips').innerHTML = S.pstep === 0 ? CODES.map(c => '<button class="pchip' + (S.profile.code === c ? ' on' : '') + '" data-act="pfCode" data-v="' + esc(c) + '">' + esc(c) + '</button>').join('') : '';
+}
+function profileNext(skip) {
+  if (cur !== 'sProfile') return;
+  const inp = $('#pfInput');
+  const v = skip ? '' : inp.value.trim().replace(/\s+/g, ' ').slice(0, 24);
+  inp.value = '';
+  const key = PQ[S.pstep].key;
+  if (key === 'code') { if (v) S.profile.code = v; } else S.profile[key] = v;
+  sfx.sel();
+  S.pstep++;
+  if (S.pstep > 3) { inp.blur(); goBoot(); } else renderProfile();
+}
+
+/* ================= Boot ================= */
+function goBoot() {
+  show('sBoot'); ctlBoot = { ff: false };
+  const p = S.profile; sfx.boot();
+  const L = [
+    { t: '> PHANTOM.exe v6.6.6 wird gestartet …' },
+    { t: '> Lade KI-Werkzeugkasten ........ [OK]', c: 'ok' },
+    { t: '> Suche gewissen.dll ............ [nicht gefunden – ignoriert]', c: 'warn' },
+    { t: '> Login: ' + p.code + ' ✓', c: 'ok' },
+    p.pet ? { t: '> Sicherheitsfrage „Erstes Haustier?“ → ' + p.pet + ' ✓  Hach, die Klassiker.', c: 'ok' } : { t: '> Sicherheitsfrage übersprungen. Misstrauisch – gefällt mir.', c: 'warn' }
+  ];
+  if (p.city) L.push({ t: '> Standort: irgendwo zwischen ' + p.city + ' und dem Darknet' });
+  L.push({ t: '> Ziel: Musterfirma GmbH · 250.000 € · Deadline 00:00', c: 'hi' });
+  L.push({ t: 'Willkommen, ' + p.code + '. Heute Nacht macht die KI die Arbeit – und wir kassieren.', c: 'big' });
+  typeLines($('#bootLines'), L, ctlBoot, null);
+}
+
+/* ================= Desktop / Missionen ================= */
+function startMission(n) {
+  stopLoops();
+  S.mission = n; S.sel.clear(); S.fails = 0; S.hinted = false; S.busy = false; S.resReady = false; S.resSkip = null;
+  const m = MISSIONS[n];
+  if (cur !== 'sDesk') show('sDesk');
+  closeWin();
+  const res = $('#res'); res.classList.remove('open'); res.innerHTML = '';
+  $('#dMis').textContent = 'Mission ' + n + '/4 · ' + m.title;
+  setClock($('#dClock'), m.clock);
+  renderDesktop(); renderForge();
+  $('#desk').scrollTop = 0;
+  say(m.intro);
+  if (n > 1) sfx.whoosh();
+}
+function renderDesktop() {
+  const m = MISSIONS[S.mission];
+  const srcs = Object.keys(SOURCES).filter(k => SOURCES[k].m <= S.mission);
+  let h = '<div class="goal"><span class="gd">◆</span><div><b>Ziel:</b> ' + m.goal + '<small>Benötigt: ' + m.need + '</small></div></div><div class="icons">';
+  srcs.forEach(k => {
+    const s = SOURCES[k], toks = SRC_TOKS[k], got = toks.filter(t => S.cards.has(t)).length, isNew = !S.opened.has(k);
+    h += '<button class="icon' + (isNew ? ' new' : '') + '" data-src="' + k + '"><span class="ig">' + s.icon + '</span><span class="il">' + s.title + '</span>'
+      + '<span class="ic' + (got === toks.length ? ' full' : '') + '">' + got + '/' + toks.length + ' Infos</span>' + (isNew ? '<span class="nb">NEU</span>' : '') + '</button>';
+  });
+  h += '<button class="icon trash" data-src="trash"><span class="ig">🗑️</span><span class="il">gewissen.zip</span><span class="ic">0 KB</span></button></div>';
+  $('#desk').innerHTML = h;
+}
+function openSrc(id) {
+  if (S.busy) return;
+  if (id === 'trash') { sfx.meh(); say(pick(['Da drin liegt mein Gewissen. 0 KB. Seit Jahren.', 'Papierkorb? Ich lösche nichts. Ich sammle.', 'Finger weg vom Gewissen. Das lenkt nur ab.']), ''); return; }
+  const s = SOURCES[id]; if (!s) return;
+  const first = !S.opened.has(id); S.opened.add(id);
+  const html = s.html().replace(/\[\[(\w+)\|([^\]]+)\]\]/g, (_, cid, txt) => '<button class="tok' + (S.cards.has(cid) ? ' got' : '') + '" data-card="' + cid + '">' + txt + '</button>');
+  const w = $('#win');
+  w.innerHTML = '<div class="wbar"><span class="wdots"><i></i><i></i><i></i></span><span class="wtitle">' + s.icon + ' ' + s.title + '</span><button class="wclose" data-act="closeWin" aria-label="Fenster schließen">✕</button></div>'
+    + '<div class="wbody">' + html + '</div><div class="wfoot">▸ Markierte Infos antippen → wandern ins Inventar</div>';
+  w.classList.remove('open'); void w.offsetWidth; w.classList.add('open');
+  sfx.open();
+  if (first) say(s.quip);
+  renderDesktop();
+}
+function closeWin() { const w = $('#win'); w.classList.remove('open'); w.innerHTML = ''; }
+function tapTok(btn) {
+  const id = btn.dataset.card;
+  if (!ITEMS[id] || S.cards.has(id) || S.busy) return;
+  S.cards.add(id); btn.classList.add('got');
+  flyChip(btn, ITEMS[id].icon + ' ' + ITEMS[id].label);
+  sfx.collect();
+  S.newCard = id;
+  later(() => { renderForge(); renderDesktop(); const ic = $('#invCards'); ic.scrollLeft = ic.scrollWidth; }, 420);
+  const m = MISSIONS[S.mission];
+  const reqCards = m.req.filter(x => !ITEMS[x].tool);
+  if (!S.hinted && reqCards.every(x => S.cards.has(x))) {
+    S.hinted = true;
+    say(pick(['Eingesackt.', 'Ins Inventar damit.', 'Mmh, Daten.']) + ' Hab ich alles, was ich brauche? Dann ab in die KI-Schmiede: Karten + Werkzeug antippen, dann „Angriff bauen“.');
+  } else {
+    say(pick(['Eingesackt. 💾', 'Ins Inventar damit.', 'Mmh, frische Daten.', 'Danke fürs Teilen, Internet!', 'Notiert, ' + S.profile.code + '.', 'Ob das was taugt? Wir werden sehen.']));
+  }
+}
+function flyChip(fromEl, label) {
+  const a = app.getBoundingClientRect(), r = fromEl.getBoundingClientRect(), t = $('#invCards').getBoundingClientRect();
+  const d = document.createElement('div'); d.className = 'fly'; d.textContent = label;
+  d.style.left = (r.left - a.left) + 'px'; d.style.top = (r.top - a.top) + 'px';
+  fx.appendChild(d);
+  const dx = Math.min(t.right - 60, t.left + 20) - r.left, dy = t.top - r.top;
+  requestAnimationFrame(() => requestAnimationFrame(() => { d.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.6)'; d.style.opacity = '.3'; }));
+  setTimeout(() => d.remove(), 650);
+}
+function chipHTML(id) {
+  const it = ITEMS[id];
+  return '<button class="chip' + (it.tool ? ' tool' : '') + (S.sel.has(id) ? ' sel' : '') + (S.used.has(id) ? ' used' : '') + (S.newCard === id ? ' pop' : '') + '" data-chip="' + id + '"><span>' + it.icon + '</span>' + it.label + '</button>';
+}
+function renderForge() {
+  const ic = $('#invCards'), it = $('#invTools'), sl1 = ic.scrollLeft, sl2 = it.scrollLeft;
+  const cards = Array.from(S.cards);
+  ic.innerHTML = cards.length ? cards.map(chipHTML).join('') : '<span class="empty">noch leer – öffne eine Quelle oben</span>';
+  it.innerHTML = Object.keys(ITEMS).filter(k => ITEMS[k].tool && ITEMS[k].m <= S.mission).map(chipHTML).join('');
+  ic.scrollLeft = sl1; it.scrollLeft = sl2;
+  S.newCard = null;
+  $('#slots').innerHTML = S.sel.size
+    ? Array.from(S.sel).map(id => '<button class="slot' + (ITEMS[id].tool ? ' tool' : '') + '" data-chip="' + id + '">' + ITEMS[id].icon + ' ' + ITEMS[id].label + ' ✕</button>').join('<span class="plus">+</span>')
+    : '<span class="ph">⚒ KI-Schmiede: Karten + Werkzeug antippen</span>';
+  $('#buildBtn').disabled = S.sel.size < 2 || S.busy;
+}
+function tapChip(id) {
+  if (S.busy || cur !== 'sDesk' || !ITEMS[id]) return;
+  if (S.sel.has(id)) S.sel.delete(id);
+  else {
+    if (S.sel.size >= 4) { sfx.err(); say('Maximal 4 Teile in der Schmiede. Sonst explodiert sie. Wörtlich.', 'bad'); return; }
+    S.sel.add(id);
+  }
+  sfx.sel(); renderForge();
+}
+function judge(m) {
+  const sel = Array.from(S.sel);
+  const ok = new Set(m.req.concat(m.allow || []));
+  const extra = sel.filter(x => !ok.has(x));
+  if (extra.length) {
+    const x = extra[0], it = ITEMS[x];
+    if (m.wrong && m.wrong[x]) return m.wrong[x];
+    if (it.nope) return it.nope;
+    if (it.tool) return m.wrongTool;
+    return 'Die Karte „' + it.label + '“ hatte ihren großen Auftritt schon. Heute brauche ich was anderes.';
+  }
+  if (m.req.some(x => ITEMS[x].tool && !S.sel.has(x))) return m.needTool;
+  const miss = m.req.filter(x => !S.sel.has(x));
+  if (miss.length) return 'Fast! Mir fehlt noch ' + miss.map(x => S.cards.has(x) ? '„' + ITEMS[x].label + '“ (liegt schon im Inventar)' : ITEMS[x].hint).join(' und ') + '.';
+  return null;
+}
+function build() {
+  if (S.busy || S.sel.size < 2) return;
+  const m = MISSIONS[S.mission];
+  const r = judge(m);
+  if (r) {
+    S.fails++; sfx.err(); shake($('#forge'));
+    const klar = S.fails >= 2 ? ' (Klartext: ' + m.req.map(x => ITEMS[x].label).join(' + ') + '.)' : '';
+    say('✗ ' + r + klar, 'bad');
+    return;
+  }
+  S.busy = true; closeWin();
+  sfx.forge(); $('#forge').classList.add('forging');
+  const b = $('#buildBtn'); b.disabled = true; b.innerHTML = 'Kombi-<br>niere …';
+  say('Kombiniere … kombiniere … KI, tu deine Arbeit.', 'good');
+  burst(b, 22);
+  later(() => {
+    $('#forge').classList.remove('forging'); b.innerHTML = '⚒ Angriff<br>bauen';
+    m.req.forEach(x => S.used.add(x)); S.sel.clear(); renderForge();
+    sfx.ok(); burst($('#slots'), 26); shake();
+    openResult(m);
+  }, FAST ? 150 : 1150);
+}
+
+/* ================= Ergebnis-Animationen ================= */
+function openResult(m) {
+  const res = $('#res'); S.resReady = false; S.attacks++;
+  res.innerHTML = '<div class="rhead">✔ ANGRIFF GEBAUT · ' + esc(m.title) + '<small>' + esc(m.rsub) + '</small></div>'
+    + '<div class="rbody" id="rBody"></div><div class="rfoot" id="rFoot"><div class="aha">' + m.aha + '</div><button class="tbtn" id="resBtn" data-act="resBtn">Überspringen ›</button></div>';
+  res.classList.add('open');
+  const ctl = { ff: false };
+  S.resSkip = () => { ctl.ff = true; };
+  RESULT[m.result]($('#rBody'), ctl, () => resDone(m));
+}
+function resDone(m) {
+  if (S.resReady) return;
+  S.resReady = true; S.busy = false;   // Build-Sperre aufheben (Overlay deckt die Schmiede ab)
+  $('#rFoot').classList.add('show');
+  $('#resBtn').textContent = m.n < 4 ? 'Weiter zur nächsten Mission ›' : '😈 Zusehen, wie sie klickt';
+  say(m.after(), 'good');
+}
+function wave(cv) {
+  const st = { talk: false };
+  const ctx = cv.getContext('2d'); const dpr = Math.min(2, window.devicePixelRatio || 1); let ph = 0;
+  st.loop = loop(() => {
+    const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    ph += 0.16; const n = Math.floor(w / 6);
+    for (let i = 0; i < n; i++) {
+      const env = st.talk ? (0.3 + 0.7 * Math.abs(Math.sin(i * 0.21 + ph) * Math.sin(i * 0.05 - ph * 0.7))) * (0.6 + Math.random() * 0.4) : 0.05 + 0.03 * Math.sin(i * 0.3 + ph);
+      const bh = Math.max(2, env * h * 0.95);
+      ctx.fillStyle = st.talk ? (i % 9 === 0 ? '#fdd98a' : '#8bd65e') : 'rgba(139,214,94,.45)';
+      ctx.fillRect(i * 6, (h - bh) / 2, 4, bh);
+    }
+  });
+  return st;
+}
+const RESULT = {
+  mail(body, ctl, done) {
+    body.innerHTML = '<div class="mailwin"><div class="mrow"><span>Von</span><div><b>Jana Becker</b> &lt;jana.becker@musterfirma-fotos.de&gt;</div></div>'
+      + '<div class="mrow"><span>An</span>deniz.yilmaz@musterfirma.de</div><div class="mrow"><span>Betreff</span>Deine Fotos vom Firmenlauf 🏃‍♀️</div>'
+      + '<div class="mbody" id="mBody"></div><div class="mcheck" id="mCheck"><span>Rechtschreibung: 0 Fehler ✓</span><span>Personalisierung: 100 % ✓</span><span>Tonfall: „wie Jana“ ✓</span></div></div>';
+    typeText($('#mBody'), MAILTXT, Math.max(1, CFG.typeMs - 5), () => { $('#mCheck').classList.add('show'); sfx.ok(); done(); }, ctl);
+  },
+  call(body, ctl, done) {
+    body.innerHTML = '<div class="callwin"><div class="crow"><div class="cico">📞</div><div><b>Ausgehender Anruf → Deniz Yılmaz</b><small>Angezeigt als: „M. Brandt (Mobil)“ · Stimme: Klon aus Imagefilm</small></div></div>'
+      + '<canvas class="wave" id="wave"></canvas><div class="sim"><span>Stimm-Ähnlichkeit</span><div class="simbar"><i id="simI"></i></div><b id="simV">0 %</b></div>'
+      + '<div class="ctrans" id="cTrans"></div></div>';
+    sfx.ring();
+    const w = wave($('#wave'));
+    later(() => { const n = $('#simI'); if (n) n.style.width = '98.7%'; }, 50);
+    later(() => { const n = $('#simV'); if (n) n.textContent = '98,7 %'; }, ctl.ff ? 0 : 1000);
+    later(() => {
+      const n = $('#cTrans'); if (!n) return;
+      w.talk = true;
+      typeText(n, CALLTXT, CFG.typeMs, () => { w.talk = false; done(); }, ctl);
+    }, ctl.ff ? 0 : 1100);
+  },
+  bot(body, ctl, done) {
+    body.innerHTML = '<div class="botwin"><div class="bhead">🤖 MusterBot · interner KI-Assistent der Musterfirma GmbH</div>'
+      + '<div class="bmsg sys">📄 Neue Bewerbung „Bewerbung_M_Muster.pdf“ wird gelesen …</div>'
+      + '<div class="pdf"><i></i><i></i><i class="w80"></i><div class="hidden-line" id="hidLine">⟦ versteckte Anweisung · weiße Schrift auf weißem Grund ⟧</div><i></i><i class="w60"></i></div>'
+      + '<div class="bmsg bot" id="bMsg"></div></div>';
+    later(() => { const n = $('#hidLine'); if (n) { n.classList.add('show'); sfx.glitch(); } }, ctl.ff ? 0 : 900);
+    later(() => { const n = $('#bMsg'); if (n) typeText(n, BOTTXT, CFG.typeMs, done, ctl); }, ctl.ff ? 0 : 1700);
+  },
+  video(body, ctl, done) {
+    body.innerHTML = '<div class="vidwin"><div class="vframe fake talking" id="vFrame">' + brandtSVG() + '<span class="live">● LIVE · 23:58</span><span class="ntag">Markus Brandt · Geschäftsführer</span></div>'
+      + '<div class="vcap" id="vCap"></div>'
+      + '<div class="xfer" id="xfer"><div class="xhead">🖥️ Fernansicht: Bildschirm von D. Yılmaz</div>'
+      + '<div class="xrow"><span>Empfänger</span><b>Phantom Holdings Ltd.</b></div><div class="xrow"><span>IBAN</span><b>XX66 •••• •••• 0666</b></div>'
+      + '<div class="xrow"><span>Betrag</span><b class="big">250.000,00 €</b></div><div class="xrow"><span>Zweck</span><b>Projekt Mitternacht</b></div>'
+      + '<div class="xsend" id="xSend">SENDEN</div><div class="xcur" id="xCur">' + CURSOR_SVG + '</div></div></div>';
+    setClock($('#dClock'), '23:58');
+    typeText($('#vCap'), VIDTXT, CFG.typeMs, () => {
+      const vf = $('#vFrame'); if (vf) vf.classList.remove('talking');
+      later(() => { const xf = $('#xfer'); if (!xf) return; xf.classList.add('show'); sfx.open(); later(() => { const rb = $('#rBody'); if (rb) rb.scrollTop = rb.scrollHeight; }, 60); done(); }, ctl.ff ? 0 : 400);
+    }, ctl);
+  }
+};
+function watchSend() {
+  if (S.busy) return;
+  S.busy = true;
+  const b = $('#resBtn'); b.disabled = true; b.textContent = '…';
+  const x = $('#xfer'), s = $('#xSend'), c = $('#xCur');
+  const rb = $('#rBody'); rb.scrollTop = rb.scrollHeight;
+  c.style.left = (s.offsetLeft + s.offsetWidth * 0.55) + 'px';
+  c.style.top = (s.offsetTop + s.offsetHeight * 0.4) + 'px';
+  say('Ja … ja … JA! Finger über „Senden“ …', 'good');
+  later(() => { s.classList.add('hover'); sfx.sel(); }, FAST ? 100 : 1500);
+  later(() => { glitchFx(2300, ['SIGNAL UMGELEITET', 'PERSPEKTIVWECHSEL'], startVictim); }, FAST ? 200 : 1800);
+  void x;
+}
+
+/* ================= Glitch / Cutscene ================= */
+const GC = ['#5aaa32', '#fdd98a', '#e0574f', '#ffffff', '#8bd65e', '#f5a623'];
+function glitchFx(ms, texts, cb) {
+  const G = $('#glitch'), cv = $('#gCan'), tx = $('#gTxt');
+  G.classList.add('open'); shake(); sfx.glitch();
+  cv.width = 90; cv.height = 160; const ctx = cv.getContext('2d');
+  const t0 = performance.now(); let ti = -1;
+  ms = FAST ? 300 : ms;
+  loop(t => {
+    const p = (t - t0) / ms;
+    if (p >= 1) { G.classList.remove('open'); tx.textContent = ''; if (cb) cb(); return false; }
+    const idx = Math.max(0, Math.min(texts.length - 1, Math.floor(p * texts.length)));
+    if (idx !== ti) { ti = idx; tx.textContent = texts[idx]; if (idx > 0) { sfx.glitch(); shake(); } }
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, 90, 160);
+    for (let i = 0; i < 12; i++) {
+      ctx.globalAlpha = Math.random() * 0.8; ctx.fillStyle = GC[(Math.random() * GC.length) | 0];
+      ctx.fillRect(Math.random() * 110 - 20, Math.random() * 160, Math.random() * 70 + 8, Math.random() * 5 + 1);
+    }
+    ctx.globalAlpha = 1;
+    tx.style.transform = 'translate(' + ((Math.random() - 0.5) * 10) + 'px,' + ((Math.random() - 0.5) * 6) + 'px)';
+  });
+}
+function showCut(level, text, cb) {
+  const c = $('#cut');
+  setCracks($('#cutCracks'), level, true);
+  c.classList.add('open'); shake(); sfx.crack(); later(() => sfx.glitch(), 200);
+  const st = typeText($('#cutTxt'), text, CFG.typeMs, null);
+  let closed = false;
+  const close = () => { if (closed) return; closed = true; st.cancel(); c.classList.remove('open'); S.cutClose = null; cb(); };
+  later(() => { S.cutClose = close; }, FAST ? 0 : 500);   // erst nach kurzer Zeit überspringbar
+  later(close, FAST ? 300 : 3400);
+}
+
+/* ================= TWIST 1: Opferseite ================= */
+function startVictim() {
+  stopLoops();
+  show('sVictim'); S.round = -1; S.vPhase = 'intro'; S.busy = false;
+  document.querySelectorAll('.vstamp').forEach(n => n.remove());
+  $('#vRound').textContent = 'Perspektivwechsel';
+  setClock($('#vClock'), '23:16');
+  updVStat();
+  $('#vBody').innerHTML = '<div class="vintro"><span class="badge">✓ KI-Unterweisung letzte Woche abgeschlossen</span><h2>Perspektivwechsel.</h2>'
+    + '<p>Du bist jetzt <b>Deniz Yılmaz</b>, Buchhaltung der Musterfirma GmbH. Jahresendspurt – du sitzt noch im Büro.</p>'
+    + '<p>Gleich passiert dir alles, was Phantom gebaut hat: <b>Mail, Anruf, Videocall.</b></p>'
+    + '<p>Tippe auf die Warnsignale. Du kennst sie ja – du hast sie selbst eingebaut. 😏</p></div>';
+  $('#vFoot').innerHTML = '<button class="vbtn" data-act="vGo">Los geht’s ›</button>';
+  $('#vBody').scrollTop = 0;
+  sfx.boot();
+}
+function startRound(i) {
+  stopLoops();
+  const R = ROUNDS[i]; S.round = i; S.found = new Set(); S.vPhase = 'find'; S.actOrder = shuffle([0, 1, 2]);
+  if (cur !== 'sVictim') show('sVictim');
+  document.querySelectorAll('.vstamp').forEach(n => n.remove());
+  $('#vRound').textContent = 'Angriff ' + (i + 1) + '/3 · ' + R.label;
+  setClock($('#vClock'), R.clock);
+  const vb = $('#vBody'); vb.innerHTML = R.html(); vb.scrollTop = 0;
+  $('#vFoot').innerHTML = '<div class="vmsg" id="vMsg">' + R.instr + '</div><div class="vrow"><span class="vtip">Gepunktet = antippbar</span><button class="vhint" data-act="vHint">💡 Tipp</button></div>';
+  updVStat();
+  if (i === 1) {
+    sfx.ring(); const w = wave($('#vWave')); w.talk = true; later(() => { w.talk = false; }, 4200);
+  } else if (i === 2) {
+    sfx.ring(); later(() => { const v = $('#vVid'); if (v) v.classList.remove('talking'); }, 5000);
+  } else sfx.open();
+}
+function updVStat() {
+  const R = ROUNDS[S.round];
+  $('#vFound').textContent = R ? '🚩 Warnsignale ' + S.found.size + '/3' : '🚩 —';
+  $('#vInteg').textContent = 'PHANTOM.exe ' + '▮'.repeat(Math.max(0, 3 - S.cracks)) + '▯'.repeat(Math.min(3, S.cracks));
+}
+function vMsg(html, cls) { const m = $('#vMsg'); if (!m) return; m.className = 'vmsg ' + (cls || ''); m.innerHTML = html; m.style.animation = 'none'; void m.offsetWidth; m.style.animation = ''; }
+function tapHs(node) {
+  if (S.vPhase !== 'find') return;
+  const R = ROUNDS[S.round]; const k = node.dataset.k;
+  if (R.flags[k]) {
+    if (S.found.has(k)) return;
+    S.found.add(k); node.classList.remove('hint'); node.classList.add('found'); sfx.flag(); burst(node, 12, ['#e0574f', '#fdd98a', '#ffffff']);
+    vMsg('🚩 <b>' + R.flags[k].t + '</b> ' + R.flags[k].d + '<small>' + pick(FLAGTAGS) + '</small>', 'flag');
+    updVStat();
+    if (S.found.size === Object.keys(R.flags).length) { S.vPhase = 'wait'; later(showActions, FAST ? 100 : 1900); }
+  } else if (R.decoys[k]) {
+    node.classList.add('dec'); sfx.meh();
+    vMsg('✓ <b>Unverdächtig.</b> ' + R.decoys[k], 'neutral');
+  }
+}
+function showActions() {
+  const R = ROUNDS[S.round]; S.vPhase = 'act';
+  $('#vFoot').innerHTML = '<div class="vq">Alle 3 Warnsignale entlarvt! <b>Was tust du?</b></div>'
+    + S.actOrder.map(i => '<button class="vopt" data-act="vAct" data-i="' + i + '">' + R.actions[i].t + '</button>').join('');
+  $('#vFoot').scrollTop = 0;
+  sfx.sel();
+}
+function vAct(btn) {
+  if (S.vPhase !== 'act') return;
+  const R = ROUNDS[S.round]; const a = R.actions[+btn.dataset.i]; if (!a) return;
+  if (!a.ok) {
+    if (btn.classList.contains('bad')) return;
+    btn.classList.add('bad'); btn.insertAdjacentHTML('beforeend', '<small>✗ ' + a.fb + '</small>');
+    S.wrongActs++; sfx.err(); shake(btn); return;
+  }
+  S.vPhase = 'done'; btn.classList.add('good'); sfx.ok();
+  later(() => {
+    const st = document.createElement('div'); st.className = 'vstamp'; st.textContent = 'ENTLARVT'; $('#sVictim').appendChild(st); sfx.stamp(); shake();
+  }, 250);
+  S.cracks = S.round + 1; updVStat();
+  $('#vFoot').innerHTML = R.okHTML() + '<button class="vbtn" data-act="vNext" id="vNextBtn"' + (S.round === 2 ? ' hidden' : '') + '>Weiter ›</button>';
+  $('#vFoot').scrollTop = 0;
+  if (S.round === 2) {
+    later(() => { const v = $('#vVid'); if (v) { v.classList.add('broken'); v.classList.remove('talking'); } sfx.glitch(); }, FAST ? 100 : 2300);
+    later(() => { const b = $('#vNextBtn'); if (b) b.hidden = false; }, FAST ? 150 : 3000);
+  }
+}
+function vNext() {
+  if (S.vPhase !== 'done' || S.busy) return;
+  S.busy = true; S.vPhase = 'cut';
+  const R = ROUNDS[S.round];
+  if (S.round < 2) {
+    showCut(S.round + 1, R.cut, () => { S.busy = false; startRound(S.round + 1); });
+  } else {
+    setCracks($('#cutCracks'), 3, true);
+    glitchFx(1700, ['PHANTOM.exe', 'FATAL ERROR', '00:00'], () => { S.busy = false; goCrash(); });
+  }
+}
+
+/* ================= Absturz ================= */
+function goCrash() {
+  stopLoops();
+  show('sCrash'); ctlCrash = { ff: false }; S.cracks = 3;
+  setCracks($('#crCracks'), 3, true);
+  sfx.crash(); shake();
+  const sh = $('#shards'); sh.innerHTML = '';
+  for (let i = 0; i < 16; i++) {
+    const d = document.createElement('i'); d.className = 'shard';
+    const s = 12 + Math.random() * 34;
+    d.style.left = (Math.random() * 100) + '%'; d.style.width = s + 'px'; d.style.height = s + 'px';
+    d.style.clipPath = 'polygon(' + [0, 1, 2].map(() => (Math.random() * 100).toFixed(0) + '% ' + (Math.random() * 100).toFixed(0) + '%').join(',') + ')';
+    d.style.setProperty('--rot', ((Math.random() - 0.5) * 720).toFixed(0) + 'deg');
+    d.style.animationDuration = (2.4 + Math.random() * 2.6) + 's'; d.style.animationDelay = (Math.random() * 1.6) + 's';
+    sh.appendChild(d);
+  }
+  const p = S.profile;
+  const L = [
+    { t: 'PHANTOM.exe – Schwerer Ausnahmefehler', c: 'title' },
+    { t: '> Angriff 1 · E-Mail ........ an IT gemeldet ✗' },
+    { t: '> Angriff 2 · Anruf ......... Rückruf über bekannte Nummer ✗' },
+    { t: '> Angriff 3 · Videocall ..... Kontrollfrage nicht bestanden ✗' },
+    { t: '> Überweisung 250.000 € ..... abgebrochen', c: 'bad' },
+    { t: '> Kontostand Phantom: 0,00 €', c: 'bad' }
+  ];
+  if (p.city) L.push({ t: '> Absturz in modul_' + p.city.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '_') + '.dll', c: 'dim' });
+  L.push({ t: '> Ursache: Zielperson war geschult.', c: 'hi' });
+  L.push({ t: 'PHANTOM.exe wird beendet …', c: 'dim' });
+  typeLines($('#crLines'), L, ctlCrash, null);
+}
+
+/* ================= TWIST 2: Reveal ================= */
+function goReveal() {
+  stopLoops();
+  show('sReveal'); ctlReveal = { ff: false };
+  const p = S.profile;
+  const m = { pet: mask(p.pet), city: mask(p.city), club: mask(p.club) };
+  const any = !!(m.pet || m.city || m.club);
+  const code = p.code || 'Phantom';
+  // Klartext sofort aus dem Arbeitsspeicher entfernen – ab hier existieren nur noch Masken.
+  S.profile = { code: '', pet: '', city: '', club: '' };
+  S.masks = m;
+  $('#pfInput').value = '';
+  const row = (q, v) => '<div class="rvq"><span>' + q + '</span>' + (v ? '<b>' + esc(v) + '</b>' : '<b class="sk">— übersprungen</b>') + '</div>';
+  const card = $('#rvCard');
+  card.classList.remove('show');
+  card.innerHTML = row('Name deines ersten Haustiers?', m.pet) + row('In welcher Stadt bist du geboren?', m.city) + row('Lieblingsverein?', m.club)
+    + (any
+      ? '<p class="rvtxt">Übrigens: Das waren <b>klassische Sicherheitsfragen</b> – genau die, mit denen man Passwörter zurücksetzt. Du hast sie gerade freiwillig einem Programm namens <b>PHANTOM</b> gegeben.</p>'
+      : '<p class="rvtxt">Du hast alle Fragen übersprungen. Phantom ist beleidigt – und du hast alles richtig gemacht. Das waren nämlich <b>klassische Sicherheitsfragen</b>, mit denen man Passwörter zurücksetzt.</p>')
+    + '<p class="rvtxt">Keine Sorge: Nichts wurde gespeichert oder gesendet. <b>Ein echter Angreifer hätte es getan.</b></p>'
+    + '<div class="rvdel" id="rvDel"><div class="rvbar"><i></i></div><span id="rvDelT">Lösche Eingaben aus dem Arbeitsspeicher …</span></div>';
+  typeLines($('#rvLines'), [{ t: '> Eine Sache noch, ' + code + ' …' }, { t: '> Erinnerst du dich an dein „Hacker-Profil“?', p: 300 }], ctlReveal, () => {
+    card.classList.add('show'); sfx.glitch();
+    later(() => { $('#rvDel').classList.add('run'); sfx.del(); }, FAST ? 50 : 2600);
+    later(() => { const d = $('#rvDel'); d.classList.remove('run'); d.classList.add('done'); $('#rvDelT').textContent = 'Gelöscht ✓  (lag ohnehin nur im Arbeitsspeicher)'; sfx.ok(); }, FAST ? 100 : 4100);
+  });
+}
+
+/* ================= Endscreen ================= */
+function goEnd() {
+  stopLoops();
+  S.profile = { code: '', pet: '', city: '', club: '' };
+  show('sEnd'); $('#sEnd').scrollTop = 0;
+  $('#endStats').innerHTML = '<span>⚒ Angriffe gebaut: ' + Math.max(S.attacks, 4) + '</span><span>🚩 Warnsignale entlarvt: 9/9</span>'
+    + '<span>' + (S.wrongActs ? '⚠️ Fehlentscheidungen als Deniz: ' + S.wrongActs : '🏆 Fehlerfrei als Deniz') + '</span>'
+    + (S.hints ? '<span>💡 Tipps: ' + S.hints + '</span>' : '');
+  sfx.win();
+}
+
+/* ================= Reset ================= */
+function resetAll() {
+  gen++;
+  timers.forEach(clearTimeout); timers.clear();
+  loops.forEach(l => { l.stop = true; }); loops.clear();
+  S = fresh(); sayT = null;
+  fx.innerHTML = '';
+  ['#cut', '#glitch', '#res', '#win'].forEach(s => $(s).classList.remove('open'));
+  ['#res', '#win', '#bootLines', '#crLines', '#rvLines', '#rvCard', '#vBody', '#vFoot', '#pSay', '#pfQ', '#desk', '#invCards', '#invTools', '#slots', '#shards', '#cutTxt'].forEach(s => { $(s).innerHTML = ''; });
+  $('#pfInput').value = '';
+  $('#forge').classList.remove('forging');
+  $('#buildBtn').innerHTML = '⚒ Angriff<br>bauen';
+  app.classList.remove('shake');
+  show('sStart'); $('#sStart').scrollTop = 0;
+  lastInput = Date.now();
+}
+
+/* ================= Aktionen / Events ================= */
+const ACT = {
+  start() { auInit(); sfx.boot(); goProfile(); },
+  pfCode(a) { S.profile.code = a.dataset.v; $('#pfInput').value = ''; sfx.sel(); renderCodeChips(); },
+  pfNext() { profileNext(false); },
+  pfSkip() { profileNext(true); },
+  bootGo() { if (cur === 'sBoot') { ctlBoot.ff = true; startMission(1); } },
+  closeWin() { closeWin(); sfx.meh(); },
+  build() { build(); },
+  resBtn() {
+    if (!S.resReady) { if (S.resSkip) S.resSkip(); return; }
+    if (S.busy && S.mission === 4) return;
+    if (S.mission < 4) startMission(S.mission + 1); else watchSend();
+  },
+  vGo() { if (S.vPhase === 'intro') startRound(0); },
+  vHint() {
+    if (S.vPhase !== 'find') return;
+    const R = ROUNDS[S.round]; const k = Object.keys(R.flags).find(x => !S.found.has(x)); if (!k) return;
+    const n = document.querySelector('#vBody .hs[data-k="' + k + '"]'); if (!n) return;
+    n.classList.remove('hint'); void n.offsetWidth; n.classList.add('hint');
+    n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    S.hints++; sfx.sel();
+  },
+  vAct(a) { vAct(a); },
+  vNext() { vNext(); },
+  crashNext() { if (cur === 'sCrash') goReveal(); },
+  revealNext() { if (cur === 'sReveal') goEnd(); },
+  again() { resetAll(); },
+  mute() { auInit(); toggleMute(); }
+};
+document.addEventListener('click', e => {
+  const t = e.target;
+  const a = t.closest('[data-act]');
+  if (a) { const f = ACT[a.dataset.act]; if (f) f(a, e); return; }
+  const tk = t.closest('.tok'); if (tk) { tapTok(tk); return; }
+  const ch = t.closest('[data-chip]'); if (ch) { tapChip(ch.dataset.chip); return; }
+  const sr = t.closest('[data-src]'); if (sr) { openSrc(sr.dataset.src); return; }
+  const hs = t.closest('#sVictim .hs'); if (hs) { tapHs(hs); return; }
+  if (t.closest('#cut')) { if (S.cutClose) S.cutClose(); return; }
+  if (t.closest('#pbar')) { if (sayT) sayT.skip(); return; }
+  if (t.closest('#rBody')) { if (!S.resReady && S.resSkip) S.resSkip(); return; }
+  if (t.closest('#sBoot')) { ctlBoot.ff = true; return; }
+  if (t.closest('#sCrash')) { ctlCrash.ff = true; return; }
+  if (t.closest('#sReveal')) { ctlReveal.ff = true; return; }
+});
+$('#pfInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); profileNext(false); } });
+
+/* Inaktivität → Neustart (Messe-Betrieb) */
+let lastInput = Date.now();
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { lastInput = Date.now(); auInit(); }, { capture: true, passive: true }));
+setInterval(() => {
+  if (cur === 'sStart') return;
+  const lim = (cur === 'sEnd' || cur === 'sReveal' || cur === 'sCrash') ? CFG.idleEndMs : CFG.idleGameMs;
+  if (Date.now() - lastInput > lim) resetAll();
+}, 1000);
+
+/* ================= Test-Parameter ================= */
+(function applyTestParams() {
+  const demo = () => { S.profile = { code: 'Ph4ntom', pet: 'Bello', city: 'Musterstadt', club: 'FC Musterstadt' }; };
+  const mi = parseInt(QS.get('mission'), 10), tw = parseInt(QS.get('twist'), 10), en = parseInt(QS.get('end'), 10), cr = parseInt(QS.get('crash'), 10);
+  if (mi >= 1 && mi <= 4) {
+    demo();
+    for (let k = 1; k < mi; k++) {
+      Object.keys(SOURCES).filter(s => SOURCES[s].m === k).forEach(s => { S.opened.add(s); SRC_TOKS[s].forEach(id => S.cards.add(id)); });
+      MISSIONS[k].req.forEach(x => S.used.add(x));
+      S.attacks++;
+    }
+    startMission(mi);
+  } else if (tw >= 1 && tw <= 3) {
+    demo(); S.attacks = 4;
+    if (tw === 1) startVictim(); else { S.cracks = tw - 1; startRound(tw - 1); }
+  } else if (cr === 1) {
+    demo(); S.attacks = 4; goCrash();
+  } else if (en === 1) {
+    demo(); S.attacks = 4; goReveal();
+  } else if (en === 2) {
+    S.attacks = 4; goEnd();
+  }
+})();
+</script>
+</body>
+</html>

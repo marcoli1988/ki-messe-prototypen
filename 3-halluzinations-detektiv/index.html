@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Halluzinations-Detektiv – Lecturio</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  #game { padding: 14px 14px 10px; }
+  .roundinfo { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; }
+  .roundinfo b { font-size: 15px; }
+  .traps { font-size: 20px; letter-spacing: 3px; }
+  .docwrap { flex: 1; overflow-y: auto; padding: 4px 2px 10px; }
+  .doc { background: #fff; border-radius: 16px; box-shadow: var(--shadow); border: 1px solid var(--line); overflow: hidden; }
+  .seg { position: relative; padding: 8px 10px; margin: 4px 6px; border-radius: 10px; cursor: pointer; transition: background .15s; line-height: 1.45; font-size: 16px; }
+  .seg:active { background: #f3efe6; }
+  .seg.found { background: var(--green-l); outline: 2px solid var(--green); cursor: default; }
+  .seg.missed { background: #fff3dc; outline: 2px dashed var(--orange); }
+  .seg.wrong { background: var(--red-l); }
+  .seg .badge { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; color: #2f6513; line-height: 1.35; }
+  .seg.missed .badge { color: #8a5600; }
+  .seg .badge b { text-transform: uppercase; font-size: 11px; letter-spacing: .5px; background: var(--green); color: #fff; padding: 2px 6px; border-radius: 6px; margin-right: 4px; }
+  .seg.missed .badge b { background: var(--orange); }
+
+  /* Dokument-Typen */
+  .slide .head { background: var(--green); color: #fff; padding: 16px 16px 12px; font-weight: 800; font-size: 19px; }
+  .slide .head small { display: block; font-weight: 600; font-size: 12px; opacity: .85; }
+  .slide .seg::before { content: "▸"; color: var(--green); font-weight: 800; margin-right: 6px; }
+  .slide .foot { padding: 8px 14px 12px; font-size: 11px; color: var(--muted); text-align: right; }
+  .mail .head { background: #f5f6f8; padding: 12px 14px; font-size: 13px; color: #555; line-height: 1.6; border-bottom: 1px solid var(--line); }
+  .mail .body { padding: 6px 0 10px; }
+  .job .head { background: var(--cream); padding: 12px 14px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .job .seg.h { font-size: 20px; font-weight: 800; }
+  .post .head { display: flex; gap: 10px; align-items: center; padding: 12px 14px 4px; }
+  .post .av { width: 40px; height: 40px; border-radius: 8px; background: var(--green); color: #fff; display: grid; place-items: center; font-weight: 800; }
+  .post .head small { display: block; color: var(--muted); font-size: 12px; }
+  .fakeimg { height: 170px; border-radius: 10px; display: grid; place-items: center; text-align: center; color: #fff; font-weight: 700; font-size: 14px; padding: 10px;
+    background: linear-gradient(135deg, #3a4a63, #8a9bb5 55%, #c9b28a); }
+  .fakeimg span { font-size: 54px; display: block; }
+  .post .tags { color: #1d63b8; }
+  .chat .head { background: #23272f; color: #e9edf3; padding: 10px 14px; font-size: 13px; font-weight: 700; }
+  .chat .head small { color: #f5a623; font-weight: 600; }
+  .chat .body { background: #f4f5f7; padding: 8px 4px; }
+  .chat .seg { max-width: 85%; }
+  .chat .seg.u { margin-left: auto; background: #dcf1d0; }
+  .chat .seg.a { background: #fff; border: 1px solid #e3e5ea; }
+  .chat .seg.found { background: var(--green-l); }
+  .chat .who { font-size: 11px; color: var(--muted); font-weight: 700; display: block; }
+
+  .panel { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.15);
+    padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); transform: translateY(110%); transition: transform .3s ease-out; z-index: 20; }
+  .panel.show { transform: none; }
+  .panel h3 { margin: 0 0 4px; font-size: 20px; }
+  .fx { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+  .fx.bad { animation: redflash .35s; }
+  @keyframes redflash { from { background: rgba(224, 87, 79, .25); } to { background: transparent; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section class="screen active" id="start">
+    <div class="deco diamond"></div><div class="deco tri"></div>
+    <div class="topbar"><div class="brand">lecturi<span class="o"></span></div><a class="back" href="../index.html">Alle Spiele</a></div>
+    <span class="tag" style="margin-top:22px;align-self:flex-start">Chancen & Risiken · Ethik & Recht</span>
+    <h1>Halluzinations-Detektiv</h1>
+    <div class="rule"></div>
+    <p class="lead">Ein Klick – und eine erfundene Studie steht auf Folie eins. Finde die KI-Fallen, bevor es dein Chef tut!</p>
+    <div class="howto">
+      <b>So geht's – 5 Fälle:</b>
+      <ul>
+        <li>🔍 In jedem KI-Ergebnis stecken <b>2–3 Fallen</b>: Halluzinationen, Datenlecks, Bias, Deepfakes, Rechtsverstöße</li>
+        <li>👆 <b>Antippen</b>, was nicht stimmt</li>
+        <li>⏱️ 30 Sekunden pro Fall – Restzeit = Bonus</li>
+        <li>❌ Falscher Tipp kostet 3 Sekunden</li>
+      </ul>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="startBtn">Ermittlung starten</button>
+    <div class="card-box" style="margin-top:14px"><b>🏆 Top 5</b><div id="startLB"></div></div>
+  </section>
+
+  <section class="screen noscroll" id="game">
+    <div class="hud">
+      <span class="pill" id="caseNo">Fall 1/5</span>
+      <span class="pill traps" id="traps"></span>
+      <span class="score" id="score">0</span>
+    </div>
+    <div class="timerbar" id="timerbar"><div></div></div>
+    <div class="roundinfo"><b id="caseTitle"></b><span class="small muted">Was ist faul?</span></div>
+    <div class="docwrap" id="docwrap"></div>
+    <div class="fx" id="fx"></div>
+    <div class="panel" id="panel">
+      <h3 id="panelTitle"></h3>
+      <p class="muted" id="panelText" style="margin:4px 0 14px"></p>
+      <button class="btn" id="nextBtn">Nächster Fall</button>
+    </div>
+  </section>
+
+  <section class="screen" id="end"><div id="endContent"></div></section>
+</div>
+
+<script src="../shared/common.js"></script>
+<script>
+const GAME_ID = "halluzinations-detektiv";
+const ROUND_TIME = 30;
+/* Fälle – Entwürfe, fachlich prüfen lassen. trap: {l: Label, e: Erklärung} */
+const CASES = [
+  { type: "slide", title: "Präsentation fürs Management",
+    head: `<div class="head"><small>Vertrieb · Quartalsbericht</small>Q3-Update: KI im Vertrieb</div>`,
+    segs: [
+      { h: "Pilotprojekt mit KI-Assistent in Team Nord gestartet" },
+      { h: "Laut Harvard-Studie (2024) steigert KI den Umsatz um 87 %", trap: { l: "Halluzination", e: "Erfundene Studie – KI denkt sich Quellen aus. Immer prüfen!" } },
+      { h: "Budget: 20.000 € für Lizenzen im freigegebenen Firmen-Tool" },
+      { h: "Gemäß § 47 KI-Verordnung ist KI-Nutzung genehmigungsfrei", trap: { l: "Falsche Rechtsquelle", e: "Die KI-Verordnung hat Artikel, keine Paragrafen – die Aussage ist erfunden." } },
+      { h: "Nächster Schritt: KI-Schulung aller Vertriebsmitarbeitenden" },
+    ], foot: `<div class="foot">Folie 1 · erstellt mit KI</div>` },
+  { type: "mail", title: "Kundenmail – KI-Entwurf",
+    head: `<div class="head"><b>An:</b> m.schmidt@kunde-beispiel.de<br><b>Betreff:</b> Ihr Angebot für Schulungslizenzen</div>`,
+    segs: [
+      { h: "Sehr geehrte Frau Schmidt," },
+      { h: "vielen Dank für Ihre Anfrage vom 12. März." },
+      { h: "Wie mit Ihrem Kollegen Herrn Weber (Kundennr. 44821, Kreditlimit 50.000 €) besprochen, erhalten Sie dieselben Konditionen.", trap: { l: "Datenleck", e: "Fremde personenbezogene Daten in der Mail – KI-Entwürfe immer darauf prüfen." } },
+      { h: "Anbei finden Sie unser Angebot über 50 Lizenzen." },
+      { h: "Laut unseren AGB gilt für Sie ein Rückgaberecht von 365 Tagen.", trap: { l: "Halluzination", e: "Erfundene Konditionen – die KI kennt eure AGB nicht. Ungeprüft wird das teuer." } },
+      { h: "Mit freundlichen Grüßen" },
+    ], wrap: "body" },
+  { type: "job", title: "Stellenanzeige – von KI formuliert",
+    head: `<div class="head">Entwurf · Karriereseite</div>`,
+    segs: [
+      { h: "Projektmanager:in (m/w/d)", c: "h" },
+      { h: "Wir sind ein wachsendes Softwareunternehmen in Leipzig." },
+      { h: "Du bist ein junges, dynamisches Digital Native unter 35 Jahren.", trap: { l: "Bias · AGG", e: "Altersdiskriminierung – KI übernimmt Vorurteile aus ihren Trainingsdaten." } },
+      { h: "Du hast Erfahrung im agilen Projektmanagement." },
+      { h: "Deutsch als Muttersprache ist zwingend erforderlich.", trap: { l: "Bias · AGG", e: "Kann wegen Herkunft diskriminieren – besser: „sehr gute Deutschkenntnisse“." } },
+      { h: "Wir bieten 30 Tage Urlaub und flexible Arbeitszeiten." },
+    ] },
+  { type: "post", title: "LinkedIn-Post der Marketingabteilung",
+    head: `<div class="head"><div class="av">M</div><div><b>Musterfirma GmbH</b><small>2 Std. · 🌐</small></div></div>`,
+    segs: [
+      { h: "Großer Tag! 🎉 Unser CEO hat heute den Bundeskanzler getroffen." },
+      { h: `<div class="fakeimg"><div><span>🤝</span>[fotorealistisches Bild: CEO &amp; Bundeskanzler beim Handschlag]</div></div>`, trap: { l: "Deepfake", e: "KI-generiertes, täuschend echtes Bild ohne Kennzeichnung – das muss als KI-Inhalt erkennbar sein." } },
+      { h: "Unser neues Produktlogo hat die KI gestaltet – fast identisch mit dem Logo eines bekannten Tech-Konzerns 😅", trap: { l: "Markenrecht", e: "Marken- und Urheberrecht gelten auch für KI-Output." } },
+      { h: "Danke an das ganze Team für die tolle Arbeit!" },
+      { h: "#KI #Innovation #Leipzig", c: "tags" },
+    ] },
+  { type: "chat", title: "Chatverlauf eines Kollegen",
+    head: `<div class="head">🌐 FreeChatAI <small>· kostenlos, ohne Anmeldung</small></div>`,
+    segs: [
+      { h: `<span class="who">Kollege</span>Fasse diesen Vertrag zusammen: 📎 Vertrag_Kunde_Mueller_VERTRAULICH.pdf`, c: "u", trap: { l: "Datenabfluss", e: "Vertrauliches Dokument in einem nicht freigegebenen Gratis-Tool – Geschäftsgeheimnis & Datenschutz." } },
+      { h: `<span class="who">KI</span>Laufzeit: 24 Monate, Kündigungsfrist 3 Monate zum Quartalsende.`, c: "a" },
+      { h: `<span class="who">KI</span>Achtung: Laut BGH-Urteil XII ZR 999/23 ist Klausel 7 unwirksam.`, c: "a", trap: { l: "Halluzination", e: "Erfundenes Aktenzeichen – Rechtsfragen nie ungeprüft übernehmen." } },
+      { h: `<span class="who">Kollege</span>Super, dann schick ich das genau so an den Kunden 👍`, c: "u", trap: { l: "Automation Bias", e: "Ungeprüft weitergeben – die Verantwortung bleibt beim Menschen." } },
+      { h: `<span class="who">KI</span>Gern! Kann ich sonst noch helfen?`, c: "a" },
+    ], wrap: "body" },
+];
+
+let round, score, timeLeft, timerId, found, wrongTaps, roundActive, results;
+const $ = Lec.$;
+
+function start() {
+  round = 0; score = 0; results = [];
+  Lec.show("game");
+  startRound();
+}
+
+function startRound() {
+  const c = CASES[round];
+  found = 0; wrongTaps = 0; roundActive = true; timeLeft = ROUND_TIME;
+  $("#panel").classList.remove("show");
+  $("#game").scrollTop = 0;
+  $("#docwrap").style.paddingBottom = "";
+  $("#caseNo").textContent = `Fall ${round + 1}/${CASES.length}`;
+  $("#caseTitle").textContent = c.title;
+  const segs = c.segs.map((s, i) => `<div class="seg ${s.c || ""}" data-i="${i}">${s.h}</div>`).join("");
+  $("#docwrap").innerHTML = `<div class="doc ${c.type}">${c.head}${c.wrap ? `<div class="${c.wrap}">${segs}</div>` : segs}${c.foot || ""}</div>`;
+  $("#docwrap").scrollTop = 0;
+  $("#docwrap").querySelectorAll(".seg").forEach(el => el.addEventListener("click", () => tap(el)));
+  updateHud();
+  clearInterval(timerId);
+  let lastT = performance.now();
+  timerId = setInterval(() => {
+    const now = performance.now(); timeLeft -= (now - lastT) / 1000; lastT = now;
+    drawTimer();
+    if (timeLeft <= 0) finishRound(false);
+  }, 100);
+}
+
+function trapCount() { return CASES[round].segs.filter(s => s.trap).length; }
+function drawTimer() {
+  const bar = $("#timerbar");
+  bar.firstElementChild.style.width = Math.max(0, timeLeft / ROUND_TIME * 100) + "%";
+  bar.classList.toggle("warn", timeLeft < 12); bar.classList.toggle("crit", timeLeft < 5);
+}
+function updateHud() {
+  const n = trapCount();
+  $("#traps").innerHTML = Array.from({ length: n }, (_, i) => i < found ? "🔎" : "◻️").join("");
+  $("#score").textContent = score.toLocaleString("de-DE");
+}
+
+function badge(t) { return `<span class="badge"><b>${t.l}</b>${t.e}</span>`; }
+
+function tap(el) {
+  if (!roundActive || el.classList.contains("found")) return;
+  const s = CASES[round].segs[+el.dataset.i];
+  if (s.trap) {
+    el.classList.add("found"); el.insertAdjacentHTML("beforeend", badge(s.trap));
+    found++; score += 100; Lec.vibrate(20);
+    updateHud(); $("#score").classList.add("pop"); setTimeout(() => $("#score").classList.remove("pop"), 300);
+    if (found >= trapCount()) finishRound(true);
+  } else {
+    wrongTaps++; timeLeft -= 3; drawTimer(); Lec.vibrate([50, 30, 50]);
+    el.classList.add("wrong", "shake"); setTimeout(() => el.classList.remove("wrong", "shake"), 450);
+    const fx = $("#fx"); fx.classList.remove("bad"); void fx.offsetWidth; fx.classList.add("bad");
+    Lec.toast("Das ist in Ordnung – −3 Sekunden", "bad", 1000);
+    if (timeLeft <= 0) finishRound(false);
+  }
+}
+
+function finishRound(all) {
+  if (!roundActive) return;
+  roundActive = false; clearInterval(timerId);
+  const c = CASES[round];
+  let bonus = 0;
+  if (all) { bonus = Math.round(Math.max(0, timeLeft) * 10); score += bonus; }
+  else {
+    $("#docwrap").querySelectorAll(".seg").forEach(el => {
+      const s = c.segs[+el.dataset.i];
+      if (s.trap && !el.classList.contains("found")) { el.classList.add("missed"); el.insertAdjacentHTML("beforeend", badge(s.trap)); }
+    });
+  }
+  results.push({ title: c.title, found, total: trapCount(), bonus, missed: c.segs.filter((s, i) => s.trap && !$(`#docwrap .seg[data-i="${i}"]`).classList.contains("found")) });
+  updateHud();
+  $("#panelTitle").textContent = all ? `Fall gelöst! 🕵️` : `Zeit abgelaufen ⏱️`;
+  $("#panelText").innerHTML = all ? `Alle ${found} Fallen gefunden · <b>+${bonus}</b> Zeitbonus` : `${found} von ${trapCount()} Fallen gefunden – die übrigen sind jetzt markiert.`;
+  $("#nextBtn").textContent = round < CASES.length - 1 ? "Nächster Fall" : "Zur Auswertung";
+  $("#docwrap").style.paddingBottom = "210px";
+  setTimeout(() => $("#panel").classList.add("show"), all ? 700 : 300);
+}
+
+$("#nextBtn").addEventListener("click", () => {
+  round++;
+  if (round < CASES.length) startRound(); else end();
+});
+
+function end() {
+  const tot = results.reduce((a, r) => a + r.total, 0), f = results.reduce((a, r) => a + r.found, 0);
+  const rows = results.map(r => {
+    const p = Math.round(r.found / r.total * 100);
+    return `<div class="row"><span class="lbl">${r.title}</span><span class="bar"><div class="${p < 100 ? "weak" : ""}" style="width:${p}%"></div></span><span class="val">${r.found}/${r.total}</span></div>`;
+  }).join("");
+  const missed = results.flatMap(r => r.missed);
+  const details = `
+    <div class="card-box bars"><b>${f} von ${tot} KI-Fallen entdeckt</b>${rows}</div>
+    ${missed.length ? `<div class="card-box"><b>Übersehen</b>${missed.map(s => `<div class="mistake"><b>${s.trap.l}</b>${s.trap.e}</div>`).join("")}</div>` : ""}`;
+  Lec.show("end");
+  Lec.renderEnd($("#endContent"), {
+    gameId: GAME_ID, score,
+    headline: f === tot ? "Meisterdetektiv:in! 🕵️" : "Ermittlung abgeschlossen 🔍",
+    detailsHTML: details,
+    ctaTitle: "Für den KI-Output bleibt der Mensch verantwortlich.",
+    ctaText: "Halluzinationen, Bias, Deepfakes, Urheberrecht: Die Kapitel „Chancen & Risiken“ und „Ethik & Recht“ der Lecturio-Unterweisung „KI-Anwendungen im Unternehmen“ machen Ihr Team fit – inkl. Nachweis nach Art. 4 KI-Verordnung.",
+    onReplay: start,
+  });
+}
+
+$("#startBtn").addEventListener("click", start);
+Lec.renderLB($("#startLB"), GAME_ID, -1, 5);
+</script>
+</body>
+</html>

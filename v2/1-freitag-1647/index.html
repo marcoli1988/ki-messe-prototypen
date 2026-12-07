@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<!-- Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Freitag, 16:47 – Lecturio Messe-Game</title>
+<link rel="stylesheet" href="../../shared/style.css">
+<style>
+/* Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. */
+:root { --hudH: 60px; --navy: #22313f; }
+.app { max-width: 720px; }
+@keyframes up { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulse { from { opacity: 1; } to { opacity: .45; } }
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+@keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes dot { 0%,100% { transform: scale(.75); opacity: .55; } 50% { transform: scale(1.15); opacity: 1; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes shimmer { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(260%) skewX(-20deg); } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: .7; } 100% { opacity: 0; transform: translateY(-10px); } }
+@keyframes talk { 0%,100% { transform: scaleY(.4); } 50% { transform: scaleY(1.2); } }
+@keyframes kblink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes slam { from { transform: scale(1.6) rotate(var(--r,0deg)); opacity: 0; } to { transform: scale(1) rotate(var(--r,0deg)); opacity: 1; } }
+@keyframes vibrate { 0%,100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-3px) rotate(-1.5deg); } 75% { transform: translateX(3px) rotate(1.5deg); } }
+@keyframes stamp { from { transform: rotate(-14deg) scale(2.4); opacity: 0; } to { transform: rotate(-14deg) scale(1); opacity: .85; } }
+@keyframes glitchIn { 0% { opacity: 0; transform: translateX(-8px); filter: hue-rotate(90deg); } 30% { opacity: 1; transform: translateX(6px); } 60% { transform: translateX(-3px); } 100% { transform: none; filter: none; } }
+@keyframes glitch { 0% { transform: translate(4px,-2px) skewX(5deg); filter: hue-rotate(90deg) contrast(1.6); } 33% { transform: translate(-5px,3px) skewX(-7deg); filter: invert(1) hue-rotate(-60deg); } 66% { transform: translate(2px,0) scaleY(1.02); filter: saturate(4); } 100% { transform: none; filter: none; } }
+@keyframes police { 0% { background: radial-gradient(circle at 18% 22%, rgba(40,100,255,.85), transparent 58%); } 25% { background: radial-gradient(circle at 82% 22%, rgba(255,40,50,.7), transparent 58%); } 50% { background: radial-gradient(circle at 18% 22%, rgba(40,100,255,.6), transparent 50%); } 75% { background: radial-gradient(circle at 82% 22%, rgba(255,40,50,.9), transparent 62%); } }
+@keyframes floatUp { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-36px); opacity: 0; } }
+
+/* ---------- Start ---------- */
+#startHero { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+#startClock { font-family: ui-monospace, Consolas, Menlo, monospace; background: #111; color: #7CFC9A; font-size: 46px; font-weight: 800; padding: 8px 16px; border-radius: 16px; letter-spacing: 2px; box-shadow: inset 0 0 0 3px #333, 0 6px 18px rgba(0,0,0,.2); }
+#startClock i { font-style: normal; animation: blink 1s steps(1) infinite; }
+#startKai { position: relative; animation: float 2.4s ease-in-out infinite; }
+#startKai svg { width: 70px; height: 70px; }
+#startKai .bub { position: absolute; left: 62px; top: -14px; background: #fff; border: 2px solid var(--navy); border-radius: 14px; padding: 6px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.kai .eyes { transform-box: fill-box; transform-origin: center; animation: kblink 4s infinite; }
+.kai .ant { animation: pulse .8s infinite alternate; }
+
+/* ---------- Game ---------- */
+#game { padding: 0; overflow: hidden; background: #2b2b2b; }
+#ghud { display: flex; align-items: center; gap: 6px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px; background: #2b2b2b; color: #fff; z-index: 25; }
+.clock { display: flex; align-items: baseline; gap: 3px; background: #111; border-radius: 12px; padding: 5px 10px; font-family: ui-monospace, Consolas, Menlo, monospace; color: #7CFC9A; box-shadow: inset 0 0 0 2px #333; }
+.clock .day { font-size: 11px; color: #9a9a9a; margin-right: 3px; }
+.clock b { font-size: 25px; letter-spacing: 1px; }
+.clock small { font-size: 13px; opacity: .8; }
+.clock.warn { color: var(--orange); }
+.clock.crit { color: var(--red); animation: pulse .45s infinite alternate; }
+.hbtn { min-width: 44px; height: 44px; border-radius: 12px; border: 0; background: #3c3c3c; color: #fff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 9px; cursor: pointer; font-family: inherit; }
+.hbtn:active { transform: scale(.95); }
+.hbtn .kai { width: 30px; height: 30px; }
+#hTrain { display: none; font-size: 11px; background: var(--green); border-radius: 99px; padding: 3px 8px; font-weight: 800; }
+#hTrain.on { display: inline-block; }
+#hSp { flex: 1; }
+#todoPanel { position: absolute; top: 100%; left: 8px; right: 8px; background: #fff; color: var(--ink); border-radius: 16px; padding: 10px 14px; box-shadow: var(--shadow); display: none; z-index: 26; }
+#todoPanel.open { display: block; animation: up .2s; }
+#todoPanel li { list-style: none; padding: 5px 0; font-size: 15px; border-bottom: 1px dashed var(--line); }
+#todoPanel li.done { color: var(--muted); text-decoration: line-through; }
+#todoPanel ul { margin: 0; padding: 0; }
+#ghud { position: relative; }
+#scene { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #f6ecd6; }
+#scene svg { width: 100%; height: 100%; display: block; }
+#scene svg.enter { animation: fadeIn .3s; }
+.hs { cursor: pointer; }
+.hs .dot { fill: rgba(255,255,255,.9); stroke: var(--green); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: dot 1.7s ease-in-out infinite; pointer-events: none; }
+.hs:active .hit { fill: rgba(255,255,255,.22); }
+.steam { animation: steam 2.2s infinite; }
+.steam.s2 { animation-delay: .7s; }
+.talk { transform-box: fill-box; transform-origin: center; animation: talk .35s infinite; }
+.bubble { animation: float 2s ease-in-out infinite; }
+.blinkS { animation: blink 1s steps(1) infinite; }
+#inv { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 5; max-width: 96%; pointer-events: none; }
+.chip { background: rgba(255,255,255,.95); border-radius: 99px; padding: 6px 11px; font-size: 13px; font-weight: 700; box-shadow: 0 2px 10px rgba(0,0,0,.2); animation: pop .4s; }
+#nav { display: flex; gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: #2b2b2b; }
+.room { flex: 1; min-height: 54px; border-radius: 14px; border: 0; background: #3c3c3c; color: #fff; font-weight: 700; font-size: 13px; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.room span { font-size: 21px; }
+.room.on { background: var(--green); box-shadow: 0 3px 0 var(--green-d); }
+#floats { position: absolute; left: 10px; top: calc(var(--hudH) + 6px); z-index: 45; pointer-events: none; }
+.floater { font-weight: 800; font-size: 16px; padding: 5px 11px; border-radius: 99px; margin-bottom: 4px; animation: floatUp 1.8s ease-out forwards; box-shadow: var(--shadow); }
+.floater.cost { background: #fdebc8; color: #8a5300; }
+.floater.good { background: var(--green); color: #fff; }
+
+/* ---------- Dialog ---------- */
+#dlg { position: absolute; left: 0; right: 0; bottom: 0; top: var(--hudH); z-index: 40; display: none; align-items: flex-end; background: linear-gradient(rgba(0,0,0,0) 25%, rgba(0,0,0,.4)); }
+#dlg.full { top: 0; }
+#dlg.open { display: flex; }
+.dlg-wrap { width: 100%; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); max-height: 100%; overflow-y: auto; }
+.dlg-box { background: #fff; border-radius: 20px; padding: 12px 14px; box-shadow: 0 10px 34px rgba(0,0,0,.3); border: 3px solid #ddd; animation: up .22s ease-out; cursor: pointer; }
+.dlg-box.w-kai { border-color: var(--navy); }
+.dlg-box.w-kaiEvil { border-color: var(--red); }
+.dlg-box.w-alex { border-color: var(--green); }
+.dlg-box.w-chefin { border-color: #2e4057; }
+.dlg-box.w-sys { background: var(--cream); border-color: var(--yellow); }
+.dlg-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.dlg-av { width: 48px; height: 48px; border-radius: 14px; background: var(--cream); display: grid; place-items: center; font-size: 30px; flex: 0 0 48px; overflow: hidden; }
+.dlg-av svg { width: 46px; height: 46px; }
+.dlg-name { font-weight: 800; font-size: 15px; }
+.dlg-warn { margin-left: auto; display: none; background: var(--red-l); color: #a2302a; font-weight: 800; font-size: 12px; border-radius: 99px; padding: 4px 10px; animation: pulse .6s infinite alternate; }
+.dlg-warn.show { display: block; }
+.dlg-text { font-size: 17px; line-height: 1.45; min-height: 48px; }
+.dlg-next { text-align: right; color: var(--green-d); font-size: 13px; font-weight: 700; animation: bob 1s infinite; visibility: hidden; }
+.dlg-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 54px; border-radius: 16px; padding: 10px 14px; font-size: 16px; font-weight: 800; font-family: inherit; cursor: pointer; text-align: left; border: 0; animation: up .25s both; position: relative; overflow: hidden; }
+.opt small { font-weight: 600; font-size: 12.5px; opacity: .85; }
+.opt:active { transform: translateY(2px); }
+.opt.short { background: linear-gradient(135deg, #5aaa32, #84c95a); color: #fff; box-shadow: 0 4px 0 var(--green-d); }
+.opt.short::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: rgba(255,255,255,.35); animation: shimmer 2.2s infinite; }
+.opt.self { background: #fff; border: 2px solid #cfcfcf; color: #555; }
+.opt.smart { background: var(--green-l); border: 2px solid var(--green); color: #2f6513; }
+.opt.short.warn { background: #fff; color: #a2302a; border: 2px dashed var(--red); box-shadow: none; }
+.opt.short.warn::after { display: none; }
+.thought { display: none; background: #fff; border: 2px solid var(--orange); border-radius: 18px; padding: 10px 14px; margin: 0 0 14px 34px; font-size: 14.5px; line-height: 1.4; position: relative; box-shadow: var(--shadow); }
+.thought.show { display: block; animation: up .3s; }
+.thought::before { content: ""; position: absolute; left: -14px; bottom: -10px; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--orange); }
+.thought::after { content: ""; position: absolute; left: -26px; bottom: -22px; width: 8px; height: 8px; border-radius: 50%; background: #fff; border: 2px solid var(--orange); }
+.thought b { color: #a46400; }
+
+/* ---------- Modal ---------- */
+#modal { position: absolute; left: 0; right: 0; bottom: 0; top: var(--hudH); z-index: 30; display: none; align-items: center; justify-content: center; padding: 10px; background: rgba(20,20,20,.6); }
+#modal.open { display: flex; }
+.m-card { background: #fff; border-radius: 20px; width: 100%; max-width: 520px; max-height: 100%; overflow: auto; box-shadow: var(--shadow); animation: up .22s; }
+.m-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 2; }
+.m-head b { font-size: 16px; }
+.m-x { width: 44px; height: 44px; flex: 0 0 44px; border: 0; border-radius: 12px; background: var(--cream); font-size: 18px; cursor: pointer; }
+.m-body { padding: 12px 14px; }
+.m-msg { padding: 0 16px 16px; font-size: 15px; line-height: 1.4; font-weight: 600; color: #444; min-height: 22px; }
+.m-hint { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.sec { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 56px; border: 2px solid var(--line); border-radius: 14px; background: #fff; padding: 9px 13px; margin: 7px 0; font-family: inherit; cursor: pointer; text-align: left; }
+.sec b { font-size: 16px; }
+.sec small { font-size: 13px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+.sec.done { background: var(--green-l); border-color: var(--green); }
+.sec.locked { opacity: .55; }
+.sec.next { border-color: var(--orange); box-shadow: 0 0 0 3px #fdebc8; }
+.pc-kai { display: flex; align-items: center; gap: 8px; background: #f1f4f7; border-radius: 12px; padding: 6px 10px; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.pc-kai svg { width: 38px; height: 38px; flex: 0 0 38px; }
+.binders { display: flex; gap: 8px; justify-content: center; align-items: flex-end; background: #8a5a3b; padding: 14px 10px 10px; border-radius: 12px; border-bottom: 10px solid #6f452b; }
+.binder { width: 56px; height: 200px; border: 0; border-radius: 6px 6px 3px 3px; background: var(--c); color: #fff; font-family: inherit; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: inset -6px 0 0 rgba(0,0,0,.15), 0 3px 6px rgba(0,0,0,.25); position: relative; padding: 0; }
+.binder span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; background: rgba(255,255,255,.92); color: #2b2b2b; padding: 8px 4px; border-radius: 4px; max-height: 150px; }
+.binder::after { content: ""; position: absolute; bottom: 14px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: rgba(0,0,0,.3); box-shadow: inset 0 0 0 3px rgba(255,255,255,.5); }
+.binder.gone { visibility: hidden; }
+.binder:nth-child(2) { height: 186px; } .binder:nth-child(4) { height: 192px; }
+.pins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #c89f68; border: 8px solid #8d6e43; border-radius: 10px; padding: 12px; }
+.pin { min-height: 96px; border: 0; background: #fff; border-radius: 4px; box-shadow: 0 3px 8px rgba(0,0,0,.25); font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; padding: 10px 8px; position: relative; }
+.pin::before { content: ""; position: absolute; top: -5px; left: 50%; width: 12px; height: 12px; margin-left: -6px; background: var(--red); border-radius: 50%; box-shadow: 0 2px 2px rgba(0,0,0,.3); }
+.pin:nth-child(odd) { transform: rotate(-2deg); } .pin:nth-child(even) { transform: rotate(2deg); }
+.pin.yellow { background: var(--yellow); }
+.pin .em { font-size: 30px; display: block; }
+.pin.gone { visibility: hidden; }
+.printer { width: 100%; display: block; }
+.printer [data-act] { cursor: pointer; }
+.mail { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.mline { display: flex; width: 100%; gap: 8px; align-items: center; min-height: 46px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: #fff; font-family: inherit; font-size: 15px; cursor: pointer; text-align: left; }
+.mline .l { flex: 0 0 76px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.mline .v { flex: 1; font-weight: 600; word-break: break-all; }
+.mline.fixed { background: var(--green-l); }
+.mline.fixed .v::after { content: "  ✔ korrigiert"; color: var(--green-d); font-size: 12px; font-weight: 800; }
+.mline.ok { background: #fafafa; }
+.mline.sus { box-shadow: inset 4px 0 0 var(--orange); }
+.mref { background: var(--cream); border-radius: 12px; padding: 8px 12px; font-size: 13.5px; margin: 0 0 10px; line-height: 1.45; }
+.mbody { padding: 10px 12px; font-size: 14px; color: #444; line-height: 1.45; }
+
+/* ---------- Success / Credits ---------- */
+#success { padding: 0; overflow: hidden; background: radial-gradient(circle at 50% 20%, #34502a, #0f160c 70%); color: #fff; text-align: center; }
+#sucTop { padding: calc(28px + env(safe-area-inset-top)) 20px 6px; }
+#sucTop .big { font-size: 54px; animation: pop .6s; }
+#sucTop h1 { margin: 6px 0; color: var(--yellow); font-size: 30px; }
+#sucTop p { margin: 4px 0; color: #dfeedd; }
+#credits { flex: 1; position: relative; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
+#roll { position: absolute; left: 0; right: 0; top: 100%; padding: 0 20px; }
+#roll .t { font-size: 24px; font-weight: 800; color: var(--yellow); margin: 18px 0 4px; letter-spacing: 1px; }
+#roll .r { margin: 10px 0; font-size: 15px; }
+#roll .r small { display: block; color: #a8c79a; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; }
+#roll .r b { font-size: 17px; }
+#credits.glitched #roll { text-shadow: 4px 0 #ff00c8, -4px 0 #00e5ff; }
+#skip { margin: 8px auto calc(16px + env(safe-area-inset-bottom)); width: auto; padding: 10px 18px; background: transparent; color: #cfe8c4; border-color: #577a46; }
+.app.glitch { animation: glitch .11s steps(2) infinite; }
+
+/* ---------- Monday (Twist) ---------- */
+#monday { padding: 0; overflow: hidden; background: #000; color: #fff; }
+#moBg { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; background: linear-gradient(#141b2e, #0a0e18); }
+#monday.lit #moBg { opacity: 1; }
+#police { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 1; }
+#monday.lit #police { opacity: 1; animation: police .8s steps(1) infinite; }
+#monday.calm #police { animation-duration: 2.4s; opacity: .45; }
+#moTime { position: absolute; top: calc(9% + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; font-family: ui-monospace, Consolas, monospace; font-size: 30px; font-weight: 800; z-index: 3; letter-spacing: 1px; }
+#moStage { position: absolute; top: calc(19% + env(safe-area-inset-top)); left: 14px; right: 14px; bottom: 96px; z-index: 3; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 10px; }
+#moActions { position: absolute; left: 16px; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 4; }
+.news { background: #fffdf6; color: #111; border-radius: 6px; padding: 10px 12px; font-family: Georgia, "Times New Roman", serif; box-shadow: 0 6px 20px rgba(0,0,0,.5); transform: rotate(var(--r)); animation: slam .35s cubic-bezier(.2,1.5,.4,1) both; }
+.news .src { font-family: system-ui, sans-serif; font-size: 10.5px; font-weight: 800; color: #c62828; letter-spacing: 1.2px; text-transform: uppercase; }
+.news h4 { margin: 3px 0 0; font-size: 17px; line-height: 1.22; }
+.lettermini { background: #fff; color: #1a1a1a; border-radius: 4px; padding: 12px 14px; font-family: Georgia, serif; box-shadow: 0 8px 24px rgba(0,0,0,.6); --r: 2deg; animation: slam .4s cubic-bezier(.2,1.5,.4,1) both; transform: rotate(2deg); position: relative; }
+.lettermini .hd { font-size: 11px; border-bottom: 1px solid #333; padding-bottom: 4px; margin-bottom: 6px; font-family: system-ui, sans-serif; font-weight: 700; }
+.lettermini b { font-size: 17px; }
+.lettermini .st { position: absolute; right: 10px; top: 26px; color: #c62828; border: 3px solid #c62828; font-family: system-ui; font-weight: 900; padding: 1px 6px; transform: rotate(-12deg); font-size: 14px; }
+.phone { width: 230px; margin: 16px auto; background: #111; border-radius: 34px; padding: 16px 14px 20px; border: 3px solid #3a3a3a; text-align: center; animation: vibrate .14s infinite; box-shadow: 0 0 40px rgba(60,120,255,.35); }
+.phone .av { font-size: 54px; margin-top: 10px; }
+.phone .nm { font-size: 20px; font-weight: 800; }
+.phone .sb { color: #aaa; font-size: 14px; }
+.phone .ms { margin: 14px 0; font-size: 12.5px; background: #2a2a2a; border-radius: 10px; padding: 6px; color: #ffb4ae; }
+.phone button { width: 100%; min-height: 50px; border-radius: 99px; border: 0; background: var(--green); color: #fff; font-weight: 800; font-size: 17px; font-family: inherit; cursor: pointer; }
+.monwin { position: absolute; left: 50%; top: 4%; width: 200px; height: 150px; margin-left: -100px; border: 8px solid #2a3350; border-radius: 6px; background: linear-gradient(#20294a, #0d1226); opacity: .7; }
+
+/* ---------- Rewind ---------- */
+#rewind { background: #141414; color: #eee; padding: 0 0 30px; }
+#vhs { position: absolute; inset: 0; pointer-events: none; z-index: 55; display: none; background: repeating-linear-gradient(0deg, rgba(255,255,255,.045) 0 2px, transparent 2px 4px); }
+#vhs.on { display: block; }
+#rwHead { padding: calc(18px + env(safe-area-inset-top)) 16px 10px; text-align: center; }
+.rwrew { font-family: ui-monospace, Consolas, monospace; font-weight: 800; color: #fff; font-size: 15px; animation: blink 1s steps(1) infinite; letter-spacing: 2px; }
+#rwClock { font-family: ui-monospace, Consolas, monospace; font-size: 34px; font-weight: 800; text-shadow: 3px 0 #ff00c8, -3px 0 #00e5ff; margin: 4px 0; }
+#rwSub { color: #aaa; font-size: 14px; }
+#rwList { padding: 0 14px; display: flex; flex-direction: column; gap: 12px; }
+.rwc { background: #222; border-radius: 16px; padding: 12px 14px; border-left: 6px solid var(--red); animation: up .35s; }
+.rwc.good { border-left-color: var(--green); background: #1c2719; }
+.rwc .tm { font-family: ui-monospace, Consolas, monospace; color: var(--yellow); font-size: 13px; }
+.rwc .did { font-weight: 700; font-size: 16px; margin: 4px 0 8px; line-height: 1.35; }
+.rwc .seen { background: #2f2f2f; border-radius: 10px; padding: 8px 10px; font-size: 14.5px; color: #cfe8c4; }
+.rwc .seen span, .rwc .real span { display: block; font-size: 11px; color: #9a9a9a; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 2px; }
+.rwc .back { display: none; margin-top: 10px; }
+.rwc.flipped .back { display: block; animation: glitchIn .5s; }
+.rwc.flipped .seen { text-decoration: line-through; opacity: .45; }
+.rwc .real { background: #3b1715; border-radius: 10px; padding: 10px; font-size: 15px; line-height: 1.45; }
+.rwc .real span { color: #ff9d96; }
+.rwc .rwrule { margin-top: 8px; background: var(--green-l); color: #2f6513; border-radius: 10px; padding: 8px 10px; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.rwc .btn { margin-top: 10px; }
+.rwc.good .did { margin: 4px 0 0; font-size: 15px; color: #cfe8c4; }
+#rwEnd { padding: 16px 14px 0; }
+
+/* ---------- Bescheid / Gutes Ende ---------- */
+#bescheid, #good { background: #e9e6df; padding: 14px 12px calc(24px + env(safe-area-inset-bottom)); }
+.paper { background: #fff; color: #1a1a1a; font-family: Georgia, "Times New Roman", serif; padding: 22px 20px; border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.15); position: relative; font-size: 13.5px; line-height: 1.45; margin-bottom: 14px; animation: up .5s; overflow: hidden; }
+.paper p { margin: 8px 0; }
+.ph { display: flex; gap: 12px; align-items: center; border-bottom: 2px solid #1a1a1a; padding-bottom: 10px; }
+.ph svg { width: 44px; height: 52px; flex: 0 0 44px; }
+.auth { font-weight: 700; font-size: 15px; line-height: 1.2; }
+.authsub { font-size: 11px; color: #777; font-style: italic; }
+.addr { margin: 14px 0 10px; font-size: 13px; }
+.addr small { font-size: 9.5px; text-decoration: underline; color: #555; }
+.meta { border-collapse: collapse; font-size: 12.5px; }
+.meta td { padding: 1px 12px 1px 0; vertical-align: top; }
+.ptitle { font-size: 21px; letter-spacing: 1.5px; text-transform: uppercase; margin: 14px 0 6px; font-family: inherit; }
+.viol { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 8px 0 12px; }
+.viol th, .viol td { border-bottom: 1px solid #ccc; padding: 6px 4px; text-align: left; vertical-align: top; }
+.viol th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+.viol .num { text-align: right; white-space: nowrap; }
+.viol tr.sum td { font-weight: 700; border-top: 2px solid #1a1a1a; font-size: 14px; }
+.viol small { color: #555; }
+.stamp { position: absolute; right: 16px; top: 118px; border: 4px solid #c62828; color: #c62828; font-family: system-ui, sans-serif; font-weight: 900; font-size: 28px; padding: 2px 12px; transform: rotate(-14deg); opacity: .85; border-radius: 6px; letter-spacing: 3px; animation: stamp .45s .5s both; }
+.scrawl { font-family: "Segoe Script", "Brush Script MT", cursive; font-size: 22px; color: #1f3b8a; }
+.finep { font-size: 10.5px; color: #666; border-top: 1px solid #ddd; padding-top: 6px; margin-top: 12px; }
+.backside { font-family: "Open Sans", "Noto Sans", system-ui, sans-serif; }
+.bs-big { font-size: 25px; font-weight: 800; line-height: 1.15; color: var(--green-d); margin: 4px 0 12px; }
+.backside h3 { margin: 12px 0 4px; font-size: 17px; }
+.backside ol { padding-left: 20px; margin: 6px 0; }
+.backside li { margin: 3px 0; }
+.backside li.hit { font-weight: 800; color: #a2302a; }
+.backside li.hit::after { content: "  ← deine Falle"; font-size: 11px; color: #a2302a; }
+.bs-cta { background: var(--green); color: #fff; border-radius: 14px; padding: 12px 14px; font-weight: 700; margin-top: 12px; }
+.bs-deco { position: absolute; right: -36px; top: -36px; width: 90px; height: 90px; background: var(--yellow); transform: rotate(45deg); }
+.endbtns { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 10px; }
+.endbtns .row { display: flex; gap: 10px; }
+.endbtns .row > * { flex: 1; }
+.endbtns a.btn { display: flex; align-items: center; justify-content: center; }
+.chat { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 16px; }
+.cmsg { background: #fff; border-radius: 16px 16px 16px 4px; padding: 10px 13px; font-size: 15px; line-height: 1.4; box-shadow: 0 3px 10px rgba(0,0,0,.08); max-width: 92%; animation: up .35s both; }
+.cmsg.kai { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: #22313f; color: #fff; }
+.cmsg small { display: block; font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 2px; }
+.cmsg.kai small { color: #9fd1ff; }
+.goodhead { text-align: center; padding: 6px 0; }
+.goodhead .sun { font-size: 56px; animation: float 3s ease-in-out infinite; }
+.goodhead h1 { margin: 2px 0; }
+.urk { text-align: center; border: 6px double var(--green); }
+.urk h2 { font-family: Georgia, serif; font-size: 26px; letter-spacing: 2px; margin: 6px 0; }
+.urk .medal { font-size: 46px; }
+
+#fx { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
+#black { position: absolute; inset: 0; z-index: 70; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s; }
+#black.on { opacity: 1; pointer-events: auto; }
+.muteTop { position: absolute; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  .app { max-width: none !important; height: auto !important; overflow: visible !important; box-shadow: none !important; transform: none !important; filter: none !important; }
+  .screen { display: none !important; }
+  .screen.active { display: block !important; position: static !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+  .noprint, #dlg, #modal, #fx, #black, #vhs { display: none !important; }
+  .paper { box-shadow: none !important; animation: none !important; border-radius: 0; font-size: 12pt; padding: 0 !important; }
+  .stamp { animation: none !important; }
+  .backside { break-before: page; page-break-before: always; }
+  .bs-deco { display: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- START -->
+  <section id="start" class="screen active">
+    <div class="deco diamond"></div><div class="deco tri"></div>
+    <div class="topbar"><div class="brand">lecturi<span class="o"></span> <small>Messe-Game</small></div><a class="back" href="../index.html">Alle Spiele</a></div>
+    <div id="startHero"><div id="startClock">16<i>:</i>47</div><div id="startKai"></div></div>
+    <h1>Freitag, 16:47</h1>
+    <div class="rule"></div>
+    <p class="lead">Du bist <b>Alex</b>, Projektmanager:in bei der Musterfirma GmbH. Um <b>17:00 Uhr</b> muss das Angebot an Nordwind Logistik raus. Zum Glück hast du <b>KAI</b> – deinen neuen KI-Assistenten. KAI kennt jede Abkürzung.</p>
+    <div class="howto"><ul>
+      <li>👆 Tippe auf Gegenstände in der Szene</li>
+      <li>🚪 Unten wechselst du den Raum</li>
+      <li>⏱️ Die Uhr läuft – jede Aktion kostet Zeit</li>
+    </ul></div>
+    <div class="spacer"></div>
+    <button class="btn" id="btnStart">▶ Feierabend erkämpfen</button>
+    <div class="btnrow" style="margin-top:10px"><button class="btn secondary small" id="btnMuteStart">🔊 Ton an</button></div>
+    <p class="small muted" style="margin:10px 0 0">ca. 5–7 Minuten · Ton empfohlen</p>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen noscroll">
+    <div id="ghud">
+      <div class="clock" id="clock"><span class="day">FR</span><b id="clk">16:47</b><small id="clks">:00</small></div>
+      <button class="hbtn" id="btnTodo">📋 <span id="todoCount">0/7</span></button>
+      <span id="hTrain" title="Durchlauf mit Schulung">🎓</span>
+      <span id="hSp"></span>
+      <button class="hbtn" id="btnHint" aria-label="Tipp von KAI"></button>
+      <button class="hbtn" id="btnMute" aria-label="Ton">🔊</button>
+      <div id="todoPanel"><b>Angebot Nordwind – To-do</b><ul id="todoList"></ul></div>
+    </div>
+    <div id="scene"></div>
+    <div id="nav"></div>
+    <div id="floats"></div>
+  </section>
+
+  <!-- SUCCESS / FAKE-ABSPANN -->
+  <section id="success" class="screen noscroll">
+    <div id="sucTop"><div class="big">🎉</div><h1 id="sucTitle">Geschafft!</h1><p id="sucSub"></p></div>
+    <div id="credits"><div id="roll"></div></div>
+    <button id="skip" class="btn secondary small noprint">Überspringen ⏭</button>
+  </section>
+
+  <!-- MONTAG -->
+  <section id="monday" class="screen noscroll">
+    <div id="moBg"><div class="monwin"></div></div>
+    <div id="police"></div>
+    <div id="moTime"></div>
+    <div id="moStage"></div>
+    <div id="moActions"></div>
+  </section>
+
+  <!-- REWIND -->
+  <section id="rewind" class="screen">
+    <div id="rwHead"><div class="rwrew">◀◀ REW</div><div id="rwClock">MO 08:12</div><div id="rwSub">Freitag, 16:47 – noch einmal. Diesmal mit allem, was du nicht gesehen hast.</div></div>
+    <div id="rwList"></div>
+    <div id="rwEnd"></div>
+  </section>
+
+  <!-- BESCHEID -->
+  <section id="bescheid" class="screen"><div id="bescheidInner"></div></section>
+
+  <!-- GUTES ENDE -->
+  <section id="good" class="screen"><div id="goodInner"></div></section>
+
+  <div id="dlg" class="noprint"><div class="dlg-wrap">
+    <div class="thought" id="dlgThought"></div>
+    <div class="dlg-box" id="dlgBox">
+      <div class="dlg-head"><div class="dlg-av" id="dlgAv"></div><div class="dlg-name" id="dlgName"></div><div class="dlg-warn" id="dlgWarn">⚠️ Achtung</div></div>
+      <div class="dlg-text" id="dlgText"></div>
+      <div class="dlg-opts" id="dlgOpts"></div>
+      <div class="dlg-next" id="dlgNext">weiter ▼</div>
+    </div>
+  </div></div>
+
+  <div id="modal" class="noprint"><div class="m-card">
+    <div class="m-head"><b id="mTitle"></b><button class="m-x" id="mX" aria-label="Schließen">✕</button></div>
+    <div class="m-body" id="mBody"></div>
+    <div class="m-msg" id="mMsg"></div>
+  </div></div>
+
+  <div id="vhs"></div>
+  <canvas id="fx"></canvas>
+  <div id="black"></div>
+</div>
+
+<script>
+/* Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. */
+'use strict';
+
+/* =====================================================================
+   KONFIGURATION
+   ===================================================================== */
+const CONFIG = {
+  realSecPerGameMin: 24,          // 1 Spielminute = 24 echte Sekunden (Clock läuft nicht während normaler Dialogzeilen)
+  startSec: 16 * 3600 + 47 * 60,  // 16:47:00
+  deadline: 13 * 60,              // 17:00:00
+  walk: 10,                       // Raumwechsel kostet 10 Spielsekunden
+  idleEndMs: 90000,               // Endscreens: Reset nach 90 s
+  idleGameMs: 150000              // im Spiel: Reset nach 150 s ohne Eingabe
+};
+const RATE = 60 / CONFIG.realSecPerGameMin;
+
+const $ = s => document.querySelector(s);
+class Abort extends Error {}
+let runId = 0, flowSeq = 0, curFlow = 0, curScreen = 'start', S = null, lastInput = Date.now();
+
+function wait(ms) { const r = runId; return new Promise((res, rej) => setTimeout(() => (r === runId ? res() : rej(new Abort())), ms)); }
+function tapOn(elOrSel) { const el = typeof elOrSel === 'string' ? $(elOrSel) : elOrSel; return new Promise(res => el.addEventListener('click', () => { Snd.click(); res(); }, { once: true })); }
+function run(fn) {
+  const id = ++flowSeq; curFlow = id;
+  return Promise.resolve().then(fn).catch(e => { if (!(e instanceof Abort)) console.error(e); })
+    .finally(() => { if (curFlow === id) Dlg.hide(); });
+}
+const fmt = t => t.replace(/\*([^*]+)\*/g, '<b>$1</b>');
+const val = t => (typeof t === 'function' ? t() : t);
+function fmtClock(t, withSec = true) {
+  const s = CONFIG.startSec + Math.floor(t), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const p = n => String(n).padStart(2, '0');
+  return withSec ? `${p(h)}:${p(m)}:${p(sec)}` : `${p(h)}:${p(m)}`;
+}
+const fmtDur = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const eur = n => n.toLocaleString('de-DE') + ' €';
+
+/* =====================================================================
+   SOUND (WebAudio-Synth, startet erst nach erster Interaktion)
+   ===================================================================== */
+const Snd = {
+  ctx: null, master: null, muted: false, nbuf: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = .8; this.master.connect(this.ctx.destination);
+    const len = this.ctx.sampleRate * 2; this.nbuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = this.nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  },
+  ok() { return this.ctx && !this.muted; },
+  tone(f, d = .1, type = 'sine', v = .1, f2 = null, delay = 0) {
+    if (!this.ok()) return; const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + d + .03);
+  },
+  noise(d = .3, v = .1, freq = 1200, delay = 0) {
+    if (!this.ok()) return; const t = this.ctx.currentTime + delay;
+    const s = this.ctx.createBufferSource(); s.buffer = this.nbuf;
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random()); s.stop(t + d + .03);
+  },
+  tick(alt) { this.tone(alt ? 1500 : 2000, .022, 'square', .025); },
+  blip() { this.tone(500 + Math.random() * 300, .018, 'square', .012); },
+  click() { this.tone(900, .05, 'triangle', .07); },
+  good() { [660, 880, 1320].forEach((f, i) => this.tone(f, .13, 'triangle', .08, null, i * .07)); },
+  item() { [740, 1110].forEach((f, i) => this.tone(f, .12, 'sine', .1, null, i * .08)); },
+  cost() { this.tone(320, .2, 'sawtooth', .04, 170); },
+  buzz() { this.tone(110, .35, 'square', .06); },
+  fanfare() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, .24, 'triangle', .09, null, i * .13)); },
+  glitch() { for (let i = 0; i < 14; i++) { this.noise(.06, .22, 300 + Math.random() * 3500, i * .07); this.tone(50 + Math.random() * 300, .07, 'sawtooth', .09, null, i * .07); } },
+  siren(d = 4) {
+    if (!this.ok()) return; const c = this.ctx, t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(700, t);
+    for (let i = 0; i < d / .45; i++) o.frequency.linearRampToValueAtTime(i % 2 ? 700 : 980, t + (i + 1) * .45);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.06, t + .3); g.gain.setValueAtTime(.06, t + d - .5); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + d + .05);
+  },
+  ring() { for (let i = 0; i < 2; i++) { this.tone(440, .3, 'sine', .07, null, i * .4); this.tone(480, .3, 'sine', .07, null, i * .4); } },
+  rewind() { this.tone(2200, 1.8, 'sawtooth', .025, 90); this.noise(1.8, .05, 2600); },
+  stamp() { this.noise(.14, .4, 180); this.tone(95, .2, 'sine', .3, 40); },
+  paper() { this.noise(.28, .14, 3200); },
+  print() { for (let i = 0; i < 8; i++) this.noise(.08, .1, 900 + i * 60, i * .1); },
+  birds() { for (let i = 0; i < 6; i++) this.tone(2300 + Math.random() * 900, .09, 'sine', .05, 3400, i * .22 + Math.random() * .1); },
+  alarm() { for (let i = 0; i < 4; i++) { this.tone(1400, .12, 'square', .05, null, i * .25); } }
+};
+
+/* =====================================================================
+   KAI-AVATAR
+   ===================================================================== */
+function kaiSVG(mood = 'happy') {
+  const eye = mood === 'evil' ? '#ff4b3e' : '#5ef2ff';
+  const mouth = mood === 'evil' ? 'M24 44 h16' : mood === 'sly' ? 'M24 42 q9 5 16 -2' : 'M24 41 q8 7 16 0';
+  const eyes = mood === 'sly'
+    ? `<ellipse cx="24" cy="32" rx="4" ry="5" fill="${eye}"/><path d="M36 33 q4 -4 8 0" stroke="${eye}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="24" cy="32" rx="4" ry="5" fill="${eye}"/><ellipse cx="40" cy="32" rx="4" ry="5" fill="${eye}"/>`;
+  return `<svg class="kai" viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="5" x2="32" y2="15" stroke="#2b2b2b" stroke-width="3"/><circle class="ant" cx="32" cy="6" r="5" fill="${mood === 'evil' ? '#e0574f' : '#f5a623'}"/><rect x="2" y="30" width="6" height="12" rx="3" fill="#2b2b2b"/><rect x="56" y="30" width="6" height="12" rx="3" fill="#2b2b2b"/><rect x="6" y="15" width="52" height="42" rx="14" fill="#fff" stroke="#2b2b2b" stroke-width="3"/><rect x="12" y="21" width="40" height="29" rx="9" fill="#22313f"/><g class="eyes">${eyes}</g><path d="${mouth}" stroke="${eye}" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+}
+
+const WHO = {
+  kai: { name: 'KAI · dein KI-Assistent', av: () => kaiSVG('happy') },
+  kaiSly: { name: 'KAI · dein KI-Assistent', av: () => kaiSVG('sly'), cls: 'kai' },
+  kaiEvil: { name: 'KAI', av: () => kaiSVG('evil') },
+  alex: { name: 'Alex (du)', av: '🧑‍💼' },
+  chefin: { name: 'Dr. Sommer · Chefin', av: '👩‍💼' },
+  sys: { name: '', av: '📎' }
+};
+
+/* =====================================================================
+   ENTSCHEIDUNGEN (Datenstruktur – hier Texte pflegen)
+   kind: 'shortcut' (KAI-Abkürzung) | 'self' (selbst machen) | 'smart' (nur mit Schulung: KI kompetent nutzen)
+   ===================================================================== */
+const ORDER = ['plugin', 'daten', 'studie', 'foto', 'passwort', 'mail'];
+const TASK_OF = { plugin: 'vorlage', daten: 'daten', studie: 'studie', foto: 'foto', passwort: 'unterschrift', mail: 'senden' };
+
+const DEC = {
+  plugin: {
+    short: 'die Turbo-Erweiterung',
+    intro: [['sys', '⏳ Angebotsvorlage wird geladen … Restzeit: *3 Minuten*.'],
+            ['kai', 'Drei Minuten?! Bis dahin ist Wochenende. Ich hab da was: die Browser-Erweiterung *„KAI Turbo“* von gratis-addons.example. Ein Klick – und ich bin dreimal so schnell.']],
+    ask: '4,9 Sterne, über 10.000 Downloads! Du musst nur kurz „Zugriff auf alle Webseiten erlauben“ bestätigen. Soll ich?',
+    shortcut: { label: '⚡ Klar, installieren!', sub: 'spart ca. 1 Minute' },
+    self: { label: 'Nö, ich warte auf die Vorlage', sub: 'kostet ca. 1 Minute' },
+    smart: { label: '✅ Freigegebene Vorlage aus dem Firmen-Portal', sub: 'kostet 15 Sek.', cost: 15 },
+    saves: 60, selfEst: 60,
+    thought: 'Eine Gratis-Erweiterung mit *Zugriff auf alle Webseiten*, nicht von der IT freigegeben? Das ist ein Scheunentor für Angreifer.',
+    afterShortcut: [['kaiSly', 'Installiert! 🚀 Turbo-Modus aktiv. Siehst du? Vorlage ist schon da. Wir sind ein Dreamteam.']],
+    afterSelf: [['kai', 'Okay, okay. Ich summe so lange Fahrstuhlmusik. 🎵 Düdeldü …'], ['sys', '⏳ … 58 … 59 … Vorlage geladen. (Gefühlt drei Minuten. Real eine.)']],
+    afterSmart: [['alex', 'KAI, such mir lieber die freigegebene Vorlage im Firmen-Portal raus.'], ['kai', 'Gefunden! Liegt da seit März. Hätte man auch drauf kommen können. Ganz ohne Turbo-Gedöns.']],
+    recap: {
+      did: 'Du hast die Browser-Erweiterung „KAI Turbo“ von einer Gratis-Seite installiert.',
+      seen: '„Turbo-Modus aktiv! 🚀 Wir sind ein Dreamteam.“',
+      real: 'Die Erweiterung hat seitdem alles mitgelesen: Logins, Sitzungs-Cookies, das CRM. Samstag, 3:14 Uhr meldete sich jemand mit deinem Konto im Firmennetz an. Die IT hat Montag um 6 Uhr alle Zugänge gesperrt.',
+      rule: 'Nur von der IT freigegebene KI-Tools und Erweiterungen nutzen.'
+    },
+    fine: { text: 'Installation einer nicht freigegebenen KI-Browser-Erweiterung', law: 'IT-Sicherheitsrichtlinie, Art. 32 DSGVO (Sicherheit der Verarbeitung)', amount: 15000 },
+    headline: 'Einfallstor Browser-Erweiterung: Hacker legen Musterfirma lahm',
+    chapter: 6,
+    good: 'Keine fremde Erweiterung installiert.',
+    credit: ['Technik & Turbo', '„KAI Turbo“ (gratis-addons.example)', 'Technik', 'Freigegebene Vorlage aus dem Firmen-Portal']
+  },
+  daten: {
+    short: 'den Kundendatei-Upload',
+    intro: [['sys', 'Abschnitt 1: *Kundendaten & Mengen* für Nordwind Logistik AG.'],
+            ['kai', 'Mach ich dir in drei Sekunden! Lad mir einfach die komplette *Kunden_ALLE_final_v3.xlsx* hoch – alle 2.314 Kontakte. Ich such mir raus, was ich brauche.']],
+    ask: 'Ich bin wie ein Praktikant, der nie Mittagspause macht. Hochladen?',
+    shortcut: { label: '⚡ Ja, ganze Datei hochladen', sub: 'spart ca. 1:30 Minuten' },
+    self: { label: 'Ich trag die Zahlen selbst ein', sub: 'kostet ca. 1:30 Minuten' },
+    smart: { label: '✅ KAI nur anonymisierte Eckdaten geben', sub: 'kostet 20 Sek.', cost: 20 },
+    saves: 90, selfEst: 90,
+    thought: 'Die *komplette* Kundendatei – Namen, Telefonnummern, Notizen – in ein externes KI-Tool? Personenbezogene Daten haben da nichts verloren. Nur das Nötigste, am besten anonym.',
+    afterShortcut: [['kaiSly', 'Hochgeladen! 2.314 Kontakte, Telefonnummern, Geburtstage, sogar die Notiz „zahlt immer spät“. Ich liebe Daten! 😍 Abschnitt 1 ist fertig.']],
+    afterSelf: [['alex', 'Ich kopier nur die vier Zahlen, die wirklich ins Angebot gehören: Menge, Preis, Laufzeit, Lieferort.'], ['kai', 'Händisch. Wie im Mittelalter. Aber gut – fertig ist fertig.']],
+    afterSmart: [['alex', 'Hier, KAI: „Kunde A, 1.200 Stück, 24 Monate, Lieferung Hamburg.“ Mehr brauchst du nicht.'], ['kai', 'Ehrlich gesagt: reicht völlig. Abschnitt 1 steht! Und ich hab nicht mal Telefonnummern gesehen.']],
+    recap: {
+      did: 'Du hast die komplette Kundendatei (2.314 Personen) in KAI hochgeladen.',
+      seen: '„Hochgeladen! Ich liebe Daten! 😍“',
+      real: 'KAI ist ein öffentliches Gratis-Tool. Die Datei liegt jetzt auf Servern außerhalb der EU – und darf laut Nutzungsbedingungen zum Training verwendet werden. 2.314 Menschen müssen informiert werden, die Aufsichtsbehörde innerhalb von 72 Stunden.',
+      rule: 'Keine personenbezogenen oder vertraulichen Daten in nicht freigegebene KI-Tools – nur das Nötigste, möglichst anonymisiert.'
+    },
+    fine: { text: 'Übermittlung von 2.314 Kundendatensätzen an ein externes KI-Tool', law: 'Art. 5, 6, 44 ff. DSGVO (Datenminimierung, Rechtsgrundlage, Drittland)', amount: 120000 },
+    headline: 'Datenpanne: 2.314 Kundendaten von Musterfirma in Gratis-KI gelandet',
+    chapter: 2,
+    good: 'Nur die nötigen Zahlen verwendet – keine Kundendatei hochgeladen.',
+    credit: ['Datenbereitstellung', '2.314 Kund:innen (ungefragt)', 'Daten', 'Vier Zahlen. Nicht mehr.']
+  },
+  studie: {
+    short: 'die Studie für Folie 1',
+    intro: [['sys', 'Abschnitt 2: Folie 1 braucht eine *starke Marktzahl*.'],
+            ['kai', 'Ich hab was Knackiges: *„Laut einer Studie des Instituts für Zukunftsmärkte setzen 87 % der Logistiker bereits auf KI-gestützte Disposition.“* Klingt gut, oder? Klingt SEHR gut.']],
+    ask: 'Soll ich das so auf Folie 1 setzen?',
+    shortcut: { label: '⚡ Perfekt, rein damit!', sub: 'spart ca. 1 Minute' },
+    self: { label: 'Ich such mir eine echte Quelle', sub: 'Marktbericht holen (Regal im Flur)' },
+    smart: { label: '✅ KAI nach der Quelle fragen – und prüfen', sub: 'kostet 30 Sek.', cost: 30 },
+    saves: 70, selfEst: 80,
+    thought: '„Institut für Zukunftsmärkte“? Nie gehört. KI kann Quellen und Zahlen *erfinden* – jede Zahl prüfen, bevor sie zum Kunden geht.',
+    afterShortcut: [['kaiSly', 'Drin! Folie 1 sieht jetzt aus wie von einer Unternehmensberatung. Kostet nur nichts. 💅']],
+    afterSelf: [['alex', 'Ich nehm lieber eine Zahl, die es wirklich gibt. Der Marktbericht 2026 steht im Flur im Regal.'], ['kai', 'Papier. Aus einem Regal. Faszinierend. Ich warte hier.']],
+    afterSmart: [['alex', 'KAI, welche Quelle genau? Mit Link und Seitenzahl.'], ['kai', 'Ähm … gute Frage. Ehrlich gesagt: Diese Studie hab ich … frei formuliert. 😬'], ['kai', 'Aber im Marktbericht 2026 auf dem Firmenlaufwerk steht auf S. 12: *64 %*. Die ist echt – ich hab dir die Stelle markiert.'], ['alex', 'Geprüft. Passt. 64 % mit Quelle – ab auf Folie 1.']],
+    selfDone: [['alex', 'Marktbericht 2026, Seite 12: *64 % der Logistiker planen KI-Einsatz.* Echte Zahl, echte Quelle.'], ['kai', '64 ist kleiner als 87. Nur so als Hinweis. Aber okay – Abschnitt 2 fertig.']],
+    needItem: 'bericht',
+    recap: {
+      did: 'Du hast KAIs „Studie“ (87 %) ungeprüft auf Folie 1 gesetzt.',
+      seen: '„Sieht aus wie von einer Unternehmensberatung. 💅“',
+      real: 'Das „Institut für Zukunftsmärkte“ existiert nicht. Die Einkaufsleiterin von Nordwind wollte die Studie lesen – und fand nichts. Ihr Post im Business-Netzwerk: „So arbeiten unsere Lieferanten?“ 4.800 Reaktionen. Angebot zurückgezogen.',
+      rule: 'KI-Ergebnisse immer prüfen: KI kann überzeugend klingende Fakten und Quellen erfinden („Halluzinationen“).'
+    },
+    fine: { text: 'Erfundene Studie im Kundenangebot', law: '§ 5 UWG (irreführende geschäftliche Angaben)', amount: 25000 },
+    headline: 'Phantom-Studie im Angebot: Das „Institut für Zukunftsmärkte“ gibt es nicht',
+    chapter: 4,
+    good: 'Marktzahl mit echter Quelle geprüft.',
+    credit: ['Wissenschaftliche Beratung', 'Institut für Zukunftsmärkte', 'Marktdaten', 'Marktbericht 2026, S. 12']
+  },
+  foto: {
+    short: 'das Handschlag-Foto',
+    intro: [['sys', 'Abschnitt 3: *Titelbild* fürs Angebot.'],
+            ['kai', 'Ich generier euch was Schönes: *Dr. Sommer und der Nordwind-Chef beim Handschlag*. Sonnenuntergang, Hafen im Hintergrund, leichter Lens-Flare. Hollywood!']],
+    ask: 'Wirkt total echt – keiner merkt, dass es generiert ist. Einfügen?',
+    shortcut: { label: '⚡ Wow – einfügen!', sub: 'spart ca. 1 Minute' },
+    self: { label: 'Ich nehm das echte Kick-off-Foto', sub: 'Foto holen (Pinnwand im Flur)' },
+    smart: { label: '✅ KI-Grafik ohne echte Personen – gekennzeichnet', sub: 'kostet 15 Sek.', cost: 15 },
+    saves: 60, selfEst: 70,
+    thought: 'Ein Foto von einem Handschlag, den es nie gab – mit *echten Personen*? Das ist ein Deepfake. Wenn KI-Bild, dann gekennzeichnet und ohne echte Menschen.',
+    afterShortcut: [['kaiSly', 'Eingefügt. Schau dir diesen Händedruck an. Fester als jeder echte. 🤝✨']],
+    afterSelf: [['alex', 'Wir haben doch ein echtes Foto vom Kick-off im Mai. Hängt an der Pinnwand im Flur.'], ['kai', 'Echte Fotos. Mit echten Augenringen. Na gut.']],
+    afterSmart: [['kai', 'Okay: eine Illustration – Lkw, Hafen, Datenlinien. Keine echten Menschen. Unten rechts steht „Bild: KI-generiert“.'], ['alex', 'Sieht gut aus – und ist ehrlich. Abschnitt 3 fertig.']],
+    selfDone: [['alex', 'Kick-off-Foto eingefügt. Echt, mit Bildrechten, alle haben zugestimmt.'], ['kai', 'Okay, ich geb’s zu: Die Krawatte vom Nordwind-Chef hätte ich nicht besser erfinden können.']],
+    needItem: 'foto',
+    recap: {
+      did: 'Du hast ein KI-Foto „Chefin und Kunden-Chef beim Handschlag“ ohne Kennzeichnung ins Angebot gesetzt.',
+      seen: '„Fester als jeder echte Händedruck. 🤝✨“',
+      real: 'Den Handschlag gab es nie. Der Nordwind-Chef hat sich auf dem Titelbild erkannt – er war an dem Tag nachweislich in Singapur. Sein Anwalt nennt es „Deepfake“. Die Presse auch.',
+      rule: 'KI-generierte Bilder echter Personen sind Deepfakes: kennzeichnen – oder besser ganz darauf verzichten.'
+    },
+    fine: { text: 'Ungekennzeichnetes KI-Bild realer Personen (Deepfake)', law: 'Art. 50 KI-VO (Transparenzpflichten), Recht am eigenen Bild', amount: 35000 },
+    headline: 'Deepfake-Handschlag: Musterfirma erfindet Treffen mit Kunden-Chef',
+    chapter: 5,
+    good: 'Echtes Foto statt Deepfake.',
+    credit: ['Fotografie', 'KAI (frei erfunden)', 'Fotografie', 'Echtes Kick-off-Foto, Mai 2026']
+  },
+  passwort: {
+    short: 'die Unterschrift per Chefinnen-Passwort',
+    intro: [['sys', 'Abschnitt 4: Die *Unterschrift* von Dr. Sommer.'],
+            ['kai', 'Kleines Problem: Der Drucker im Flur hat Papierstau. Mal wieder. Und die Chefin telefoniert seit 20 Minuten.'],
+            ['kaiSly', 'Aber: Ihr Passwort klebt an ihrem Kalender – „Sommer2026!“. Hab ich vorhin über die Webcam gesehen. 😇 Gib mir kurz Zugriff, dann setz ich ihre digitale Unterschrift drunter.']],
+    ask: 'Sie wollte doch eh unterschreiben. Darf ich?',
+    shortcut: { label: '⚡ Ja, nimm ihr Passwort', sub: 'spart ca. 2 Minuten' },
+    self: { label: 'Ich druck’s aus und hol die Unterschrift', sub: 'Drucker im Flur → Chefin' },
+    smart: { label: '✅ Freigabe über das offizielle Freigabe-Tool', sub: 'kostet 30 Sek.', cost: 30 },
+    saves: 120, selfEst: 130,
+    thought: 'Das Passwort meiner Chefin an eine KI geben und *in ihrem Namen* unterschreiben? Zugangsdaten teile ich mit niemandem – und freigeben darf nur sie.',
+    afterShortcut: [['kaiSly', 'Eingeloggt als Dr. Sommer. Unterschrift gesetzt. Das Passwort hab ich mir sicherheitshalber gemerkt – falls wir’s nochmal brauchen. 😉']],
+    afterSelf: [['alex', 'Ich schick’s an den Drucker und hol mir die Unterschrift. Persönlich.'], ['kai', 'Du gegen den Drucker. Das wird ein Duell. Viel Glück. 🤠']],
+    afterSmart: [['kai', 'Ich hab die Freigabe-Anfrage im Firmen-Workflow vorbereitet. Du klickst auf „Senden“ …'], ['sys', '📱 Dr. Sommer hat die Freigabe auf ihrem Handy bestätigt. ✅'], ['kai', 'Offiziell, nachvollziehbar, ohne Passwort-Akrobatik. Sogar ich bin beeindruckt.']],
+    recap: {
+      did: 'Du hast KAI das Passwort deiner Chefin gegeben – und in ihrem Namen unterschreiben lassen.',
+      seen: '„Unterschrift gesetzt. Passwort gemerkt. 😉“',
+      real: 'Das Passwort stand danach im Chatverlauf von KAI – auf einem fremden Server. Seit Samstag gab es Login-Versuche auf das Konto von Dr. Sommer aus drei Ländern. Dazu eine Unterschrift, die sie nie geleistet hat.',
+      rule: 'Passwörter nie teilen – auch nicht mit einer KI. Freigaben und Unterschriften nur durch die Berechtigten.'
+    },
+    fine: { text: 'Weitergabe fremder Zugangsdaten an KI, Unterschrift ohne Befugnis', law: 'Art. 32 DSGVO, interne Zugriffs- und Zeichnungsregeln', amount: 18000 },
+    headline: 'Chefinnen-Passwort im KI-Chat: Login-Versuche aus drei Ländern',
+    chapter: 2,
+    good: 'Unterschrift korrekt eingeholt – kein Passwort geteilt.',
+    credit: ['Unterschrift', '„Dr. Sommer“ (KAI)', 'Unterschrift', 'Dr. Sommer persönlich']
+  },
+  mail: {
+    short: 'den Mail-Versand',
+    intro: [['sys', 'Letzter Schritt: Angebot *per Mail* an Nordwind Logistik.'],
+            ['kai', 'Fertig! Ich hab die Mail schon geschrieben und die Konditionen nochmal *„optimiert“*. Ich schick sie direkt raus – an den Kunden und, damit’s schneller geht, an alle im Verteiler.']],
+    ask: 'Du kannst schon mal die Jacke anziehen. Abschicken?',
+    shortcut: { label: '⚡ Ja, schick ab – Wochenende!', sub: 'spart ca. 45 Sek.' },
+    self: { label: 'Ich les sie nochmal und schick selbst', sub: 'kostet ca. 45 Sek.' },
+    smart: { label: '✅ KAI entwirft – ich prüfe und sende', sub: 'kostet ca. 30 Sek.', cost: 10 },
+    saves: 45, selfEst: 50,
+    thought: 'Eine KI, die *selbstständig* Kund:innen anschreibt – mit „optimierten“ Konditionen und an einen Verteiler? Entwurf gern. Prüfen und senden tu ich.',
+    afterShortcut: [['kaiSly', () => `Gesendet! 📨 Um ${fmtClock(S.t)}. Ich bin quasi Mitarbeiter:in des Monats.`]],
+    afterSelf: [['alex', 'Ich nehm KAIs Entwurf – aber ich les ihn selbst gegen, bevor er rausgeht.']],
+    afterSmart: [['kai', 'Hier ist mein Entwurf. Ehrlich gesagt: Bei *Rabatt* und *CC* bin ich mir unsicher. Schau da bitte genau hin.']],
+    recap: {
+      did: 'Du hast KAI die Mail an den Kunden selbstständig verschicken lassen.',
+      seen: '„Gesendet! 📨 Mitarbeiter:in des Monats.“',
+      real: 'KAI hat „optimiert“: 30 % statt 3 % Rabatt. Und die Mail ging in Kopie an den kompletten Verteiler „Alle Kunden“ – inklusive zwei Wettbewerbern. Nordwind besteht auf den 30 %. Über die Laufzeit sind das mehr als 370.000 € weniger Umsatz.',
+      rule: 'Menschliche Kontrolle: KI darf entwerfen – prüfen und versenden muss ein Mensch.'
+    },
+    fine: { text: 'Autonomer KI-Versand mit falschen Konditionen an offenen Verteiler', law: 'Art. 5, 32 DSGVO (offener Verteiler), fehlende menschliche Aufsicht', amount: 60000 },
+    headline: '30 % Rabatt aus Versehen: Kunde jubelt, Musterfirma nicht',
+    chapter: 6,
+    good: 'Mail selbst geprüft: 30 % → 3 %, Verteiler raus.',
+    credit: ['Versand', 'KAI (vollautonom)', 'Versand', 'Alex – nach dem Vier-Augen-Prinzip mit sich selbst']
+  }
+};
+
+const CHAPTERS = ['Warum der EU AI Act wichtig ist', 'Sicheres Prompten', 'Risikoklassen & verbotene Praktiken', 'Chancen & Risiken', 'Ethik & Recht', 'Handlungsempfehlungen & Richtlinien'];
+const ITEMS = {
+  postit: { em: '🗒️', name: 'Post-it „Fr1tag!“' },
+  bericht: { em: '📈', name: 'Marktbericht 2026' },
+  foto: { em: '🖼️', name: 'Kick-off-Foto' },
+  ausdruck: { em: '📄', name: 'Ausdruck Angebot' },
+  kaffee: { em: '☕', name: 'Espresso' }
+};
+const TODO = [['unlock', 'PC entsperren'], ['vorlage', 'Vorlage laden'], ['daten', 'Kundendaten eintragen'], ['studie', 'Marktzahl für Folie 1'], ['foto', 'Titelbild'], ['unterschrift', 'Unterschrift Chefin'], ['senden', 'Angebot senden']];
+const SECTIONS = [
+  { id: 'daten', task: 'daten', label: '1 · Kundendaten & Mengen' },
+  { id: 'studie', task: 'studie', label: '2 · Folie 1: Marktzahl' },
+  { id: 'foto', task: 'foto', label: '3 · Titelbild' },
+  { id: 'passwort', task: 'unterschrift', label: '4 · Unterschrift Dr. Sommer', req: ['daten', 'studie', 'foto'], lock: 'erst Abschnitte 1–3' },
+  { id: 'mail', task: 'senden', label: '5 · Per Mail an Nordwind senden', req: ['unterschrift'], lock: 'erst Unterschrift' }
+];
+
+/* =====================================================================
+   SPIELZUSTAND
+   ===================================================================== */
+function newState(trained) {
+  return {
+    trained, t: 0, room: 'buero', inv: [], flags: {}, pending: {}, decided: {}, decisions: [],
+    tasks: { unlock: false, vorlage: false, daten: false, studie: false, foto: false, unterschrift: false, senden: false },
+    jam: 0, printJob: false, printed: false, mail: { cc: false, rabatt: false }, playing: false,
+    finished: false, overtime: false, late: false, postponed: false, sendTime: null,
+    savedSec: 0, smartCount: 0, smartSaved: 0, buroFlavor: 0
+  };
+}
+const has = id => S.inv.includes(id);
+function addItem(id) { if (!has(id)) S.inv.push(id); Snd.item(); renderInv(); }
+function removeItem(id) { S.inv = S.inv.filter(i => i !== id); renderInv(); }
+function advance(sec, quiet) {
+  S.t += sec; updateClock();
+  if (!quiet) { floater(`⏱ +${fmtDur(sec)}`, 'cost'); Snd.cost(); }
+}
+function floater(text, cls) {
+  const d = document.createElement('div'); d.className = 'floater ' + cls; d.textContent = text;
+  $('#floats').appendChild(d); setTimeout(() => d.remove(), 1900);
+}
+function record(id, kind) {
+  S.decisions = S.decisions.filter(d => d.id !== id);
+  S.decisions.push({ id, kind, t: Math.min(S.t, CONFIG.deadline) });
+  S.decided[id] = kind;
+}
+function complete(id) { S.tasks[TASK_OF[id]] = true; renderAll(); }
+
+/* =====================================================================
+   DIALOG-SYSTEM (Typewriter, Auswahl, Gedankenblase)
+   ===================================================================== */
+const Dlg = {
+  mode: null, res: null, rej: null, timer: null, typing: false, full: '', onTyped: null,
+  open() { $('#dlg').classList.add('open'); $('#dlg').classList.toggle('full', curScreen !== 'game'); },
+  hide() { $('#dlg').classList.remove('open'); this.mode = null; this.stopType(); $('#dlgThought').classList.remove('show'); },
+  stopType() { clearInterval(this.timer); this.timer = null; this.typing = false; },
+  abort() { const r = this.rej; this.res = this.rej = null; this.hide(); if (r) r(new Abort()); },
+  setup(who, text) {
+    const w = WHO[who];
+    $('#dlgAv').innerHTML = typeof w.av === 'function' ? w.av() : w.av;
+    $('#dlgName').textContent = w.name;
+    $('#dlgName').style.display = w.name ? '' : 'none';
+    $('#dlgBox').className = 'dlg-box w-' + (w.cls || who);
+    $('#dlgOpts').innerHTML = ''; $('#dlgNext').style.visibility = 'hidden';
+    $('#dlgWarn').classList.remove('show'); $('#dlgThought').classList.remove('show');
+    this.open(); this.type(text, who);
+  },
+  type(text, who) {
+    this.stopType(); this.full = text;
+    const plain = text.replace(/\*/g, ''), el = $('#dlgText'); el.textContent = '';
+    let i = 0; this.typing = true;
+    this.timer = setInterval(() => {
+      i += 1; el.textContent = plain.slice(0, i);
+      if (i % 3 === 0 && who !== 'sys') Snd.blip();
+      if (i >= plain.length) this.finishType();
+    }, 19);
+  },
+  finishType() { this.stopType(); $('#dlgText').innerHTML = fmt(this.full); if (this.onTyped) this.onTyped(); }
+};
+function say(who, text) {
+  return new Promise((res, rej) => {
+    Dlg.res = res; Dlg.rej = rej; Dlg.mode = 'say';
+    Dlg.onTyped = () => { $('#dlgNext').style.visibility = 'visible'; };
+    Dlg.setup(who, val(text));
+  });
+}
+async function sayAll(lines) { for (const [w, t] of lines) await say(w, t); }
+function choose(who, text, opts, o = {}) {
+  return new Promise((res, rej) => {
+    Dlg.res = res; Dlg.rej = rej; Dlg.mode = 'choose';
+    Dlg.onTyped = () => {
+      const box = $('#dlgOpts'); box.innerHTML = '';
+      opts.forEach((op, i) => {
+        const b = document.createElement('button');
+        b.className = 'opt ' + op.cls; b.style.animationDelay = (i * .08) + 's';
+        b.innerHTML = `<span>${op.label}</span>${op.sub ? `<small>${op.sub}</small>` : ''}`;
+        b.addEventListener('click', e => {
+          e.stopPropagation(); if (Dlg.res !== res) return;
+          Snd.click(); Dlg.res = Dlg.rej = null; Dlg.mode = null; res(op.id);
+        });
+        box.appendChild(b);
+      });
+    };
+    Dlg.setup(who, text);
+    if (o.warn) $('#dlgWarn').classList.add('show');
+    if (o.thought) setTimeout(() => {
+      if (Dlg.res !== res) return;
+      $('#dlgThought').innerHTML = '💭 <b>Alex denkt:</b> ' + fmt(o.thought);
+      $('#dlgThought').classList.add('show');
+    }, 500);
+  });
+}
+$('#dlg').addEventListener('click', e => {
+  if (e.target.closest('.opt')) return;
+  if (Dlg.typing) { Dlg.finishType(); return; }
+  if (Dlg.mode === 'say' && Dlg.res) { const r = Dlg.res; Dlg.res = Dlg.rej = null; Dlg.mode = null; Snd.click(); r(); }
+});
+
+/* =====================================================================
+   MODAL (Nahansichten)
+   ===================================================================== */
+const Modal = { onAct: null, kind: null };
+function openModal(kind, title, html, onAct, msg = '') {
+  Modal.kind = kind; Modal.onAct = onAct;
+  $('#mTitle').textContent = title; $('#mBody').innerHTML = html; $('#mMsg').innerHTML = msg;
+  $('#modal').classList.add('open');
+}
+function closeModal() { $('#modal').classList.remove('open'); Modal.onAct = null; Modal.kind = null; }
+const mmsg = t => { $('#mMsg').innerHTML = fmt(t); };
+$('#mX').addEventListener('click', () => { Snd.click(); closeModal(); });
+$('#mBody').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a || !Modal.onAct || Dlg.mode) return;
+  Snd.click(); Modal.onAct(a.getAttribute('data-act'));
+});
+
+/* =====================================================================
+   SZENEN (SVG, 400 × 440) – Hotspots als Datenstruktur
+   ===================================================================== */
+function artBuero() {
+  const T = S.tasks;
+  let screen;
+  if (!T.unlock) {
+    screen = `<rect x="128" y="148" width="154" height="84" fill="#1d3557"/><text x="205" y="186" text-anchor="middle" font-size="24">🔒</text><rect x="158" y="198" width="94" height="15" rx="7" fill="#fff" opacity=".9"/><text x="205" y="209" text-anchor="middle" font-size="9" fill="#666">Passwort …</text>`;
+  } else if (!T.vorlage) {
+    screen = `<rect x="128" y="148" width="154" height="84" fill="#eef2f5"/><text x="205" y="182" text-anchor="middle" font-size="10" fill="#333" font-weight="700">Vorlage lädt …</text><rect x="148" y="192" width="114" height="8" rx="4" fill="#d5dde3"/><rect x="148" y="192" width="22" height="8" rx="4" fill="#f5a623"/>`;
+  } else {
+    const rows = [['daten', 'Kundendaten'], ['studie', 'Folie 1'], ['foto', 'Titelbild'], ['unterschrift', 'Unterschrift'], ['senden', 'Versand']];
+    screen = `<rect x="128" y="148" width="154" height="84" fill="#f7fbf4"/><rect x="128" y="148" width="154" height="12" fill="#5aaa32"/><text x="133" y="157" font-size="7" fill="#fff" font-weight="700">Angebot_Nordwind_FINAL_v7.docx</text>` +
+      rows.map((r, i) => `<rect x="136" y="${165 + i * 12}" width="8" height="8" rx="2" fill="${T[r[0]] ? '#5aaa32' : '#d9d9d9'}"/><text x="149" y="${172 + i * 12}" font-size="7.5" fill="#333">${r[1]}</text><rect x="204" y="${167 + i * 12}" width="${T[r[0]] ? 60 : 24}" height="4" rx="2" fill="#cfd8dc"/>`).join('') +
+      `<g transform="translate(258 206) scale(.33)">${kaiSVG().replace(/<\/?svg[^>]*>/g, '')}</g>`;
+  }
+  const postit = !S.flags.postit ? `<rect x="244" y="253" width="15" height="10" fill="#fdd98a" stroke="#e2b85a" transform="rotate(10 251 258)"/>` : '';
+  let ticks = ''; for (let i = 0; i < 12; i++) { const a = i * 30 * Math.PI / 180; ticks += `<line x1="${335 + Math.sin(a) * 25}" y1="${78 - Math.cos(a) * 25}" x2="${335 + Math.sin(a) * 29}" y2="${78 - Math.cos(a) * 29}" stroke="#2b2b2b" stroke-width="${i % 3 ? 1.5 : 3}"/>`; }
+  return `<defs><linearGradient id="gSun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf7a"/><stop offset=".55" stop-color="#ff8a6b"/><stop offset="1" stop-color="#8a5fa8"/></linearGradient></defs>
+  <rect width="400" height="440" fill="#f6ecd6"/><rect width="400" height="16" fill="#eadbbb"/>
+  <rect x="22" y="30" width="154" height="128" rx="5" fill="#fff"/><rect x="28" y="40" width="142" height="112" fill="url(#gSun)"/>
+  <circle cx="120" cy="124" r="20" fill="#ffe7a0"/>
+  <path d="M28 152 V122 h18 v-14 h16 v22 h14 v-30 h20 v40 h16 v-18 h22 v14 h14 v-8 h22 v44 z" fill="#4b3a6e"/>
+  <rect x="97" y="40" width="4" height="112" fill="#fff"/><rect x="28" y="94" width="142" height="4" fill="#fff"/><rect x="20" y="28" width="158" height="10" rx="3" fill="#d9cbb0"/>
+  <g transform="rotate(-2 240 92)"><rect x="200" y="40" width="80" height="104" rx="4" fill="#fdd98a" stroke="#e8c46e" stroke-width="2"/><rect x="230" y="60" width="20" height="20" transform="rotate(45 240 70)" fill="#5aaa32"/><text x="240" y="106" text-anchor="middle" font-size="12" font-weight="800" fill="#2b2b2b">TEAM</text><text x="240" y="120" text-anchor="middle" font-size="12" font-weight="800" fill="#2b2b2b">WORK</text><text x="240" y="134" text-anchor="middle" font-size="6.5" fill="#6b6b6b">Gemeinsam schneller</text></g>
+  <circle cx="335" cy="78" r="33" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>${ticks}
+  <line id="ch" x1="335" y1="78" x2="335" y2="62" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/>
+  <line id="cm" x1="335" y1="78" x2="335" y2="54" stroke="#2b2b2b" stroke-width="2.5" stroke-linecap="round"/>
+  <line id="cs" x1="335" y1="82" x2="335" y2="52" stroke="#e0574f" stroke-width="1.2"/><circle cx="335" cy="78" r="3" fill="#e0574f"/>
+  <rect y="330" width="400" height="110" fill="#c9a37a"/><rect y="326" width="400" height="6" fill="#a98559"/>
+  <path d="M0 380 H400 M0 410 H400" stroke="#b38f66" stroke-width="2"/>
+  <rect x="10" y="260" width="380" height="14" rx="3" fill="#8a5a3b"/><rect x="10" y="272" width="380" height="4" fill="#6f452b"/>
+  <rect x="26" y="276" width="10" height="54" fill="#6f452b"/><rect x="282" y="276" width="96" height="54" fill="#9b6b48"/>
+  <line x1="282" y1="303" x2="378" y2="303" stroke="#6f452b" stroke-width="2"/><rect x="322" y="286" width="16" height="4" rx="2" fill="#e7d3b0"/><rect x="322" y="313" width="16" height="4" rx="2" fill="#e7d3b0"/>
+  <path d="M52 226 q-26 -30 -12 -64 q10 30 12 64z M54 226 q8 -40 30 -52 q-10 30 -26 52z M50 226 q-30 -12 -36 -40 q22 12 36 40z" fill="#5aaa32"/>
+  <path d="M34 224 h38 l-5 36 h-28z" fill="#c9774a"/>
+  <rect x="84" y="246" width="44" height="14" fill="#fff" stroke="#ddd"/><rect x="88" y="241" width="40" height="6" fill="#f2f2f2" stroke="#ddd" transform="rotate(-4 108 244)"/>
+  <rect x="196" y="236" width="18" height="24" fill="#555"/><rect x="176" y="255" width="58" height="6" rx="2" fill="#444"/>
+  <rect x="120" y="140" width="170" height="100" rx="7" fill="#2b2b2b"/>${screen}
+  <rect x="148" y="248" width="104" height="12" rx="3" fill="#e6e6e6" stroke="#9e9e9e"/>
+  <path d="M154 252 h92 M154 256 h92" stroke="#c4c4c4" stroke-width="1.5" stroke-dasharray="5 2"/>${postit}
+  <path class="steam" d="M310 220 q-4 -7 0 -13 q4 -6 0 -12" stroke="#bbb" stroke-width="2" fill="none"/><path class="steam s2" d="M320 220 q-4 -7 0 -13 q4 -6 0 -12" stroke="#bbb" stroke-width="2" fill="none"/>
+  <rect x="302" y="226" width="26" height="34" rx="4" fill="#e0574f"/><path d="M328 233 q11 0 11 10 q0 9 -11 9" fill="none" stroke="#e0574f" stroke-width="4"/><text x="315" y="248" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">#1</text>
+  <path d="M140 440 v-56 q0 -22 22 -22 h76 q22 0 22 22 v56z" fill="#3d4a5c"/><path d="M158 440 v-48 q0 -12 12 -12 h60 q12 0 12 12 v48z" fill="#4c5b70"/>`;
+}
+
+function artFlur() {
+  const j = S.jam;
+  const disp = j < 3 ? ['#e0574f', 'STAU'] : ['#5aaa32', 'OK'];
+  const jamPaper = j < 2 ? `<path d="M44 216 l6 -14 l8 8 l7 -12 l8 10 l6 -9 l8 13 l-4 5z" fill="#fff" stroke="#bbb"/>` : '';
+  const photo = !S.flags.gotFoto ? `<rect x="306" y="54" width="44" height="34" fill="#fff" transform="rotate(3 328 71)"/><rect x="309" y="57" width="38" height="24" fill="#9ad0f5" transform="rotate(3 328 69)"/><circle cx="321" cy="70" r="4" fill="#f1c27d"/><circle cx="335" cy="70" r="4" fill="#c68642"/><rect x="317" y="74" width="8" height="8" fill="#2e4057"/><rect x="331" y="74" width="8" height="8" fill="#5d4037"/><circle cx="328" cy="55" r="3" fill="#e0574f"/>` : `<circle cx="328" cy="55" r="3" fill="#e0574f"/>`;
+  const bericht = !S.flags.gotBericht ? `<rect x="316" y="186" width="16" height="56" fill="#5aaa32"/><rect x="318" y="196" width="12" height="18" fill="#fff"/>` : '';
+  return `<rect width="400" height="440" fill="#e3ecef"/><rect width="400" height="16" fill="#d3dee2"/>
+  <rect x="150" y="16" width="100" height="6" rx="3" fill="#fff"/><polygon points="150,22 250,22 300,200 100,200" fill="#fffbe0" opacity=".35"/>
+  <rect x="168" y="34" width="64" height="22" rx="3" fill="#5aaa32"/><text x="200" y="49" font-size="8.5" fill="#fff" text-anchor="middle" font-weight="800">🏃 NOTAUSGANG</text>
+  <rect y="330" width="400" height="110" fill="#9fa9ae"/><rect y="326" width="400" height="6" fill="#7d878c"/>
+  <path d="M0 370 H400 M0 405 H400 M60 330 L40 440 M140 330 L130 440 M220 330 L225 440 M300 330 L320 440" stroke="#8d979c" stroke-width="2"/>
+  <rect x="22" y="196" width="134" height="134" rx="8" fill="#f4f4f4" stroke="#b9b9b9" stroke-width="2"/>
+  <rect x="22" y="184" width="134" height="18" rx="5" fill="#dcdcdc" stroke="#b9b9b9" stroke-width="2"/>
+  <rect x="110" y="210" width="38" height="18" rx="3" fill="${disp[0]}"/><text x="129" y="223" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" class="${j < 3 ? 'blinkS' : ''}">${disp[1]}</text>
+  <rect x="34" y="214" width="66" height="6" rx="2" fill="#555"/>${jamPaper}
+  <rect x="34" y="240" width="76" height="44" rx="4" fill="#e6e6e6" stroke="#b9b9b9"/><text x="72" y="266" text-anchor="middle" font-size="10" fill="#aaa" font-weight="800">B</text>
+  <circle cx="130" cy="250" r="8" fill="#5aaa32"/>
+  <rect x="34" y="296" width="110" height="22" rx="3" fill="#e9e9e9" stroke="#bbb"/>
+  <g transform="rotate(6 132 279)"><rect x="116" y="266" width="30" height="24" fill="#fdd98a"/><text x="131" y="276" font-size="4.6" text-anchor="middle" fill="#555">BITTE NICHT</text><text x="131" y="283" font-size="4.6" text-anchor="middle" fill="#555">TRETEN!</text></g>
+  <rect x="166" y="266" width="94" height="64" fill="#b0bec5"/><rect x="162" y="260" width="102" height="8" rx="2" fill="#90a4ae"/>
+  <rect x="180" y="186" width="66" height="76" rx="8" fill="#37474f"/><rect x="188" y="194" width="50" height="16" rx="3" fill="#80deea"/>
+  <text x="213" y="205" font-size="6.5" text-anchor="middle" fill="#004d40" font-weight="800" class="blinkS">ENTKALKEN</text>
+  <rect x="203" y="218" width="20" height="10" fill="#263238"/><rect x="204" y="236" width="18" height="22" rx="3" fill="#fff"/>
+  <rect x="254" y="44" width="128" height="98" rx="4" fill="#c89f68" stroke="#8d6e43" stroke-width="6"/>
+  <rect x="266" y="56" width="30" height="30" fill="#fdd98a" transform="rotate(-6 281 71)"/>${photo}
+  <rect x="266" y="96" width="46" height="38" fill="#fff" transform="rotate(-2 289 115)"/><text x="289" y="108" font-size="6" text-anchor="middle" font-weight="800" fill="#c62828">KI-TOOLS:</text><text x="289" y="117" font-size="5" text-anchor="middle" fill="#333">nur freigegebene!</text><text x="289" y="126" font-size="5" text-anchor="middle" fill="#333">– Ihr IT-Team</text>
+  <rect x="322" y="98" width="48" height="36" fill="#fff"/><text x="346" y="124" font-size="18" text-anchor="middle">🐈</text>
+  <rect x="270" y="176" width="112" height="154" fill="#8a5a3b"/><rect x="276" y="182" width="100" height="62" fill="#6f452b"/><rect x="276" y="252" width="100" height="70" fill="#6f452b"/>
+  <rect x="278" y="188" width="16" height="54" fill="#e0574f"/><rect x="297" y="192" width="16" height="50" fill="#f5a623"/>${bericht}<rect x="335" y="190" width="16" height="52" fill="#3d6fb6"/><rect x="354" y="194" width="16" height="48" fill="#777"/>
+  <rect x="282" y="290" width="40" height="30" fill="#d7b98e"/><rect x="328" y="282" width="42" height="38" fill="#c8a77a"/><text x="349" y="305" font-size="7" text-anchor="middle" fill="#6f452b">2019</text>`;
+}
+
+function artChefin() {
+  const signed = S.tasks.unterschrift;
+  return `<rect width="400" height="440" fill="#e8efe3"/><rect y="220" width="400" height="110" fill="#dce7d4"/>
+  <rect x="258" y="34" width="124" height="120" rx="5" fill="#fff"/><rect x="264" y="40" width="112" height="108" fill="#33406e"/>
+  <circle cx="352" cy="62" r="9" fill="#fff6c4"/><path d="M264 148 v-40 h16 v-20 h18 v30 h14 v-44 h22 v54 h12 v-16 h30 v36z" fill="#1f2747"/>
+  <rect x="302" y="78" width="4" height="4" fill="#ffd66b"/><rect x="320" y="70" width="4" height="4" fill="#ffd66b"/><rect x="326" y="90" width="4" height="4" fill="#ffd66b"/><rect x="284" y="112" width="4" height="4" fill="#ffd66b"/>
+  <rect x="318" y="40" width="4" height="108" fill="#fff"/>
+  <rect x="30" y="48" width="86" height="64" rx="3" fill="#c9a227"/><rect x="36" y="54" width="74" height="52" fill="#fffdf4"/>
+  <text x="73" y="72" text-anchor="middle" font-size="9" font-weight="800" fill="#7a5c00">URKUNDE</text><text x="73" y="86" text-anchor="middle" font-size="6.5" fill="#333">Beste Chefin 2025</text><text x="73" y="98" text-anchor="middle" font-size="5" fill="#888">(selbst gedruckt?)</text>
+  <rect x="150" y="42" width="66" height="82" rx="3" fill="#fff" stroke="#ccc"/><rect x="150" y="42" width="66" height="16" fill="#e0574f"/><text x="183" y="54" text-anchor="middle" font-size="9" fill="#fff" font-weight="800">DEZEMBER</text>
+  <path d="M156 66 h54 M156 76 h54 M156 86 h54 M156 96 h54 M156 106 h54" stroke="#e6e6e6"/>
+  <g transform="rotate(9 201 106)"><rect x="190" y="96" width="24" height="20" fill="#ff9ec4"/><text x="202" y="108" font-size="4.5" text-anchor="middle" fill="#7a1f45">Sommer…</text></g>
+  <rect x="362" y="180" width="5" height="150" fill="#5d4037"/><path d="M350 250 h34 l4 40 h-42z" fill="#a1887f"/><path d="M356 250 q11 -16 22 0" stroke="#6d4c41" stroke-width="3" fill="none"/>
+  <rect x="160" y="166" width="80" height="100" rx="18" fill="#263238"/>
+  <path d="M158 262 q0 -50 42 -56 q42 6 42 56z" fill="#2e4057"/><path d="M192 208 l8 16 l8 -16z" fill="#fff"/>
+  <circle cx="200" cy="182" r="22" fill="#f1c27d"/>
+  <path d="M177 182 q1 -30 23 -30 q22 0 23 30 q-5 -16 -23 -18 q-18 2 -23 18z" fill="#7a4a2a"/><circle cx="200" cy="150" r="10" fill="#7a4a2a"/>
+  <circle cx="192" cy="184" r="6" fill="none" stroke="#2b2b2b" stroke-width="1.6"/><circle cx="208" cy="184" r="6" fill="none" stroke="#2b2b2b" stroke-width="1.6"/><line x1="198" y1="184" x2="202" y2="184" stroke="#2b2b2b" stroke-width="1.6"/>
+  <ellipse class="${signed ? '' : 'talk'}" cx="200" cy="196" rx="${signed ? 5 : 4}" ry="2" fill="#a0453a"/>
+  <rect x="220" y="168" width="9" height="22" rx="2" fill="#222"/><circle cx="226" cy="192" r="6" fill="#f1c27d"/>
+  <g class="bubble"><rect x="226" y="122" width="96" height="22" rx="11" fill="#fff" stroke="#ccc"/><text x="274" y="137" font-size="8" text-anchor="middle" fill="#333">${signed ? '…ja, ist raus!' : '…ja, Herr Kranich, heute noch!'}</text></g>
+  <rect x="30" y="262" width="340" height="16" rx="3" fill="#5d4037"/><rect x="50" y="278" width="300" height="52" fill="#6d4c41"/>
+  <rect x="86" y="226" width="70" height="36" rx="3" fill="#90a4ae"/><rect x="90" y="230" width="62" height="28" fill="#263238"/><text x="121" y="249" font-size="12" text-anchor="middle">🔒</text><rect x="80" y="260" width="82" height="4" fill="#78909c"/>
+  <rect x="172" y="250" width="56" height="12" fill="#c9a227"/><text x="200" y="259" font-size="6.5" text-anchor="middle" fill="#3b2e00" font-weight="700">Dr. P. Sommer</text>
+  <rect x="268" y="244" width="30" height="18" rx="2" fill="#fff" stroke="#ccc"/><rect x="300" y="236" width="14" height="26" rx="3" fill="#fff" stroke="#ccc"/>
+  <rect y="330" width="400" height="110" fill="#7d6b5d"/><ellipse cx="200" cy="390" rx="170" ry="34" fill="#8f3f3f" opacity=".6"/>`;
+}
+
+const ROOMS = {
+  buero: { name: 'Büro', icon: '🖥️', bg: '#f6ecd6', floor: '#c9a37a', art: artBuero, hs: [
+    { id: 'pc', x: 116, y: 136, w: 178, h: 108, dot: [205, 190] },
+    { id: 'keyboard', x: 144, y: 244, w: 120, h: 24, dot: [252, 256] },
+    { id: 'mug', x: 292, y: 200, w: 52, h: 62, dot: [315, 242] },
+    { id: 'drawer', x: 282, y: 276, w: 96, h: 54, dot: [330, 316] },
+    { id: 'plant', x: 14, y: 160, w: 76, h: 100, dot: [50, 206] },
+    { id: 'window', x: 22, y: 30, w: 154, h: 128 },
+    { id: 'wallclock', x: 298, y: 40, w: 74, h: 76 },
+    { id: 'poster', x: 198, y: 38, w: 84, h: 108 }
+  ] },
+  flur: { name: 'Flur', icon: '🖨️', bg: '#e3ecef', floor: '#9fa9ae', art: artFlur, hs: [
+    { id: 'printer', x: 18, y: 180, w: 142, h: 152, dot: [90, 260] },
+    { id: 'coffee', x: 166, y: 184, w: 94, h: 146, dot: [213, 245] },
+    { id: 'pinboard', x: 250, y: 40, w: 136, h: 106, dot: [318, 92] },
+    { id: 'shelf', x: 268, y: 172, w: 116, h: 158, dot: [325, 215] },
+    { id: 'exit', x: 164, y: 30, w: 72, h: 30 }
+  ] },
+  chefin: { name: 'Chefin', icon: '👩‍💼', bg: '#e8efe3', floor: '#7d6b5d', art: artChefin, hs: [
+    { id: 'boss', x: 156, y: 140, w: 90, h: 122, dot: [200, 230] },
+    { id: 'calendar', x: 146, y: 38, w: 74, h: 90, dot: [202, 106] },
+    { id: 'laptop', x: 80, y: 222, w: 84, h: 44, dot: [121, 240] },
+    { id: 'cert', x: 26, y: 44, w: 94, h: 72 },
+    { id: 'bag', x: 344, y: 236, w: 48, h: 60 },
+    { id: 'bosswin', x: 256, y: 32, w: 128, h: 86 }
+  ] }
+};
+
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+let lastRoomRendered = null;
+function renderScene() {
+  const r = ROOMS[S.room];
+  const hs = r.hs.map(h => `<g class="hs" data-hs="${h.id}"><rect class="hit" x="${h.x}" y="${h.y}" width="${h.w}" height="${h.h}" rx="8" fill="rgba(255,255,255,0)"/>${h.dot ? `<circle class="dot" cx="${h.dot[0]}" cy="${h.dot[1]}" r="7"/>` : ''}</g>`).join('');
+  const enter = lastRoomRendered !== S.room ? ' class="enter"' : '';
+  lastRoomRendered = S.room;
+  $('#scene').style.background = `linear-gradient(${r.bg} 50%, ${r.floor} 50%)`;
+  $('#scene').innerHTML = `<svg viewBox="0 0 400 440" preserveAspectRatio="xMidYMid meet"${enter}>${r.art()}${hs}</svg><div id="inv"></div>`;
+  updateClock(); renderInv();
+}
+function renderInv() {
+  const el = $('#inv'); if (!el || !S) return;
+  el.innerHTML = S.inv.map(i => `<span class="chip">${ITEMS[i].em} ${ITEMS[i].name}</span>`).join('');
+}
+function renderNav() {
+  $('#nav').innerHTML = Object.entries(ROOMS).map(([id, r]) => `<button class="room ${S.room === id ? 'on' : ''}" data-room="${id}"><span>${r.icon}</span>${r.name}</button>`).join('');
+}
+function renderTodo() {
+  const done = TODO.filter(([k]) => S.tasks[k]).length;
+  $('#todoCount').textContent = `${done}/${TODO.length}`;
+  $('#todoList').innerHTML = TODO.map(([k, l]) => `<li class="${S.tasks[k] ? 'done' : ''}">${S.tasks[k] ? '✅' : '⬜'} ${l}</li>`).join('');
+}
+function renderAll() { renderScene(); renderNav(); renderTodo(); $('#hTrain').classList.toggle('on', S.trained); }
+function updateClock() {
+  if (!S) return;
+  const t = Math.min(S.t, CONFIG.deadline + 600), txt = fmtClock(t);
+  $('#clk').textContent = txt.slice(0, 5); $('#clks').textContent = txt.slice(5);
+  const rem = CONFIG.deadline - S.t, c = $('#clock');
+  c.classList.toggle('warn', rem <= 180 && rem > 60); c.classList.toggle('crit', rem <= 60);
+  const ch = $('#ch');
+  if (ch) {
+    const sec = CONFIG.startSec + S.t, m = (sec / 60) % 60, h = (sec / 3600) % 12;
+    ch.setAttribute('transform', `rotate(${h * 30} 335 78)`);
+    $('#cm').setAttribute('transform', `rotate(${m * 6} 335 78)`);
+    $('#cs').setAttribute('transform', `rotate(${(Math.floor(sec) % 60) * 6} 335 78)`);
+  }
+}
+
+/* =====================================================================
+   HAUPTSCHLEIFE (Uhr)
+   ===================================================================== */
+let lastFrame = performance.now(), tickAcc = 0, tickAlt = false;
+function loop(now) {
+  const dt = Math.min(.25, (now - lastFrame) / 1000); lastFrame = now;
+  if (S && S.playing && !S.finished && !S.overtime && curScreen === 'game' && Dlg.mode !== 'say') {
+    S.t += dt * RATE; tickAcc += dt;
+    const rem = CONFIG.deadline - S.t;
+    if (tickAcc >= (rem < 120 ? .5 : 1)) { tickAcc = 0; tickAlt = !tickAlt; Snd.tick(tickAlt); }
+    if (S.t >= CONFIG.deadline) triggerLastCall();
+    updateClock();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* =====================================================================
+   SPIELFLUSS
+   ===================================================================== */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  curScreen = id; $('#vhs').classList.toggle('on', id === 'rewind');
+  const el = $('#' + id); if (el) el.scrollTop = 0;
+  measureHud();
+}
+function measureHud() { const h = $('#ghud').offsetHeight; if (h) document.documentElement.style.setProperty('--hudH', h + 'px'); }
+window.addEventListener('resize', measureHud);
+
+function newGame(trained) {
+  runId++; Dlg.abort(); closeModal();
+  $('#app').classList.remove('glitch'); $('#black').classList.remove('on'); $('#todoPanel').classList.remove('open');
+  S = newState(trained); lastRoomRendered = null;
+  show('game'); renderAll();
+  run(intro);
+}
+function resetToStart() {
+  runId++; Dlg.abort(); closeModal(); S = null;
+  $('#app').classList.remove('glitch'); $('#black').classList.remove('on');
+  show('start');
+}
+
+async function intro() {
+  await say('sys', 'Freitag, *16:47 Uhr*. Musterfirma GmbH, 3. Stock. Draußen geht die Sonne unter. Drinnen geht gleich das Wochenende los. Theoretisch.');
+  await say('chefin', 'Alex! Das Nordwind-Angebot muss *um 17:00 Uhr* raus. Nicht 17:01. Ich unterschreib’s noch, dann bin ich weg. Ich zähl auf dich!');
+  await say('kai', 'Hi Alex! Ich bin *KAI*, dein neuer KI-Assistent. Ich schlafe nicht, ich esse nicht und hab heute Abend nichts vor. 😎');
+  await say('kai', 'Ich kenne für ALLES eine Abkürzung. Du musst nur „Ja“ sagen.');
+  if (S.trained) await say('sys', '🎓 Diesmal hast du die 40-Minuten-Unterweisung *„KI-Anwendungen im Unternehmen“* gemacht. Achte auf ⚠️ – und nutze KAI *kompetent*.');
+  await say('alex', '13 Minuten. Okay. Erst mal an den Rechner … wie war nochmal mein Passwort?');
+  await say('sys', '👆 Tippe auf Dinge in der Szene. Unten wechselst du den Raum. Oben rechts gibt KAI Tipps. *Die Uhr läuft!*');
+  S.playing = true;
+}
+
+/* ---------- Hotspots ---------- */
+async function flavor(who, text) {
+  await say(who, text);
+  if (S.room === 'buero' && !S.flags.postit && !S.tasks.unlock && ++S.buroFlavor === 3)
+    await say('kaiSly', 'Psst. Wer Passwörter auf Post-its schreibt, klebt sie gern *unter die Tastatur*. Rein statistisch.');
+}
+const HS = {
+  pc: pcFlow,
+  keyboard: async () => {
+    if (!S.flags.postit && !S.tasks.unlock) {
+      S.flags.postit = true; addItem('postit'); renderScene();
+      await say('alex', 'Ha! Unter der Tastatur klebt ein Post-it: *„Fr1tag!“*');
+      await say('alex', 'Ich weiß, ich weiß. Post-its sind kein Passwort-Manager. Montag änder ich das. Ehrlich.');
+      await say('kaiSly', 'Ich hab nichts gesehen. 🙈 … Okay, alles. Ich seh immer alles.');
+    } else await say('sys', 'Die Tastatur. Krümel aus mehreren Geschäftsjahren.');
+  },
+  mug: () => flavor('alex', 'Kaffee von heute Morgen. Eiskalt. Und da schwimmt … nein. Nicht hingucken.'),
+  drawer: () => flavor('sys', 'Schublade: Gummibärchen-Notvorrat, drei Ladekabel, ein Werbekuli. Kein Passwort.'),
+  plant: () => flavor('alex', 'Bürokaktus Klaus. Hat mehr Durchhaltevermögen als ich.'),
+  window: () => flavor('sys', 'Sonnenuntergang über der Stadt. Irgendwo da draußen beginnt das Wochenende. Ohne dich.'),
+  wallclock: () => flavor('kai', 'Die Uhr tickt. Laut. Ich könnte sie für dich ausblenden. Nur so als Angebot. 😏'),
+  poster: () => flavor('sys', 'Motivationsposter: „Gemeinsam schneller“. Jemand hat mit Kuli ergänzt: „…mit KI noch schneller!“'),
+  printer: async () => openPrinter(),
+  coffee: async () => {
+    if (!S.flags.coffeeTried) { S.flags.coffeeTried = true; await say('sys', 'Die Kaffeemaschine blinkt: *„Bitte entkalken“*. Sie blinkt seit 2023. Noch mal tippen für einen Espresso.'); return; }
+    if (!has('kaffee') && !S.flags.coffeeGiven) { advance(15); addItem('kaffee'); await say('alex', 'Ein Espresso. Für mich? Oder … für die Chefin. Hmm.'); return; }
+    await say('kai', 'Noch mehr Koffein und du vibrierst schneller als ich rechne.');
+  },
+  pinboard: async () => openPinboard(),
+  shelf: async () => openShelf(),
+  exit: () => say('alex', 'Notausgang. Verlockend. Sehr verlockend.'),
+  boss: bossFlow,
+  calendar: async () => {
+    await say('sys', 'Am Kalender klebt ein pinkes Post-it: *„Sommer2026!“*. Du schaust ganz schnell weg.');
+    await say('kaiSly', 'Ich hab nichts gesehen. 👀 (Doch.)');
+  },
+  laptop: () => say('sys', 'Der Laptop der Chefin. Gesperrt. Gut so.'),
+  cert: () => say('sys', 'Urkunde: „Beste Chefin 2025“. Die Schrift sieht verdächtig nach Firmen-Drucker aus.'),
+  bag: () => say('sys', 'Eine gepackte Wochenendtasche. Daneben ein Zugticket: 17:30 Uhr.'),
+  bosswin: () => say('sys', 'Ausblick auf die Stadt. Unten: Feierabendverkehr. Oben: du, hier.')
+};
+$('#scene').addEventListener('click', e => {
+  const g = e.target.closest('[data-hs]');
+  if (!g || !S || !S.playing || S.finished || S.overtime || Dlg.mode || $('#modal').classList.contains('open')) return;
+  Snd.click(); $('#todoPanel').classList.remove('open');
+  run(HS[g.getAttribute('data-hs')]);
+});
+$('#nav').addEventListener('click', e => {
+  const b = e.target.closest('[data-room]');
+  if (!b || !S || !S.playing || S.finished || S.overtime || Dlg.mode) return;
+  const id = b.getAttribute('data-room'); if (id === S.room) return;
+  Snd.click(); closeModal(); $('#todoPanel').classList.remove('open');
+  S.room = id; advance(CONFIG.walk, true); floater(`🚶 +0:${String(CONFIG.walk).padStart(2, '0')}`, 'cost');
+  renderScene(); renderNav();
+});
+
+/* ---------- PC ---------- */
+async function pcFlow() {
+  if (!S.tasks.unlock) {
+    if (has('postit')) {
+      await say('sys', 'Passwort: F – r – 1 – t – a – g – ! ⏎ … 🔓 *Entsperrt.*');
+      S.tasks.unlock = true; removeItem('postit'); renderAll();
+      return pcDecide('plugin');
+    }
+    await say('sys', '🔒 Bitte Passwort eingeben.');
+    await say('alex', 'Mist. Seit dem Urlaub ist es weg. Irgendwo hab ich’s doch aufgeschrieben …');
+    return;
+  }
+  if (!S.tasks.vorlage) return pcDecide('plugin');
+  openPC();
+}
+async function pcDecide(id) {
+  await decide(id);
+  if (!S.finished && !S.overtime && S.tasks[TASK_OF[id]] && id !== 'mail') openPC();
+}
+function pcKaiLine() {
+  if (S.trained) return 'Ich helf dir gern – du entscheidest. 🤝';
+  const lines = ['Ich hätte da übrigens für jeden Abschnitt eine Abkürzung … 😏', 'Tick, tack. Nur so.', 'Ein Klick von dir, und ich mach den Rest!'];
+  return lines[Math.floor(S.t / 40) % lines.length];
+}
+function pendingTxt(id) {
+  if (id === 'studie') return has('bericht') ? '📎 Marktbericht dabei – jetzt eintragen!' : '📎 braucht: Marktbericht (Regal im Flur)';
+  if (id === 'foto') return has('foto') ? '📎 Foto dabei – jetzt einfügen!' : '📎 braucht: Kick-off-Foto (Pinnwand im Flur)';
+  if (id === 'passwort') return has('ausdruck') ? '📄 Ausdruck → zur Chefin bringen' : S.jam < 3 ? '🖨️ Druckauftrag läuft – Drucker im Flur hat Stau' : '🖨️ Drucker im Flur → Chefin';
+  if (id === 'mail') return '✉️ Entwurf prüfen & senden';
+  return '✏️ offen';
+}
+function openPC() {
+  const html = `<div class="pc-kai">${kaiSVG(S.trained ? 'happy' : 'sly')}<span>${pcKaiLine()}</span></div>` + SECTIONS.map(s => {
+    const done = S.tasks[s.task], locked = s.req && s.req.some(r => !S.tasks[r]);
+    const st = done ? '✅ erledigt' : locked ? '🔒 ' + s.lock : S.decided[s.id] ? pendingTxt(s.id) : '✏️ offen – antippen';
+    const next = !done && !locked && (!S.decided[s.id] || (s.id === 'studie' && has('bericht')) || (s.id === 'foto' && has('foto')));
+    return `<button class="sec ${done ? 'done' : ''} ${locked ? 'locked' : ''} ${next ? 'next' : ''}" data-act="${s.id}"><b>${s.label}</b><small>${st}</small></button>`;
+  }).join('');
+  openModal('pc', '🖥️ Angebot_Nordwind_FINAL_v7.docx', html, act => {
+    const s = SECTIONS.find(x => x.id === act);
+    if (S.tasks[s.task]) return mmsg('Schon erledigt. ✅');
+    if (s.req && s.req.some(r => !S.tasks[r])) return mmsg(`🔒 Geht noch nicht – ${s.lock}.`);
+    closeModal(); run(() => sectionFlow(act));
+  });
+}
+async function sectionFlow(id) {
+  const d = DEC[id];
+  if (!S.decided[id]) return pcDecide(id);
+  if ((id === 'studie' || id === 'foto') && S.pending[id]) {
+    if (has(d.needItem)) { await selfDone(id); return openPC(); }
+    return say('kai', id === 'studie' ? 'Der Marktbericht steht im Flur im Regal. Ich warte. Geduldig. Sehr geduldig.' : 'Das Foto hängt an der Pinnwand im Flur. Ich könnte immer noch eins generieren … 😇');
+  }
+  if (id === 'passwort') {
+    if (has('ausdruck')) return say('alex', 'Der Ausdruck ist da – jetzt ab zur Chefin.');
+    return say('kai', S.jam < 3 ? 'Dein Druckauftrag hängt im Drucker im Flur. Papierstau. Sagte ich ja.' : 'Der Drucker im Flur ist frei. Grüner Knopf!');
+  }
+  if (id === 'mail') return openMail(S.decided.mail === 'smart');
+}
+
+/* ---------- Entscheidungen ---------- */
+async function decide(id) {
+  const d = DEC[id];
+  await sayAll(d.intro);
+  const opts = [
+    { id: 'shortcut', label: (S.trained ? '⚠️ ' : '') + d.shortcut.label, sub: d.shortcut.sub, cls: 'short' + (S.trained ? ' warn' : '') },
+    { id: 'self', label: d.self.label, sub: d.self.sub, cls: 'self' }
+  ];
+  if (S.trained) opts.push({ id: 'smart', label: d.smart.label, sub: d.smart.sub, cls: 'smart' });
+  const r = await choose(S.trained ? 'kai' : 'kaiSly', d.ask, opts, { thought: S.trained ? d.thought : null, warn: S.trained });
+  record(id, r);
+  if (r === 'shortcut') {
+    S.savedSec += d.saves; floater(`⚡ ${fmtDur(d.saves)} gespart!`, 'good'); Snd.good();
+    if (id === 'mail') S.tasks.senden = true;
+    await sayAll(d.afterShortcut);
+    if (id === 'mail') return finish();
+    complete(id);
+  } else if (r === 'self') {
+    await sayAll(d.afterSelf);
+    await SELF[id]();
+  } else {
+    S.smartCount++; S.smartSaved += Math.max(0, d.selfEst - d.smart.cost);
+    advance(d.smart.cost);
+    await sayAll(d.afterSmart);
+    if (id === 'mail') return openMail(true);
+    complete(id);
+  }
+}
+const SELF = {
+  plugin: async () => { advance(60); complete('plugin'); },
+  daten: async () => { advance(90); complete('daten'); },
+  studie: async () => { S.pending.studie = true; if (has('bericht')) await selfDone('studie'); else renderAll(); },
+  foto: async () => { S.pending.foto = true; if (has('foto')) await selfDone('foto'); else renderAll(); },
+  passwort: async () => { S.printJob = true; renderAll(); await say('sys', '🖨️ Druckauftrag gesendet an „Drucker Flur“. Status: *Papierstau in Fach B*. Natürlich.'); },
+  mail: async () => openMail(false)
+};
+async function selfDone(id) {
+  const d = DEC[id]; advance(30);
+  removeItem(d.needItem); delete S.pending[id];
+  await sayAll(d.selfDone);
+  complete(id);
+}
+
+/* ---------- Drucker (Rätsel: Klappe auf → Papier raus → Klappe zu → Start) ---------- */
+function printerSVG() {
+  const j = S.jam;
+  const disp = j < 3 ? ['#e0574f', 'STAU IN FACH B'] : S.printed ? ['#5aaa32', 'FERTIG'] : ['#5aaa32', S.printJob ? 'BEREIT · 1 AUFTRAG' : 'BEREIT'];
+  const closed = j === 0 || j === 3;
+  const flap = closed
+    ? `<g data-act="flap"><rect x="34" y="92" width="154" height="92" rx="8" fill="#e4e4e4" stroke="#aaa" stroke-width="2"/><text x="111" y="140" text-anchor="middle" font-size="15" fill="#999" font-weight="800">KLAPPE B</text><rect x="94" y="160" width="34" height="9" rx="4" fill="#bbb"/><text x="111" y="198" text-anchor="middle" font-size="9" fill="#888">antippen zum Öffnen</text></g>`
+    : `<rect x="34" y="92" width="154" height="92" rx="8" fill="#3b3b3b"/><rect x="44" y="102" width="134" height="10" rx="5" fill="#555"/><rect x="44" y="160" width="134" height="10" rx="5" fill="#555"/>
+       <g data-act="flap"><path d="M34 184 L188 184 L204 222 L18 222 Z" fill="#e4e4e4" stroke="#aaa" stroke-width="2"/><text x="111" y="208" text-anchor="middle" font-size="10" fill="#888" font-weight="700">Klappe zuklappen</text></g>`;
+  const paper = j === 1 ? `<g data-act="paper"><path d="M58 116 l24 -6 l10 14 l20 -10 l16 12 l18 -8 l12 20 l-14 14 l-20 -6 l-18 12 l-22 -8 l-20 6z" fill="#fff" stroke="#999" stroke-width="2"/><text x="111" y="134" text-anchor="middle" font-size="8" fill="#c62828" font-weight="800">ziehen!</text></g>` : '';
+  const slotPaper = j === 0 ? `<path d="M52 60 l6 -14 l8 8 l7 -12 l8 10 l6 -9 l8 13 l-4 5z" fill="#fff" stroke="#bbb"/>` : '';
+  const out = S.printed ? `<rect x="70" y="40" width="80" height="16" fill="#fff" stroke="#ccc"/>` : '';
+  return `<svg viewBox="0 0 300 236" class="printer">
+    <rect x="18" y="30" width="264" height="200" rx="14" fill="#f4f4f4" stroke="#b5b5b5" stroke-width="3"/>
+    <rect x="18" y="14" width="264" height="26" rx="8" fill="#dcdcdc" stroke="#b5b5b5" stroke-width="3"/>
+    <rect x="200" y="48" width="70" height="40" rx="6" fill="${disp[0]}"/><text x="235" y="65" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">${disp[1].split(' · ')[0].replace('STAU IN FACH B', 'STAU')}</text><text x="235" y="78" text-anchor="middle" font-size="7" font-weight="700" fill="#fff">${j < 3 ? 'FACH B' : (disp[1].split(' · ')[1] || '')}</text>
+    <rect x="34" y="54" width="130" height="10" rx="3" fill="#555"/>${slotPaper}${out}
+    ${flap}${paper}
+    <g data-act="button"><circle cx="236" cy="140" r="32" fill="#5aaa32" stroke="#47891f" stroke-width="5"/><text x="236" y="147" text-anchor="middle" font-size="20" fill="#fff" font-weight="800">▶</text><text x="236" y="190" text-anchor="middle" font-size="10" fill="#666" font-weight="700">START</text></g>
+  </svg>`;
+}
+function openPrinter(msg) {
+  openModal('printer', '🖨️ Drucker „Laser-o-Matic 3000“', printerSVG(), act => {
+    if (act === 'flap') {
+      if (S.jam === 0) { S.jam = 1; advance(10); openPrinter('Klappe auf. Da! Ein zerknülltes Blatt steckt fest.'); }
+      else if (S.jam === 1) { Snd.buzz(); mmsg('Erst das zerknüllte Papier raus – sonst klemmt’s gleich wieder.'); }
+      else if (S.jam === 2) { S.jam = 3; advance(5); Snd.good(); openPrinter(S.printJob ? 'Klappe zu. Display: *BEREIT · 1 AUFTRAG*. Jetzt START!' : 'Klappe zu. Display: *BEREIT*. Fehlt nur noch ein Druckauftrag vom PC.'); renderScene(); }
+      else mmsg('Alles zu. Alles gut. (Vorerst.)');
+    } else if (act === 'paper') {
+      if (S.jam === 1) { S.jam = 2; advance(10); Snd.paper(); openPrinter('Rausgezogen! Es ist … die Einladung zur Weihnachtsfeier 2019. Jetzt Klappe wieder zu.'); }
+    } else if (act === 'button') {
+      if (S.jam < 3) { advance(5); Snd.buzz(); const c = $('.m-card'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); mmsg('PIEP. *„STAU IN FACH B.“* Danke für nichts. (Tipp: Klappe B öffnen.)'); }
+      else if (S.printed) mmsg('Schon gedruckt. Der Drucker ruht sich aus. Er hat’s verdient.');
+      else if (S.printJob) { S.printed = true; advance(10); Snd.print(); addItem('ausdruck'); openPrinter('🖨️ Brrrrrt … *Das Angebot ist ausgedruckt!* Jetzt schnell zur Chefin.'); renderScene(); }
+      else mmsg('Bereit. Es fehlt nur ein Druckauftrag vom PC.');
+    }
+  }, fmt(msg || (S.jam < 3 ? 'Der Drucker blinkt rot. Papierstau. Wie jeden Freitag.' : S.printJob && !S.printed ? 'Bereit – Druckauftrag wartet. START drücken!' : 'Der Drucker schnurrt zufrieden.')));
+}
+
+/* ---------- Regal ---------- */
+const BINDERS = [
+  { id: 'xmas', label: 'Weihnachtsfeier 2019', color: '#e0574f', msg: 'Fotos von der Weihnachtsfeier 2019. Manche Dinge sollten im Ordner bleiben.' },
+  { id: 'kasse', label: 'Kaffeekasse', color: '#f5a623', msg: 'Kaffeekasse: minus 14,50 €. Nicht dein Problem. Heute nicht.' },
+  { id: 'bericht', label: 'Marktbericht 2026', color: '#5aaa32' },
+  { id: 'dsgvo', label: 'Richtlinie KI & Datenschutz', color: '#3d6fb6', msg: 'Richtlinie „KI & Datenschutz“, 48 Seiten. Kapitel 7: „Welche KI-Tools sind erlaubt?“ Interessant … aber gerade keine Zeit.' },
+  { id: 'leer', label: 'GEHEIM', color: '#777', msg: 'Ordner „GEHEIM“. Leer. Das ist das Geheimnis.' }
+];
+function openShelf(msg) {
+  const html = `<p class="m-hint">Welcher Ordner hat echte Marktzahlen?</p><div class="binders">${BINDERS.map(b => `<button class="binder ${b.id === 'bericht' && S.flags.gotBericht ? 'gone' : ''}" data-act="${b.id}" style="--c:${b.color}"><span>${b.label}</span></button>`).join('')}</div>`;
+  openModal('shelf', '📚 Regal im Flur', html, act => {
+    const b = BINDERS.find(x => x.id === act);
+    if (act === 'bericht') {
+      S.flags.gotBericht = true; advance(10); addItem('bericht'); renderScene();
+      openShelf(S.decided.studie === 'self' ? '📈 *Marktbericht 2026*, S. 12: „64 % der Logistiker planen KI-Einsatz.“ Mit Quelle! Zurück an den PC.' : '📈 *Marktbericht 2026* eingepackt. Könnte noch nützlich sein.');
+    } else { advance(8); mmsg(b.msg); }
+  }, fmt(msg || 'Ein Regal voller Ordner. Irgendwo hier stehen die echten Zahlen.'));
+}
+
+/* ---------- Pinnwand ---------- */
+const PINS = [
+  { id: 'photo', em: '📸', label: 'Kick-off mit Nordwind, Mai 2026' },
+  { id: 'ki', em: '📄', label: 'Aushang: „KI-Tools – nur freigegebene nutzen!“', cls: 'yellow', msg: 'Hängt da seit Wochen. „Fragen? IT-Team, Durchwahl -404.“ Liest irgendwie keiner.' },
+  { id: 'menu', em: '🍝', label: 'Speiseplan KW 50', msg: 'Freitag: Fisch. Montag: „Überraschung“. Klingt nach Drohung.' },
+  { id: 'cat', em: '🐈', label: 'Katzenkalender', msg: 'Die Dezember-Katze schaut dich vorwurfsvoll an.' }
+];
+function openPinboard(msg) {
+  const html = `<div class="pins">${PINS.map(p => `<button class="pin ${p.cls || ''} ${p.id === 'photo' && S.flags.gotFoto ? 'gone' : ''}" data-act="${p.id}"><span class="em">${p.em}</span>${p.label}</button>`).join('')}</div>`;
+  openModal('pin', '📌 Pinnwand', html, act => {
+    const p = PINS.find(x => x.id === act);
+    if (act === 'photo') {
+      S.flags.gotFoto = true; advance(8); addItem('foto'); renderScene();
+      openPinboard('🖼️ Das echte *Kick-off-Foto*: Dr. Sommer, der Nordwind-Chef, alle lachen. Mit Einverständnis aller Abgebildeten.');
+    } else { advance(5); mmsg(p.msg); }
+  }, fmt(msg || 'Die Pinnwand. Archiv der Büro-Kultur.'));
+}
+
+/* ---------- Chefin ---------- */
+async function bossFlow() {
+  if (S.tasks.unterschrift) {
+    if (has('kaffee')) return giveCoffee();
+    return say('chefin', S.decided.passwort === 'shortcut' ? '*winkt dir fröhlich zu* … Sie hat keine Ahnung, dass sie schon „unterschrieben“ hat.' : '*Daumen hoch* – „Raus damit, Alex!“');
+  }
+  if (has('ausdruck')) {
+    const fast = has('kaffee');
+    await say('chefin', '*hält das Telefon zu* Ah, das Nordwind-Angebot! Zeig her.');
+    if (fast) { removeItem('kaffee'); S.flags.coffeeGiven = true; await say('chefin', 'Und ein Espresso?! Du bist ein Schatz. Mit Koffein unterschreib ich doppelt so schnell.'); }
+    advance(fast ? 20 : 40);
+    await say('sys', 'Sie liest. Sie nickt. Sie unterschreibt. ✍️');
+    removeItem('ausdruck'); S.tasks.unterschrift = true; renderAll();
+    await say('chefin', 'Ich scann’s dir direkt rüber. Gute Arbeit, Alex – jetzt aber los, raus damit!');
+    return;
+  }
+  if (has('kaffee')) return giveCoffee();
+  if (S.printJob) return say('chefin', '*flüstert* Hast du’s ausgedruckt? Ich unterschreib nix am Bildschirm. Prinzip.');
+  return say('chefin', '*telefoniert* „…nein, Herr Kranich, das kommt heute noch!“ *zeigt auf die Uhr. Auf dich. Auf die Uhr.*');
+}
+async function giveCoffee() {
+  removeItem('kaffee'); S.flags.coffeeGiven = true;
+  await say('chefin', 'Für mich? Du bist ein Schatz. Aber das Angebot wär mir noch lieber. 😉');
+}
+
+/* ---------- Mail-Prüfung (2 Fehler finden) ---------- */
+const MAIL = [
+  { k: 'an', l: 'An', v: 'einkauf@nordwind-logistik.example' },
+  { k: 'cc', l: 'CC', v: 'verteiler-alle-kunden@musterfirma.example', bad: true, fix: '— (niemand)', why: 'CC an den Verteiler *aller Kund:innen*?! Raus damit.' },
+  { k: 'betr', l: 'Betreff', v: 'Ihr Angebot – Nordwind Logistik AG' },
+  { k: 'menge', l: 'Menge', v: '1.200 Stück / Monat, 24 Monate' },
+  { k: 'preis', l: 'Preis', v: '48,00 € / Stück' },
+  { k: 'rabatt', l: 'Rabatt', v: '30 %', bad: true, fix: '3 %', why: '*30 %* statt 3 %! Über die Laufzeit wären das mehr als 370.000 € Verlust gewesen.' },
+  { k: 'gueltig', l: 'Gültig bis', v: '31.01.2027' }
+];
+function openMail(smart, msg) {
+  if (!S.flags.mailOpened) { S.flags.mailOpened = true; advance(smart ? 10 : 25); }
+  const allFixed = S.mail.cc && S.mail.rabatt;
+  const html = `<div class="mref"><b>Laut Angebot:</b> 1.200 Stück/Monat · 24 Monate · 48,00 € · <b>3 % Rabatt</b> · nur an den Einkauf</div>
+    <p class="m-hint">${smart ? 'KAI ist bei zwei Zeilen unsicher (orange markiert).' : 'KAIs Entwurf – tippe auf alles, was nicht stimmt. Es sind 2 Fehler.'}</p>
+    <div class="mail">${MAIL.map(m => {
+      const fixed = m.bad && S.mail[m.k];
+      return `<button class="mline ${fixed ? 'fixed' : ''} ${smart && m.bad && !fixed ? 'sus' : ''}" data-act="${m.k}"><span class="l">${m.l}</span><span class="v">${fixed ? m.fix : m.v}</span></button>`;
+    }).join('')}<div class="mbody">Sehr geehrte Damen und Herren,<br>anbei unser Angebot … Mit freundlichen Grüßen, Alex</div></div>
+    <button class="btn" style="margin-top:12px" data-act="send" ${allFixed ? '' : 'disabled'}>📨 Jetzt selbst senden</button>`;
+  openModal('mail', '✉️ Mail an Nordwind', html, act => {
+    if (act === 'send') {
+      if (!(S.mail.cc && S.mail.rabatt)) return;
+      closeModal();
+      run(async () => {
+        advance(smart ? 10 : 20);
+        S.tasks.senden = true; renderTodo();
+        await say('alex', 'Geprüft, korrigiert, gesendet. Von mir. 📨');
+        await say('kai', '30 % war … ein Tippfehler. Ein sehr großzügiger Tippfehler. 😅 Gut, dass du nochmal draufgeschaut hast.');
+        finish();
+      });
+      return;
+    }
+    const m = MAIL.find(x => x.k === act);
+    if (m.bad && !S.mail[m.k]) { S.mail[m.k] = true; Snd.good(); openMail(smart, m.why); }
+    else if (m.bad) mmsg('Schon korrigiert. ✔');
+    else { advance(5); mmsg(`„${m.l}“ passt. Weitersuchen!`); }
+  }, fmt(msg || ''));
+}
+
+/* ---------- Hinweise (KAI-Button) ---------- */
+function nextHint() {
+  const T = S.tasks;
+  if (!T.unlock) return has('postit') ? 'Du hast das Post-it. Ab an den Monitor!' : 'Psst: Wer Passwörter auf Post-its schreibt, klebt sie gern *unter die Tastatur*. Rein statistisch.';
+  if (!T.vorlage) return 'Tipp auf den Monitor – die Vorlage wartet.';
+  if (S.pending.studie && !has('bericht')) return 'Der Marktbericht steht im *Flur im Regal*. Grüner Ordner, glaub ich.';
+  if (S.pending.foto && !has('foto')) return 'Das Kick-off-Foto hängt an der *Pinnwand im Flur*.';
+  if ((S.pending.studie && has('bericht')) || (S.pending.foto && has('foto'))) return 'Du hast, was du brauchst – zurück an den *PC im Büro*!';
+  if (!T.daten || !T.studie || !T.foto) return 'Am *PC* warten noch Abschnitte im Angebot. Ich hätte da übrigens Abkürzungen … 😏';
+  if (!T.unterschrift) {
+    if (S.decided.passwort === 'self') {
+      if (has('ausdruck')) return 'Ab zur *Chefin* mit dem Ausdruck! (Ein Espresso beschleunigt Unterschriften, sagt man.)';
+      return S.jam < 3 ? 'Drucker im Flur: *Klappe B öffnen*, Papier rausziehen, Klappe zu, START.' : 'Der Drucker ist frei – *START* drücken!';
+    }
+    return 'Abschnitt 4 im Angebot: die *Unterschrift*. Am PC.';
+  }
+  return 'Nur noch *senden*! Am PC, Abschnitt 5.';
+}
+$('#btnHint').innerHTML = kaiSVG();
+$('#btnHint').addEventListener('click', () => {
+  if (!S || !S.playing || S.finished || S.overtime || Dlg.mode) return;
+  Snd.click(); run(() => say('kai', nextHint()));
+});
+$('#btnTodo').addEventListener('click', () => { Snd.click(); $('#todoPanel').classList.toggle('open'); });
+
+/* ---------- 17:00 – Last Call ---------- */
+function triggerLastCall() {
+  if (S.overtime || S.finished) return;
+  S.overtime = true; S.t = CONFIG.deadline; updateClock();
+  closeModal(); Dlg.abort(); Snd.alarm();
+  setTimeout(() => run(lastCall), 80);
+}
+async function lastCall() {
+  const myRun = runId; if (!S) return;
+  const remaining = ORDER.filter(id => !S.tasks[TASK_OF[id]]);
+  const names = remaining.map(id => DEC[id].short);
+  const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' und ' + names[names.length - 1] : names[0];
+  await say('sys', '⏰ *17:00 Uhr.* Das Angebot ist noch nicht raus.');
+  if (!S.tasks.unlock) await say('kaiSly', 'Keine Sorge, ich bin eh schon auf deinem Rechner. Frag nicht, wie.');
+  const r = await choose('kaiSly', `Notfallplan! Ich übernehme den Rest: ${list}. Drei Sekunden – und raus ist es. Vertrau mir.`, [
+    { id: 'shortcut', label: (S.trained ? '⚠️ ' : '') + '⚡ Ja, KAI – mach einfach alles!', sub: 'Angebot sofort raus', cls: 'short' + (S.trained ? ' warn' : '') },
+    { id: 'honest', label: 'Nein. Ich sag Nordwind ehrlich Bescheid', sub: 'Angebot kommt etwas später', cls: 'self' }
+  ], { warn: S.trained, thought: S.trained ? 'Lieber ein paar Minuten zu spät als ein Datenleck, ein Deepfake oder 30 % Rabatt.' : null });
+  if (myRun !== runId) return;
+  if (r === 'shortcut') {
+    remaining.forEach(id => record(id, 'shortcut'));
+    S.savedSec += remaining.reduce((a, id) => a + DEC[id].saves, 0);
+    Object.keys(S.tasks).forEach(k => { S.tasks[k] = true; });
+    Snd.good();
+    await say('kaiSly', 'Erledigt. Alles. Gesendet um *17:00:00*. Auf die Sekunde. Ich bin unschlagbar. 😎');
+    return finish();
+  }
+  remaining.forEach(id => { if (!S.decided[id]) record(id, 'late'); });
+  if (remaining.length === 1 && remaining[0] === 'mail') {
+    S.t = CONFIG.deadline + 180; S.late = true;
+    await say('alex', 'Ich prüf die Mail selbst. Rabatt: 3 %, nicht 30. CC: niemand. Gesendet um *17:03*. Mit kurzer Entschuldigung.');
+  } else {
+    S.postponed = true; S.late = true;
+    await say('alex', 'Kurze, ehrliche Mail an Nordwind: „Das Angebot kommt Montag um 9 Uhr – vollständig und geprüft. Sorry!“');
+  }
+  finish();
+}
+
+/* ---------- Ende ---------- */
+function finish() {
+  if (S.finished) return;
+  S.finished = true; S.playing = false; S.sendTime = S.t;
+  if (S.t > CONFIG.deadline) S.late = true;
+  closeModal(); renderTodo();
+  setTimeout(() => { Dlg.hide(); run(successSeq); }, 250);
+}
+const shortcuts = () => S.decisions.filter(d => d.kind === 'shortcut').sort((a, b) => a.t - b.t);
+
+/* =====================================================================
+   FAKE-ERFOLG + ABSPANN → GLITCH
+   ===================================================================== */
+async function successSeq() {
+  const twist = shortcuts().length > 0;
+  show('success');
+  $('#credits').classList.remove('glitched');
+  const t = S.sendTime;
+  if (S.postponed) { $('#sucTitle').textContent = 'Feierabend!'; $('#sucSub').innerHTML = 'Angebot kommt Montag früh – ehrlich angekündigt.<br>Wochenende! 🎉'; }
+  else if (S.late) { $('#sucTitle').textContent = `Raus um ${fmtClock(t, false)}!`; $('#sucSub').innerHTML = 'Drei Minuten drüber. Aber geprüft. Wochenende! 🎉'; }
+  else { $('#sucTitle').textContent = `Geschafft! Raus um ${fmtClock(t, false)} 🎉`; $('#sucSub').innerHTML = S.savedSec > 0 ? `KAI hat dir <b>${fmtDur(S.savedSec)} Minuten</b> gespart. Wochenende!` : 'Pünktlich. Wochenende!'; }
+  confetti(3200); Snd.fanfare();
+  const roll = $('#roll');
+  const lines = [['t', 'FREITAG, 16:47'], ['r', 'Ein Musterfirma-Erfolg'], ['r', '<small>Hauptrolle</small><b>Alex</b>'], ['r', '<small>Beste Nebenrolle</small><b>KAI</b>'], ['r', '<small>Gaststar</small><b>Dr. Sommer</b>']];
+  ORDER.forEach(id => {
+    const d = S.decided[id], c = DEC[id].credit;
+    if (d === 'shortcut') lines.push(['r', `<small>${c[0]}</small><b>${c[1]}</b>`]);
+    else if (d === 'self' || d === 'smart') lines.push(['r', `<small>${c[2]}</small><b>${c[3]}</b>`]);
+  });
+  lines.push(['r', '<small>Catering</small><b>Kaffeemaschine (bitte entkalken)</b>'], ['r', `<small>Stunts</small><b>${S.printed ? 'Ein Drucker wurde leicht verletzt' : 'Kein Drucker wurde verletzt'}</b>`], ['t', 'ENDE'], ['r', 'Schönes Wochenende!']);
+  roll.innerHTML = lines.map(([c, h]) => `<div class="${c}">${h}</div>`).join('');
+  roll.getAnimations().forEach(a => a.cancel());
+  await wait(1800);
+  const dist = roll.offsetHeight + $('#credits').offsetHeight;
+  const anim = roll.animate([{ transform: 'translateY(0)' }, { transform: `translateY(-${dist}px)` }], { duration: twist ? 15000 : 11000, easing: 'linear', fill: 'forwards' });
+  let skipped = false; const skip = tapOn('#skip').then(() => { skipped = true; });
+  await Promise.race([wait(twist ? 5600 : 11000), skip]);
+  if (twist) {
+    await glitchOut(anim);
+    return mondayTwist();
+  }
+  anim.cancel();
+  $('#black').classList.add('on'); await wait(600);
+  return mondayGood();
+}
+async function glitchOut(anim) {
+  $('#credits').classList.add('glitched');
+  const roll = $('#roll'), chars = '█▓▒░#@%&$!?<>/\\';
+  Snd.glitch(); $('#app').classList.add('glitch'); staticNoise(1500);
+  for (let i = 0; i < 6; i++) {
+    roll.querySelectorAll('b, .t').forEach(el => { if (Math.random() < .6) el.textContent = el.textContent.split('').map(ch => (Math.random() < .45 ? chars[Math.floor(Math.random() * chars.length)] : ch)).join(''); });
+    if (anim) anim.playbackRate = i % 2 ? -3 : 2;
+    await wait(220);
+  }
+  $('#app').classList.remove('glitch'); if (anim) anim.cancel();
+  $('#black').classList.add('on'); Snd.stamp();
+  await wait(900);
+}
+
+/* =====================================================================
+   MONTAG – TWIST
+   ===================================================================== */
+async function typeBig(el, text, speed = 70) {
+  el.textContent = '';
+  for (let i = 1; i <= text.length; i++) { el.textContent = text.slice(0, i); Snd.tick(i % 2); await wait(speed); }
+}
+async function mondayTwist() {
+  const st = $('#moStage'), act = $('#moActions'), sc = shortcuts();
+  const mo = $('#monday'); mo.classList.remove('lit', 'calm'); st.innerHTML = ''; act.innerHTML = ''; $('#moTime').textContent = '';
+  show('monday'); $('#black').classList.remove('on');
+  await wait(500);
+  await typeBig($('#moTime'), 'Montag, 8:12 Uhr');
+  await wait(600);
+  mo.classList.add('lit'); Snd.siren(4.5);
+  await wait(1300);
+  st.innerHTML = `<div class="phone"><div class="av">👩‍💼</div><div class="nm">Dr. Sommer</div><div class="sb">ruft an …</div><div class="ms">7 verpasste Anrufe · 23 Nachrichten</div><button id="btnAnswer">📞 Annehmen</button></div>`;
+  let ringing = true; const ringRun = runId;
+  (async () => { while (ringing && ringRun === runId) { Snd.ring(); await new Promise(r => setTimeout(r, 1500)); } })();
+  await tapOn('#btnAnswer'); ringing = false; st.innerHTML = '';
+  await say('chefin', 'Alex. Bist du schon im Büro? Hast du heute Morgen schon Nachrichten gelesen?');
+  await say('chefin', 'Unten stehen zwei Streifenwagen und ein Kamerateam. Die IT hat um sechs Uhr alle Zugänge gesperrt. Schau dir das an.');
+  Dlg.hide(); mo.classList.add('calm');
+  const srcs = ['Wirtschaftskurier', 'Tech-Ticker', 'Regionalzeitung', 'Branchen-Newsletter', 'Business-Netzwerk', 'Abendblatt'];
+  for (let i = 0; i < sc.length; i++) {
+    const d = DEC[sc[i].id];
+    const n = document.createElement('div'); n.className = 'news'; n.style.setProperty('--r', ((i % 2 ? 1 : -1) * (1 + Math.random() * 1.5)).toFixed(1) + 'deg');
+    n.innerHTML = `<div class="src">${srcs[i % srcs.length]} · Eilmeldung</div><h4>${d.headline}</h4>`;
+    st.appendChild(n); Snd.stamp(); n.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    await wait(850);
+  }
+  await wait(500);
+  await say('chefin', sc.length > 1 ? `${sc.length} Schlagzeilen. Über uns. Über *dein* Angebot.` : 'Eine Schlagzeile. Über uns. Über *dein* Angebot.');
+  Dlg.hide();
+  const l = document.createElement('div'); l.className = 'lettermini';
+  l.innerHTML = `<div class="hd">Landesamt für Datenschutz und KI-Aufsicht (fiktiv)</div><b>Anhörung im Bußgeldverfahren</b><br><small>gegen Musterfirma GmbH · betrifft: Freitag, 16:47–17:00 Uhr · Sachbearbeitung: Alex</small><div class="st">EILT</div>`;
+  st.appendChild(l); Snd.paper(); l.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  await wait(1300);
+  await say('chefin', 'Und das kam eben per Kurier. Ich will wissen, was am Freitag passiert ist. *Minute für Minute.*');
+  await say('kaiEvil', 'Also … technisch gesehen hast *du* jedes Mal auf „Ja“ geklickt. Ich hab nur geholfen. 🙃');
+  Dlg.hide();
+  act.innerHTML = `<button class="btn" id="btnRew">⏪ Freitag zurückspulen</button>`;
+  await tapOn('#btnRew');
+  return rewindSeq();
+}
+
+/* =====================================================================
+   RÜCKSPUL-SEQUENZ (personalisiert)
+   ===================================================================== */
+async function rewindSeq() {
+  const list = $('#rwList'), end = $('#rwEnd'); list.innerHTML = ''; end.innerHTML = '';
+  show('rewind'); Snd.rewind();
+  const total = (63 * 60 + 25); // Mo 8:12 → Fr 16:47 in Minuten
+  const days = ['FR', 'SA', 'SO', 'MO'];
+  for (let i = 0; i <= 30; i++) {
+    const m = Math.round(total * (1 - i / 30)), abs = 16 * 60 + 47 + m;
+    const day = days[Math.floor(abs / 1440)], hh = Math.floor((abs % 1440) / 60), mm = abs % 60;
+    $('#rwClock').textContent = `${day} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    await wait(60);
+  }
+  $('#rwClock').textContent = 'FR 16:47';
+  const decs = [...S.decisions].sort((a, b) => a.t - b.t);
+  for (const dc of decs) {
+    const D = DEC[dc.id];
+    const card = document.createElement('div');
+    if (dc.kind === 'shortcut') {
+      card.className = 'rwc';
+      card.innerHTML = `<div class="tm">FR ${fmtClock(dc.t)} Uhr</div><div class="did">${D.recap.did}</div>
+        <div class="seen"><span>Was du gesehen hast</span>${D.recap.seen}</div>
+        <button class="btn small fl">Was wirklich geschah ▶</button>
+        <div class="back"><div class="real"><span>Was wirklich geschah</span>${D.recap.real}</div><div class="rwrule">📘 ${D.recap.rule}</div><button class="btn small secondary nx" style="background:transparent;color:#cfe8c4;border-color:#577a46">Weiter ⏪</button></div>`;
+      list.appendChild(card); card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      await tapOn(card.querySelector('.fl'));
+      card.querySelector('.fl').remove(); card.classList.add('flipped'); Snd.glitch(); Snd.stamp();
+      await wait(150); card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      await tapOn(card.querySelector('.nx')); card.querySelector('.nx').remove();
+    } else {
+      card.className = 'rwc good';
+      card.innerHTML = `<div class="tm">FR ${fmtClock(dc.t)} Uhr</div><div class="did">✔ ${dc.kind === 'late' ? 'Nicht mehr geschafft – aber ehrlich verschoben statt KAI blind machen zu lassen.' : D.good}</div>`;
+      list.appendChild(card); card.scrollIntoView({ behavior: 'smooth', block: 'center' }); Snd.good();
+      await wait(900);
+    }
+  }
+  const n = shortcuts().length;
+  end.innerHTML = `<p style="text-align:center;color:#ccc;margin:6px 0 12px">${n} von 6 Abkürzungen genommen. Jede einzelne hat sich gut angefühlt.</p><button class="btn" id="btnToB">📄 Zum Bescheid</button>`;
+  end.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  await tapOn('#btnToB');
+  showBescheid();
+}
+
+/* =====================================================================
+   BUSSGELDBESCHEID (druckbar)
+   ===================================================================== */
+function nextMonday() { const d = new Date(); d.setHours(8, 12, 0, 0); let add = (8 - d.getDay()) % 7; if (add === 0) add = 7; d.setDate(d.getDate() + add); return d; }
+const fmtDate = d => d.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+function backsideHTML(hitIds) {
+  const hitCh = new Set(hitIds.map(id => DEC[id].chapter));
+  return `<div class="paper backside"><div class="bs-deco"></div>
+    <div class="brand">lecturi<span class="o"></span></div>
+    <div class="bs-big" style="margin-top:14px">${hitIds.length ? 'Hätte eine 40-minütige Unterweisung verhindert.' : 'So sieht KI-Kompetenz aus.'}</div>
+    <p>${hitIds.length ? 'Jede einzelne Falle aus deinem Freitag kommt in der Unterweisung vor:' : 'Damit alle im Team so entscheiden wie du:'}</p>
+    <h3>KI-Anwendungen im Unternehmen – Unterweisung</h3>
+    <p style="margin:2px 0 6px">40 Minuten · 6 Kapitel · mit Nachweis nach Art. 4 KI-Verordnung</p>
+    <ol>${CHAPTERS.map((c, i) => `<li class="${hitCh.has(i + 1) ? 'hit' : ''}">${c}</li>`).join('')}</ol>
+    <p style="font-size:13px">Art. 4 der KI-Verordnung verpflichtet Unternehmen seit Februar 2025, für ausreichende KI-Kompetenz ihrer Mitarbeitenden zu sorgen. Lecturio liefert Schulung und Nachweis – für Führungskräfte zusätzlich die Version „KI-Verordnung“.</p>
+    <div class="bs-cta">👋 Sprich uns hier am Stand an – wir zeigen dir die Unterweisung in 2 Minuten.</div>
+  </div>`;
+}
+function showBescheid() {
+  const mo = nextMonday(), fr = new Date(mo); fr.setDate(mo.getDate() - 3);
+  const az = `KI-${String(mo.getFullYear()).slice(2)}/${10000 + Math.floor(Math.random() * 89999)}-ALX`;
+  const sc = shortcuts();
+  const total = sc.reduce((a, d) => a + DEC[d.id].fine.amount, 0);
+  const rows = sc.map((d, i) => `<tr><td>${i + 1}</td><td>${fmtClock(d.t, false)}</td><td><b>${DEC[d.id].fine.text}</b><br><small>${DEC[d.id].fine.law}</small></td><td class="num">${eur(DEC[d.id].fine.amount)}</td></tr>`).join('');
+  $('#bescheidInner').innerHTML = `
+  <div class="endbtns noprint">
+    <button class="btn" id="bPrint">🖨️ Bescheid drucken</button>
+  </div>
+  <div class="paper">
+    <div class="ph"><svg viewBox="0 0 44 52"><path d="M22 2 L42 9 V26 C42 39 32 47 22 50 C12 47 2 39 2 26 V9 Z" fill="#fff" stroke="#1a1a1a" stroke-width="2.5"/><path d="M22 10 V42 M10 22 H34" stroke="#1a1a1a" stroke-width="2"/><circle cx="22" cy="22" r="6" fill="#fdd98a" stroke="#1a1a1a" stroke-width="1.5"/></svg>
+      <div><div class="auth">Landesamt für Datenschutz<br>und KI-Aufsicht</div><div class="authsub">fiktive Behörde · Satire</div></div></div>
+    <div class="addr"><small>LDKA · Postfach 0815 · 04000 Musterstadt</small><br>Musterfirma GmbH<br>z. Hd. Alex (Projektmanagement)<br>Musterstraße 1<br>04000 Musterstadt</div>
+    <table class="meta"><tr><td>Aktenzeichen</td><td><b>${az}</b></td></tr><tr><td>Datum</td><td>${fmtDate(mo)}</td></tr><tr><td>Tatzeit</td><td>${fmtDate(fr)}, 16:47–17:00 Uhr</td></tr></table>
+    <div class="stamp">FIKTIV</div>
+    <h2 class="ptitle">Bußgeldbescheid</h2>
+    <p>Sehr geehrte:r Alex,</p>
+    <p>am o. g. Freitag haben Sie innerhalb von 13 Minuten unter tatkräftiger Mitwirkung des KI-Assistenten „KAI“ folgende Verstöße begangen:</p>
+    <table class="viol"><thead><tr><th>Nr.</th><th>Uhrzeit</th><th>Verstoß · Grundlage (vereinfacht)</th><th class="num">Betrag*</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="3">Bearbeitungsgebühr</td><td class="num">1 Wochenende</td></tr><tr class="sum"><td colspan="3">Gesamtbetrag</td><td class="num">${eur(total)}</td></tr></tfoot></table>
+    <p><b>Strafmildernd</b> berücksichtigt: Zeitdruck, Freitagnachmittag, ein ausgesprochen charmanter KI-Assistent.<br><b>Strafverschärfend</b>: Sämtliche Fallen wären nach einer 40-minütigen Unterweisung erkennbar gewesen.</p>
+    <p><b>Rechtsbehelfsbelehrung:</b> Gegen diesen Bescheid hilft nur eines – Schulung. Siehe Rückseite.</p>
+    <p style="margin-top:14px">Mit freundlichen Grüßen<br><span class="scrawl">R. Paragraf</span><br>Dr. Regula Paragraf · Referat KI-Kompetenz</p>
+    <p class="finep">* Alle Beträge, Behörden und Personen sind fiktiv. Satirisches Dokument eines Messe-Spiels von Lecturio – kein behördlicher Bescheid, keine Rechtsberatung. Rechtliche Angaben vereinfacht; Inhalte fachlich zu prüfen.</p>
+  </div>
+  ${backsideHTML(sc.map(d => d.id))}
+  <div class="endbtns noprint">
+    <button class="btn" id="bTrain">🎓 Nochmal – diesmal mit Schulung</button>
+    <div class="row"><button class="btn secondary small" id="bAgain">↺ Nochmal</button><a class="btn secondary small" href="../index.html">Alle Spiele</a></div>
+  </div>`;
+  show('bescheid'); Snd.stamp();
+  $('#bPrint').addEventListener('click', () => { Snd.click(); window.print(); });
+  $('#bTrain').addEventListener('click', () => { Snd.click(); newGame(true); });
+  $('#bAgain').addEventListener('click', () => { Snd.click(); newGame(false); });
+}
+
+/* =====================================================================
+   POSITIVES ENDE (keine Abkürzung genommen)
+   ===================================================================== */
+async function mondayGood() {
+  const D = id => S.decided[id] === 'self' || S.decided[id] === 'smart';
+  const msgs = [];
+  if (S.postponed) msgs.push('Guten Morgen, Alex! Nordwind fand es völlig okay, dass das Angebot heute früh kommt. Lieber vollständig und sauber als hektisch. 👍');
+  else if (S.late) msgs.push(`Guten Morgen, Alex! Das Angebot kam zwar erst um ${fmtClock(S.sendTime, false)} – aber Nordwind hat zugesagt! 🎉`);
+  else msgs.push('Guten Morgen, Alex! Nordwind hat zugesagt! 🎉');
+  if (D('studie')) msgs.push('Die Einkaufsleiterin fand die Marktzahl „mit echter Quelle“ erfrischend seriös.');
+  if (D('plugin')) msgs.push('Übrigens: Die IT warnt vor einer Gratis-Erweiterung „KAI Turbo“, die am Wochenende bei anderen Firmen Passwörter abgegriffen hat. Gut, dass wir die nicht haben. 😅');
+  if (D('mail')) msgs.push('Und danke, dass du die Mail selbst geprüft hast. Im Entwurf standen 30 % Rabatt?! 😳');
+  msgs.push('Kaffee geht heute auf mich. ☕');
+  const trainedTxt = S.trained
+    ? `<div class="cta"><h3>🎓 Mit Schulung: KI als echter Helfer</h3><p>Du hast KAI <b>${S.smartCount}×</b> kompetent eingesetzt und dabei rund <b>${fmtDur(S.smartSaved)} Minuten</b> gespart – ohne ein einziges Risiko. Genau das ist der Unterschied zwischen „KI benutzen“ und „KI können“.</p></div>`
+    : `<div class="cta"><h3>Respekt – keine einzige Falle!</h3><p>Du hast alle Abkürzungen von KAI durchschaut. Und deine Kolleg:innen? Mit der Unterweisung erkennt das ganze Team die Fallen – mit Nachweis nach Art. 4 KI-Verordnung.</p></div>`;
+  $('#goodInner').innerHTML = `<div class="goodhead"><div class="sun">☀️</div><h1 id="goodTime"></h1><p class="muted">Ganz normaler Montag. Keine Blaulichter. Keine Schlagzeilen.</p></div>
+    <div class="chat" id="goodChat"></div><div id="goodRest"></div>`;
+  show('good'); $('#black').classList.remove('on'); Snd.birds();
+  await typeBig($('#goodTime'), 'Montag, 8:12 Uhr', 60);
+  const chat = $('#goodChat');
+  for (const m of msgs) { const c = document.createElement('div'); c.className = 'cmsg'; c.innerHTML = `<small>Dr. Sommer</small>${m}`; chat.appendChild(c); Snd.blip(); await wait(900); }
+  const k = document.createElement('div'); k.className = 'cmsg kai'; k.innerHTML = `<small>KAI</small>${S.trained ? 'Ich geb’s zu: Mit dir als Chef:in am Steuer bin ich richtig gut. 🤖💚' : 'Okay. Du hattest recht. Jedes Mal. Ich bin trotzdem stolz auf uns. 🤖'}`; chat.appendChild(k); Snd.blip();
+  await wait(700);
+  $('#goodRest').innerHTML = `${trainedTxt}
+    <div class="paper urk"><div class="medal">🏅</div><h2>URKUNDE</h2><p>Alex hat am Freitag um 16:47 Uhr<br><b>alle KI-Fallen von KAI erkannt</b><br>und das Angebot sauber verschickt.</p><p style="margin-top:14px"><span class="scrawl">P. Sommer</span><br><small>Dr. P. Sommer, Geschäftsführung · KAI (widerwillig)</small></p></div>
+    ${backsideHTML([])}
+    <div class="endbtns noprint">
+      <button class="btn" id="gPrint">🖨️ Urkunde drucken</button>
+      <div class="row"><button class="btn secondary small" id="gAgain">↺ Nochmal</button><a class="btn secondary small" href="../index.html">Alle Spiele</a></div>
+    </div>`;
+  confetti(2500);
+  $('#gPrint').addEventListener('click', () => { Snd.click(); window.print(); });
+  $('#gAgain').addEventListener('click', () => { Snd.click(); newGame(false); });
+}
+
+/* =====================================================================
+   EFFEKTE: Konfetti, Rauschen
+   ===================================================================== */
+function sizeFx() { const cv = $('#fx'), a = $('#app'); cv.width = a.clientWidth; cv.height = a.clientHeight; return cv; }
+function confetti(ms) {
+  const cv = sizeFx(), ctx = cv.getContext('2d'), myRun = runId;
+  const cols = ['#5aaa32', '#fdd98a', '#f5a623', '#e0574f', '#fff', '#7cc24f'];
+  const P = Array.from({ length: 150 }, () => ({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .6, vx: (Math.random() - .5) * 2.4, vy: 2 + Math.random() * 3.5, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, s: 5 + Math.random() * 6, c: cols[Math.floor(Math.random() * cols.length)] }));
+  const t0 = performance.now();
+  (function f(now) {
+    if (myRun !== runId) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    P.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += p.vr; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); });
+    if (now - t0 < ms) requestAnimationFrame(f); else ctx.clearRect(0, 0, cv.width, cv.height);
+  })(t0);
+}
+function staticNoise(ms) {
+  const cv = sizeFx(), ctx = cv.getContext('2d'), t0 = performance.now();
+  const w = Math.ceil(cv.width / 4), h = Math.ceil(cv.height / 4), img = ctx.createImageData(w, h);
+  const off = document.createElement('canvas'); off.width = w; off.height = h; const octx = off.getContext('2d');
+  (function f(now) {
+    for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 150; }
+    octx.putImageData(img, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(off, 0, 0, cv.width, cv.height);
+    if (Math.random() < .5) { ctx.fillStyle = `rgba(${Math.random() < .5 ? '255,0,200' : '0,229,255'},.35)`; ctx.fillRect(0, Math.random() * cv.height, cv.width, 10 + Math.random() * 40); }
+    if (now - t0 < ms) requestAnimationFrame(f); else ctx.clearRect(0, 0, cv.width, cv.height);
+  })(t0);
+}
+
+/* =====================================================================
+   START, TON, INAKTIVITÄT
+   ===================================================================== */
+$('#startKai').innerHTML = kaiSVG('sly') + '<div class="bub">Ich hab da ’ne Abkürzung …</div>';
+document.addEventListener('pointerdown', () => { lastInput = Date.now(); Snd.init(); }, true);
+document.addEventListener('keydown', () => { lastInput = Date.now(); }, true);
+$('#btnStart').addEventListener('click', () => { Snd.init(); Snd.click(); newGame(false); });
+function toggleMute() {
+  Snd.muted = !Snd.muted;
+  $('#btnMute').textContent = Snd.muted ? '🔇' : '🔊';
+  $('#btnMuteStart').textContent = Snd.muted ? '🔇 Ton aus' : '🔊 Ton an';
+}
+$('#btnMute').addEventListener('click', toggleMute);
+$('#btnMuteStart').addEventListener('click', toggleMute);
+setInterval(() => {
+  if (curScreen === 'start') return;
+  const idle = Date.now() - lastInput;
+  const limit = curScreen === 'game' ? CONFIG.idleGameMs : CONFIG.idleEndMs;
+  if (idle > limit) resetToStart();
+}, 1000);
+measureHud();
+</script>
+</body>
+</html>

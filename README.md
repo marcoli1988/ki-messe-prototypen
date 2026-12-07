@@ -1,0 +1,33 @@
+# KI-Messe-Prototypen
+
+Spielbare Konzept-Prototypen für einen Messestand rund um die Unterweisung „KI-Anwendungen im Unternehmen“.
+
+**▶ Direkt anspielen:** https://marcoli1988.github.io/ki-messe-prototypen/
+
+Läuft im Browser auf Handy, Tablet und Desktop. Keine Installation, keine Anmeldung, offline-fähig.
+
+## Runde 2 · Story & Wow (3–8 Min.)
+| # | Spiel | Genre | Twist |
+|---|---|---|---|
+| 1 | [Freitag, 16:47](v2/1-freitag-1647/) | Point & Click | Montag 8:12: Schlagzeilen, Rückspulen, Bußgeldbescheid |
+| 2 | [Shadow AI Invasion](v2/2-shadow-ai-invasion/) | Tower Defense | Welle 5 kommt von innen |
+| 3 | [Agentic](v2/3-agentic/) | Incremental | Absturz und Neustart mit Leitplanken |
+| 4 | [Vertrau mir!](v2/4-vertrau-mir/) | Jump & Run | Die KI-Begleiterin halluziniert Plattformen |
+| 5 | [Agent League](v2/5-agent-league/) | Asynchroner Autobattler | Audit findet jede fehlende Leitplanke |
+| 6 | [Unbemerkt](v2/6-unbemerkt/) | Stealth | „6 Monate später“: alle sind geschult |
+| 7 | [PHANTOM.exe](v2/7-phantom/) | Hacking-Rätsel | Seitenwechsel + Sicherheitsfragen-Reveal |
+
+## Runde 1 · Schnell & Highscore (60–90 Sek.)
+[Hilfe oder Haftung?](1-hilfe-oder-haftung/) · [Daten-Firewall](2-daten-firewall/) · [Halluzinations-Detektiv](3-halluzinations-detektiv/) · [KI-Beauftragte:r](4-ki-beauftragte/)
+
+## Hinweise
+- **Prototyp-Stand:** Alle Inhalte, insbesondere rechtliche Angaben (EU AI Act, DSGVO, Bußgelder), sind Entwürfe und müssen von Compliance/Legal geprüft werden.
+- Fiktive Firma „Musterfirma GmbH“, fiktive Personen und Behörden.
+- Keine Tracking- oder Netzwerkaufrufe. Highscores (Runde 1) und die Agent-League-Liga liegen nur im localStorage des Geräts; PHANTOM.exe speichert keine Eingaben.
+- Testparameter für schnelles Springen stehen jeweils im Code-Kopf der Spiele (z. B. `?level=`, `?twist=1`, `?end=1`).
+
+## Lokal starten
+```
+python -m http.server 8765
+```
+im Repo-Ordner, dann http://localhost:8765 öffnen.

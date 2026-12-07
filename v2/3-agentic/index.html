@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#5aaa32">
+<title>Agentic – Lecturio Messe-Game</title>
+<!-- Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. -->
+<link rel="stylesheet" href="../../shared/style.css">
+<style>
+/* Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. */
+:root {
+  --green: #5aaa32; --green-d: #47891f; --green-l: #e7f4df; --yellow: #fdd98a; --orange: #f5a623;
+  --cream: #fff3da; --ink: #2b2b2b; --muted: #6b6b6b; --line: #e6e1d6; --red: #e0574f; --red-l: #fbe3e1;
+  --radius: 18px; --shadow: 0 8px 28px rgba(0,0,0,.12);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; font-family: "Open Sans","Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color: var(--ink); background: var(--cream); overscroll-behavior: none; }
+body { overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+button { font-family: inherit; color: inherit; }
+.app { position: relative; max-width: 720px; height: 100vh; height: 100dvh; margin: 0 auto; background: #fff; overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,.06); }
+.screen { position: absolute; inset: 0; display: none; flex-direction: column; padding: calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; }
+.screen.active { display: flex; }
+.deco { position: absolute; pointer-events: none; z-index: 0; }
+.deco.diamond { width: 170px; height: 170px; background: var(--yellow); transform: rotate(45deg); right: -70px; bottom: 120px; opacity: .9; }
+.deco.tri { width: 0; height: 0; border-left: 150px solid transparent; border-bottom: 150px solid var(--green); right: 0; bottom: 0; }
+.screen > *:not(.deco) { position: relative; z-index: 1; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 22px; letter-spacing: -.5px; }
+.brand .o { display: inline-grid; place-items: center; width: 20px; height: 20px; border: 3px solid var(--green); border-radius: 50%; margin-left: 1px; vertical-align: -2px; }
+.brand .o::after { content: ""; border-left: 6px solid var(--green); border-top: 4px solid transparent; border-bottom: 4px solid transparent; margin-left: 2px; }
+.brand small { font-weight: 600; font-size: 12px; color: var(--muted); letter-spacing: 0; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.back { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; padding: 12px 4px; }
+h1 { font-size: 34px; line-height: 1.1; margin: 16px 0 8px; font-weight: 800; letter-spacing: -.5px; }
+h2 { font-size: 22px; margin: 8px 0; font-weight: 800; }
+p { line-height: 1.5; }
+.lead { font-size: 17px; color: #444; margin: 6px 0 12px; }
+.rule { width: 70px; height: 4px; background: var(--green); border-radius: 2px; margin: 8px 0 12px; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+.tag { display: inline-block; background: var(--green-l); color: var(--green-d); font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 99px; text-transform: uppercase; letter-spacing: .5px; }
+.tag.red { background: var(--red-l); color: #a2302a; }
+.btn { display: block; width: 100%; border: 0; border-radius: 99px; padding: 16px 22px; min-height: 52px; background: var(--green); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 0 var(--green-d); transition: transform .08s; text-align: center; text-decoration: none; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-d); }
+.btn.secondary { background: #fff; color: var(--green-d); border: 2px solid var(--green); box-shadow: none; }
+.btn.red { background: var(--red); box-shadow: 0 4px 0 #a93c35; }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+.btnrow { display: flex; gap: 10px; } .btnrow .btn { flex: 1; }
+.spacer { flex: 1; min-height: 12px; }
+.howto { background: var(--cream); border-radius: var(--radius); padding: 12px 16px; margin: 8px 0 14px; }
+.howto ul { margin: 4px 0 0; padding-left: 20px; } .howto li { margin: 5px 0; line-height: 1.4; }
+.iconbtn { border: 0; background: transparent; font-size: 20px; min-width: 44px; min-height: 44px; cursor: pointer; }
+
+/* ---------- Intro ---------- */
+.introfield { height: 150px; border-radius: var(--radius); background: radial-gradient(120% 90% at 50% 0%, #2d5a2a, #133318); position: relative; overflow: hidden; margin: 6px 0 4px; }
+.introfield span { position: absolute; font-size: 26px; animation: wob 2.4s ease-in-out infinite; }
+@keyframes wob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+
+/* ---------- Spiel ---------- */
+#s-game { padding: 0; overflow: hidden; background: #fff; }
+.ticker { flex: 0 0 auto; height: calc(36px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); display: flex; align-items: center; background: var(--ink); color: #fff; }
+.tk-label { background: var(--green); font-weight: 800; font-size: 11px; letter-spacing: .6px; padding: 0 10px; height: 36px; display: flex; align-items: center; }
+.tk-track { flex: 1; position: relative; overflow: hidden; height: 36px; }
+#tk { position: absolute; left: 0; top: 50%; white-space: nowrap; font-size: 13.5px; font-weight: 600; will-change: transform; }
+#tk.w { color: var(--yellow); }
+#tk.r { color: #ff8a83; font-weight: 800; }
+#tk.g { color: #a8e08a; }
+.ticker .iconbtn { color: #fff; font-size: 18px; height: 36px; min-height: 36px; }
+.hud2 { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 8px 14px 6px; }
+.runlbl { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.count { font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -.5px; white-space: nowrap; }
+.count small { font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: 0; }
+.count.pop { animation: popc .18s; }
+@keyframes popc { 50% { transform: scale(1.07); } }
+.eff { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 64vw; }
+.hr { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.ratep { background: var(--green-l); color: var(--green-d); border-radius: 99px; padding: 6px 12px; font-weight: 800; font-size: 16px; white-space: nowrap; }
+.timerp { background: var(--cream); border-radius: 99px; padding: 4px 10px; font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+.field { position: relative; flex: 1 1 auto; min-height: 190px; margin: 0 10px; border-radius: 18px; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, #2d5a2a 0%, #183a1c 60%, #0f2913 100%); }
+.field::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 28px 28px; pointer-events: none; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.clickbtn { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; min-width: 230px; height: 74px; border: 0; border-radius: 99px; padding: 0 24px; cursor: pointer; background: linear-gradient(#72c446, #5aaa32); color: #fff; font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 0 #3b7419, 0 12px 26px rgba(0,0,0,.4); touch-action: manipulation; transition: transform .06s, box-shadow .06s; }
+.clickbtn .stack { font-size: 32px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.2)); }
+.clickbtn.press { transform: translateX(-50%) translateY(5px) scale(.97); box-shadow: 0 1px 0 #3b7419, 0 6px 14px rgba(0,0,0,.4); }
+.clickbtn[disabled] { filter: grayscale(.8) brightness(.7); }
+#floaters { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.fl { position: absolute; font-weight: 800; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.5); font-size: 18px; white-space: nowrap; animation: flt .9s ease-out forwards; }
+.fl.big { font-size: 26px; color: var(--yellow); animation-duration: 1.6s; }
+.fl.safe { color: #b6f09a; }
+@keyframes flt { 0% { opacity: 1; transform: translate(-50%,-50%) scale(.7); } 20% { transform: translate(-50%,-90%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%,-280%) scale(1); } }
+#coach { position: absolute; left: 50%; bottom: 102px; transform: translateX(-50%); z-index: 3; background: #fff; color: var(--ink); font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 12px; box-shadow: var(--shadow); white-space: nowrap; animation: bob 1s ease-in-out infinite; pointer-events: none; }
+#coach::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
+@keyframes bob { 50% { transform: translateX(-50%) translateY(-5px); } }
+#riskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 2; background: rgba(255,255,255,.05); }
+#riskbar > div { height: 100%; width: 0; background: rgba(245,166,35,.55); transition: width .5s; }
+#govb { position: absolute; left: 8px; top: 8px; z-index: 2; display: flex; gap: 4px; }
+#govb span { background: rgba(255,255,255,.9); border-radius: 99px; font-size: 13px; padding: 3px 6px; }
+.shop { flex: 0 0 42%; display: flex; flex-direction: column; min-height: 0; padding-bottom: env(safe-area-inset-bottom); }
+.tabs { display: flex; gap: 8px; padding: 8px 10px 6px; }
+.tabs button { flex: 1; min-height: 44px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-weight: 800; font-size: 15px; cursor: pointer; position: relative; }
+.tabs button.on { background: var(--green-l); border-color: var(--green); color: var(--green-d); }
+.tabs button.hint { animation: hintp 1s infinite; }
+.badge { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 4px; border-radius: 99px; background: var(--orange); color: #fff; font-size: 12px; }
+.badge:empty { display: none; }
+.list { flex: 1; overflow-y: auto; padding: 0 10px 10px; -webkit-overflow-scrolling: touch; }
+.item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 12px; margin-bottom: 7px; border-radius: 14px; border: 2px solid var(--line); background: #fff; text-align: left; cursor: pointer; overflow: hidden; transition: opacity .15s, border-color .15s; }
+.item:active { transform: scale(.985); }
+.item .ic { font-size: 26px; width: 34px; text-align: center; flex: 0 0 auto; }
+.item .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.item .nm { font-weight: 800; font-size: 15px; line-height: 1.2; }
+.item .ds { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.item .pr { font-size: 11.5px; color: var(--green-d); font-weight: 700; }
+.item .rt { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: 0 0 auto; }
+.item .own { font-size: 22px; font-weight: 800; color: #c9c3b6; line-height: 1; }
+.item .cost { font-weight: 800; font-size: 13.5px; white-space: nowrap; }
+.item .bon { background: var(--yellow); font-weight: 800; font-size: 12.5px; padding: 2px 7px; border-radius: 8px; white-space: nowrap; }
+.item.safe .bon { background: var(--green-l); color: var(--green-d); }
+.item .pb { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--green); width: 0; }
+.item.poor { opacity: .55; }
+.item.poor .cost { color: var(--red); }
+.item.hint { border-color: var(--orange); animation: hintp 1.1s infinite; opacity: 1; }
+.item.hint::after { content: "Tipp"; position: absolute; right: 8px; top: -1px; background: var(--orange); color: #fff; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 0 0 6px 6px; text-transform: uppercase; }
+@keyframes hintp { 0%,100% { box-shadow: 0 0 0 0 rgba(245,166,35,.0); } 50% { box-shadow: 0 0 0 4px rgba(245,166,35,.35); } }
+.item.locked { opacity: .5; cursor: default; border-style: dashed; }
+.item.deny { animation: deny .3s; }
+@keyframes deny { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.empty { color: var(--muted); font-size: 14px; text-align: center; padding: 16px 8px; }
+
+/* ---------- Overlay / Modals ---------- */
+#ov { position: absolute; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(15,20,15,.55); }
+#ov.show { display: flex; }
+#ov.crash { align-items: flex-end; background: linear-gradient(rgba(70,0,0,.0) 0%, rgba(70,0,0,.35) 35%, rgba(40,0,0,.85) 100%); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.modal { width: 100%; max-width: 440px; background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: mIn .35s cubic-bezier(.2,1.4,.4,1); max-height: 100%; overflow-y: auto; }
+@keyframes mIn { from { transform: translateY(30px) scale(.92); opacity: 0; } }
+.letter { border-top: 8px solid var(--ink); }
+.letter .from { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; display: flex; align-items: center; gap: 8px; }
+.letter .seal { font-size: 34px; }
+.letter p { font-size: 15px; margin: 8px 0 14px; }
+.docfail { background: var(--red-l); color: #8e2a25; border-left: 6px solid var(--red); border-radius: 10px; padding: 10px 12px; font-weight: 800; margin: 0 0 12px; animation: mIn .3s; }
+.check { display: flex; gap: 8px; align-items: center; background: var(--green-l); border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 14px; font-weight: 700; animation: mIn .3s; }
+.check b { color: var(--green-d); margin-left: auto; }
+.passbig { text-align: center; font-size: 26px; font-weight: 800; color: var(--green-d); margin: 12px 0; animation: mIn .4s; }
+.crashbox { width: 100%; max-width: 520px; max-height: 66%; display: flex; flex-direction: column; }
+.crashhead { color: #fff; font-weight: 800; font-size: 28px; text-align: center; text-shadow: 0 3px 0 #7a1712, 0 0 24px rgba(224,87,79,.8); letter-spacing: .5px; animation: blink .6s steps(2) 4; }
+@keyframes blink { 50% { opacity: .3; } }
+.crashsub { color: #ffd9d6; text-align: center; font-weight: 700; font-size: 14px; margin: 4px 0 8px; }
+.vlist { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+.viol { background: #fff; border-left: 6px solid var(--red); border-radius: 10px; padding: 8px 12px; margin: 6px 0; font-size: 13px; line-height: 1.35; box-shadow: 0 6px 20px rgba(0,0,0,.3); animation: vIn .35s cubic-bezier(.2,1.5,.4,1); }
+.viol b { display: block; font-size: 14.5px; color: #a2302a; }
+@keyframes vIn { from { transform: translateX(-40px) scale(.9); opacity: 0; } }
+.crashsum { color: #fff; font-size: 13.5px; text-align: center; margin: 8px 0; line-height: 1.4; }
+#flash { position: absolute; inset: 0; z-index: 39; pointer-events: none; opacity: 0; box-shadow: inset 0 0 120px 40px rgba(224,87,79,.9); background: rgba(224,87,79,.15); }
+
+/* ---------- Prestige ---------- */
+.kbig { display: flex; align-items: center; gap: 12px; background: var(--cream); border-radius: var(--radius); padding: 12px 16px; margin: 6px 0 10px; }
+.kbig .kv { font-size: 40px; font-weight: 800; color: var(--green-d); line-height: 1; }
+.gov { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 0 0 8px; cursor: pointer; }
+.gov .gi { font-size: 28px; flex: 0 0 auto; }
+.gov .gt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.gov .gt b { font-size: 15.5px; }
+.gov .gt span { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.gov .gt em { font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--green-d); }
+.gov .gc { font-weight: 800; white-space: nowrap; background: var(--yellow); border-radius: 10px; padding: 6px 9px; font-size: 14px; }
+.gov.on { background: var(--green-l); border-color: var(--green); }
+.gov.on .gc { background: var(--green); color: #fff; }
+.gov.pop { animation: popc .25s; }
+
+/* ---------- Endscreen ---------- */
+.card-box { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin: 8px 0; }
+#chart { width: 100%; height: 210px; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
+.legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.stat { border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.35; }
+.stat b { display: block; font-size: 20px; }
+.stat.s1 { background: var(--red-l); } .stat.s1 b { color: #a2302a; }
+.stat.s2 { background: var(--green-l); } .stat.s2 b { color: var(--green-d); }
+.aha { font-size: 27px; line-height: 1.15; }
+.aha em { font-style: normal; color: var(--green); }
+.cta { background: var(--cream); border-radius: var(--radius); padding: 16px; margin: 10px 0; position: relative; overflow: hidden; }
+.cta::after { content: ""; position: absolute; right: -30px; top: -30px; width: 70px; height: 70px; background: var(--yellow); transform: rotate(45deg); }
+.cta h3 { margin: 0 0 6px; font-size: 17px; padding-right: 30px; }
+.cta p { margin: 0 0 6px; font-size: 14px; }
+.cta ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.45; }
+
+/* ---------- Breite Bildschirme ---------- */
+@media (min-width: 900px) and (min-height: 560px) {
+  .app { max-width: 1180px; }
+  #s-game.active { display: grid; grid-template-columns: 1fr 400px; grid-template-rows: auto auto 1fr; }
+  #s-game .ticker { grid-column: 1 / 3; }
+  #s-game .hud2 { grid-column: 1; grid-row: 2; }
+  #s-game .field { grid-column: 1; grid-row: 3; margin: 0 10px 12px; }
+  #s-game .shop { grid-column: 2; grid-row: 2 / 4; padding-top: 6px; }
+  .count { font-size: 38px; }
+  .screen:not(#s-game) { padding-left: max(20px, calc(50% - 290px)); padding-right: max(20px, calc(50% - 290px)); }
+}
+@media (max-height: 640px) and (max-width: 899px) {
+  .count { font-size: 24px; } .clickbtn { height: 62px; min-width: 200px; font-size: 16px; } #coach { bottom: 88px; }
+  .shop { flex-basis: 40%; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ============ INTRO ============ -->
+  <section class="screen active" id="s-intro">
+    <div class="deco diamond"></div><div class="deco tri"></div>
+    <div class="topbar">
+      <div class="brand">lecturi<span class="o"></span> <small>Messe-Game</small></div>
+      <div><button class="iconbtn" data-mute aria-label="Ton an/aus">🔊</button><a class="back" href="../index.html">Alle Spiele</a></div>
+    </div>
+    <h1>Agentic</h1>
+    <div class="rule"></div>
+    <p class="lead">Du bist allein in der Sachbearbeitung der <b>Musterfirma GmbH</b>. Vor dir: ein Stapel Anträge. Hinter dir: niemand.<br>Zum Glück gibt es KI-Agenten.</p>
+    <div class="introfield" aria-hidden="true">
+      <span style="left:8%;top:30%">📄</span><span style="left:24%;top:55%;animation-delay:-.6s">🤖</span><span style="left:42%;top:22%;animation-delay:-1.1s">🦾</span>
+      <span style="left:58%;top:58%;animation-delay:-.3s">🎛️</span><span style="left:74%;top:26%;animation-delay:-1.6s">🕸️</span><span style="left:86%;top:60%;animation-delay:-.9s">🛸</span>
+    </div>
+    <div class="howto">
+      <ul>
+        <li><b>Tippe</b> „Vorgang bearbeiten“, um Anträge abzuarbeiten.</li>
+        <li><b>Kaufe KI-Agenten</b>, die für dich arbeiten – und Agenten, die Agenten verwalten.</li>
+        <li><b>Upgrades</b> machen alles noch schneller. Viel schneller.</li>
+      </ul>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="startBtn">Los geht’s ▶</button>
+    <p class="small muted" style="text-align:center;margin:10px 0 0">ca. 5–6 Minuten · Ton empfohlen</p>
+  </section>
+
+  <!-- ============ SPIEL ============ -->
+  <section class="screen" id="s-game">
+    <div class="ticker">
+      <div class="tk-label">NEWS</div>
+      <div class="tk-track" id="tktrack"><span id="tk"></span></div>
+      <button class="iconbtn" data-mute aria-label="Ton an/aus">🔊</button>
+    </div>
+    <div class="hud2">
+      <div class="hl">
+        <div class="runlbl" id="runlbl">Musterfirma GmbH · Lauf 1</div>
+        <div class="count" id="cntw"><span id="cnt">0</span><small> Vorgänge</small></div>
+        <div class="eff" id="eff"></div>
+      </div>
+      <div class="hr">
+        <div class="ratep" id="rate">0 /s</div>
+        <div class="timerp" id="timer" hidden></div>
+      </div>
+    </div>
+    <div class="field" id="field">
+      <canvas id="cv"></canvas>
+      <div id="govb" hidden></div>
+      <div id="riskbar"><div></div></div>
+      <div id="coach" hidden></div>
+      <button class="clickbtn" id="clickBtn"><span class="stack">📄</span><span>Vorgang<br>bearbeiten</span></button>
+      <div id="floaters"></div>
+    </div>
+    <div class="shop">
+      <div class="tabs">
+        <button data-tab="b" class="on">🤖 Agenten</button>
+        <button data-tab="u">✨ Upgrades<span class="badge" id="ubadge"></span></button>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+  </section>
+
+  <!-- ============ PRESTIGE ============ -->
+  <section class="screen" id="s-prestige">
+    <div class="deco diamond"></div>
+    <div class="topbar"><div class="brand">lecturi<span class="o"></span></div><button class="iconbtn" data-mute aria-label="Ton an/aus">🔊</button></div>
+    <span class="tag" style="align-self:flex-start;margin-top:10px">Neustart</span>
+    <h1 style="font-size:30px">Neustart mit KI-Kompetenz</h1>
+    <p class="lead" id="pr-lead"></p>
+    <div class="kbig"><div style="font-size:34px">🎓</div><div><div class="kv" id="pr-k">0</div><div class="small muted"><b>Kompetenz</b> – je größer dein erster Lauf, desto mehr hast du gelernt.</div></div></div>
+    <p class="small" style="margin:0 0 8px"><b>Schalte Governance frei.</b> Jedes Upgrade gibt einen Multiplikator – und verhindert Risiko-Schuld.</p>
+    <div id="govlist"></div>
+    <p class="small muted" id="pr-bonus" style="margin:2px 0 10px"></p>
+    <div class="spacer"></div>
+    <button class="btn" id="run2Btn" disabled>Neustart mit KI-Kompetenz ▶</button>
+  </section>
+
+  <!-- ============ ENDE ============ -->
+  <section class="screen" id="s-end">
+    <div class="topbar"><div class="brand">lecturi<span class="o"></span> <small>Auswertung</small></div><a class="back" href="../index.html">Alle Spiele</a></div>
+    <h1 class="aha">Compliance ist keine Bremse – <em>sie macht Wachstum stabil.</em></h1>
+    <div class="card-box">
+      <div class="legend"><span><i style="background:#f5a623"></i>Lauf 1: schnell &amp; ungeprüft</span><span><i style="background:#5aaa32"></i>Lauf 2: mit KI-Kompetenz</span></div>
+      <canvas id="chart"></canvas>
+      <div class="small muted" style="text-align:center">Vorgänge pro Sekunde (log. Skala) über die Spielzeit</div>
+    </div>
+    <div class="stats">
+      <div class="stat s1"><span>Lauf 1 – Spitze</span><b id="e-p1">0</b><span id="e-p1b"></span></div>
+      <div class="stat s2"><span>Lauf 2 – Spitze</span><b id="e-p2">0</b><span id="e-p2b"></span></div>
+    </div>
+    <p style="margin:4px 0" id="e-text"></p>
+    <div class="cta">
+      <h3>KI-Kompetenz für dein ganzes Team</h3>
+      <p>Die Lecturio-Unterweisung <b>„KI-Anwendungen im Unternehmen“</b> (40 Min., 6 Kapitel) – inklusive <b>Nachweis nach Art. 4 KI-Verordnung</b>.</p>
+      <ul>
+        <li>Sicheres Prompten · Risikoklassen &amp; verbotene Praktiken · Ethik &amp; Recht</li>
+        <li>Plus: Kurse zu <b>KI-Automatisierung</b> &amp; <b>KI-Agenten</b> – damit deine Agenten wachsen, ohne umzufallen.</li>
+      </ul>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="againBtn">Nochmal</button>
+      <a class="btn secondary" href="../index.html">Alle Spiele</a>
+    </div>
+    <p class="small muted" style="text-align:center;margin:10px 0 0" id="e-auto"></p>
+  </section>
+
+  <div id="flash"></div>
+  <div id="ov"></div>
+</div>
+
+<script>
+'use strict';
+/* Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. */
+
+/* ======================================================================
+   ÖKONOMIE (Datenstrukturen + reine Funktionen; per Node simulierbar)
+   ====================================================================== */
+/*ECON-START*/
+const CFG = {
+  RUN1_MAX: 240,          // s: spätestens dann kommt die Prüfung (Höhepunkt)
+  RUN1_MIN_EARLY: 215,    // s: frühestens dann, falls Risiko-Schuld hoch
+  RISK_EARLY: 400,        // Risiko-Schuld-Schwelle für frühe Prüfung
+  RUN2_LEN: 110,          // s: Dauer Lauf 2 (Echtzeit)
+  RUN2_TIMESCALE: 1.25,   // Lauf 2 ist zeitgerafft
+  GROWTH: 1.15,           // Preissteigerung je Kauf
+  CLICK_RATE_SHARE: 0.05, // Klick bringt zusätzlich 5 % der Rate
+  INACTIVITY: 90          // s ohne Eingabe -> zurück zum Start
+};
+const BUILDINGS = [
+  { id: 'assist', name: 'KI-Assistent', icon: '🤖', desc: 'Klickt für dich. Unermüdlich.', cost: 15, prod: 1, vis: 1 },
+  { id: 'agent', name: 'KI-Agent', icon: '🦾', desc: 'Bearbeitet Vorgänge selbstständig.', cost: 120, prod: 8, vis: 1 },
+  { id: 'orch', name: 'Orchestrator', icon: '🎛️', desc: 'Ein Agent, der Agenten verwaltet.', cost: 1400, prod: 55, vis: 2 },
+  { id: 'net', name: 'Multi-Agenten-Netz', icon: '🕸️', desc: 'Agenten delegieren an Agenten, die delegieren.', cost: 16000, prod: 400, vis: 4 },
+  { id: 'swarm', name: 'Agenten-Schwarm', icon: '🐝', desc: 'Tausende Mini-Agenten. Niemand zählt mehr mit.', cost: 200000, prod: 3000, vis: 9 },
+  { id: 'auto', name: 'Autopilot', icon: '🛸', desc: 'Die Firma läuft. Ganz von allein.', cost: 2.6e6, prod: 24000, vis: 7 }
+];
+// „Virtuelle“ Agentenzahl je Gebäude (nur Anzeige)
+const AGENT_WEIGHT = [1, 1, 3, 12, 120, 600];
+// Verlockende Upgrades mit versteckter Risiko-Schuld. gov = Governance-Upgrade, das sie in Lauf 2 absichert.
+const UPGRADES = [
+  { id: 'doku', icon: '⏩', name: 'Dokumentation überspringen', desc: 'Spart Zeit. Wer liest das schon?', bonus: 1.0, cost: 250, unlock: 120, risk: 1.0, gov: 'doku',
+    safeName: 'Auto-Dokumentation', safeDesc: 'Agenten protokollieren sich selbst – prüffest.',
+    violation: ['Keine Dokumentation der KI-Systeme', 'Protokollierungs- und Nachweispflichten nicht erfüllt (KI-VO)'],
+    comment: 'IT: „Gibt es eigentlich eine Liste, welche KI-Systeme wir nutzen?“' },
+  { id: 'kunden', icon: '📋', name: 'Kundendaten direkt ins Gratis-KI-Tool', desc: 'Copy, paste, fertig. Läuft super!', bonus: 2.0, cost: 2200, unlock: 1100, risk: 1.6, gov: 'dsgvo',
+    safeName: 'Geprüftes KI-Tool mit AV-Vertrag', safeDesc: 'Genauso schnell – Daten bleiben geschützt.',
+    violation: ['Kundendaten an unbekannten Anbieter übermittelt', 'Keine Rechtsgrundlage, kein AV-Vertrag (DSGVO)'],
+    comment: 'Datenschutz: „Wohin genau gehen die Kundendaten gerade?“' },
+  { id: 'bot', icon: '🙋', name: 'Chatbot gibt sich als Mensch aus', desc: 'Alle lieben „Sabine“. Sabine ist ein Bot.', bonus: 1.2, cost: 9000, unlock: 4500, risk: 1.2, gov: 'risiko',
+    safeName: 'Chatbot mit KI-Hinweis', safeDesc: 'Transparent – und trotzdem beliebt.',
+    violation: ['Chatbot täuscht vor, ein Mensch zu sein', 'Transparenzpflicht verletzt (Art. 50 KI-VO)'],
+    comment: 'Kundin am Telefon: „Sind Sie ein echter Mensch?“ – Bot: „Selbstverständlich.“' },
+  { id: 'emotion', icon: '🎭', name: 'Emotionserkennung im Callcenter', desc: 'Weiß, wer heute schlecht drauf ist.', bonus: 1.5, cost: 40000, unlock: 20000, risk: 2.4, gov: 'risiko',
+    safeName: 'Themen-Analyse anonymer Tickets', safeDesc: 'Verbotene Praxis erkannt – erlaubte Alternative.',
+    violation: ['Emotionserkennung bei Beschäftigten am Arbeitsplatz', 'Verbotene KI-Praxis (Art. 5 KI-VO)'],
+    comment: 'Betriebsrat: „Warum fragt mich mein Headset, ob ich traurig bin?“' },
+  { id: 'bewerb', icon: '🗂️', name: 'Agent sortiert Bewerbungen selbst aus', desc: 'HR-Postfach leer in 3 Sekunden.', bonus: 3.0, cost: 150000, unlock: 75000, risk: 2.6, gov: 'aufsicht',
+    safeName: 'Agent strukturiert, Mensch entscheidet', safeDesc: 'Schnell und fair – Hochrisiko sauber gesteuert.',
+    violation: ['KI-Vorauswahl von Bewerbungen ohne Risikomanagement', 'Hochrisiko-System (Anhang III KI-VO) – Diskriminierung möglich (AGG)'],
+    comment: 'HR: „Sind die Bewerbungen nicht etwas … einseitig?“' },
+  { id: 'freigabe', icon: '🔓', name: 'Menschliche Freigabe abschalten', desc: 'Nie wieder warten. Nie wieder fragen.', bonus: 5.0, cost: 1.5e6, unlock: 7e5, risk: 3.5, gov: 'aufsicht',
+    safeName: 'Smarte Freigabe: Mensch prüft Ausnahmen', safeDesc: 'Volle Geschwindigkeit mit menschlicher Aufsicht.',
+    violation: ['Keine menschliche Aufsicht über KI-Entscheidungen', 'Pflicht zur menschlichen Aufsicht verletzt (Art. 14/26 KI-VO)'],
+    comment: 'Buchhaltung: „Wer hat 40.000 Kündigungen freigegeben?“' }
+];
+const CLICK_UPS = [
+  { id: 'c1', icon: '⌨️', name: 'Tastenkürzel gelernt', desc: 'Jeder Klick zählt mehr.', mult: 3, cost: 50, unlock: 25 },
+  { id: 'c2', icon: '🖥️', name: 'Zweiter Monitor', desc: 'Doppelt so viel Überblick.', mult: 4, cost: 1500, unlock: 700 },
+  { id: 'c3', icon: '🎹', name: 'Makro-Tastatur', desc: 'Ein Tastendruck, hundert Vorgänge.', mult: 5, cost: 50000, unlock: 25000 }
+];
+const GOV = [
+  { id: 'aufsicht', name: 'Menschliche Aufsicht', icon: '👁️', mult: 1.2, cost: 20, desc: 'Menschen prüfen kritische Entscheidungen.', eff: '+20 % Produktion · sichert Bewerbungen & Freigaben' },
+  { id: 'risiko', name: 'Risikoklassen-Check', icon: '🧭', mult: 1.2, cost: 20, desc: 'Jedes KI-System wird vor dem Einsatz eingestuft.', eff: '+20 % · erkennt verbotene & Hochrisiko-Praktiken' },
+  { id: 'team', name: 'Geschulte Teams', icon: '🎓', mult: 1.5, cost: 20, click: 3, desc: 'Lecturio-Unterweisung „KI-Anwendungen im Unternehmen“.', eff: '+50 % · Klick ×3 · Nachweis nach Art. 4 KI-VO' },
+  { id: 'doku', name: 'Dokumentation', icon: '📁', mult: 1.1, cost: 20, desc: 'KI-Inventar und Nachweise auf Knopfdruck.', eff: '+10 % · jede Prüfung jederzeit bestehbar' },
+  { id: 'dsgvo', name: 'Datenschutz by Design', icon: '🔒', mult: 1.2, cost: 20, desc: 'Nur geprüfte Tools – Daten bleiben geschützt.', eff: '+20 % · sichert Kundendaten' }
+];
+
+function newRun(run, gov, bonus) {
+  return { run: run, t: 0, cash: 0, total: 0, owned: BUILDINGS.map(() => 0), ups: {}, clicks: {}, risk: 0,
+    gov: gov || {}, kBonus: bonus || 1, peak: 0 };
+}
+function bCost(i, owned) { return Math.ceil(BUILDINGS[i].cost * Math.pow(CFG.GROWTH, owned)); }
+function govMult(s) { let m = 1; for (const g of GOV) if (s.gov[g.id]) m *= g.mult; return m * s.kBonus; }
+function trustMult(s) { return s.run === 2 ? 1 + s.t / 200 : 1; }
+function upMult(s) { let m = 1; for (const u of UPGRADES) if (s.ups[u.id]) m += u.bonus; return m; }
+function baseRate(s) { let r = 0; for (let i = 0; i < BUILDINGS.length; i++) r += s.owned[i] * BUILDINGS[i].prod; return r; }
+function rateOf(s) { return baseRate(s) * upMult(s) * govMult(s) * trustMult(s); }
+function clickBase(s) {
+  let m = 1; for (const c of CLICK_UPS) if (s.clicks[c.id]) m *= c.mult;
+  for (const g of GOV) if (s.gov[g.id] && g.click) m *= g.click;
+  return m * upMult(s);
+}
+function clickVal(s) { return clickBase(s) + rateOf(s) * CFG.CLICK_RATE_SHARE; }
+function riskPerSec(s) {
+  if (s.run === 2) return 0; // Governance verhindert Risiko-Schuld
+  let w = 0; for (const u of UPGRADES) if (s.ups[u.id]) w += u.risk;
+  let n = 0; for (const o of s.owned) n += o;
+  return w * (1 + n / 60);
+}
+function stepEcon(s, dt) {
+  const r = rateOf(s);
+  s.cash += r * dt; s.total += r * dt; s.t += dt;
+  s.risk += riskPerSec(s) * dt;
+  if (r > s.peak) s.peak = r;
+}
+function earn(s, v) { s.cash += v; s.total += v; }
+/*ECON-END*/
+
+/* ======================================================================
+   TEXTE
+   ====================================================================== */
+const NEWS1 = [
+  'Musterfirma GmbH: Kaffeemaschine fragt jetzt nach Feedback.',
+  'Kantine meldet: KI-Agenten essen nichts. Umsatz −100 %.',
+  'Vorstand begeistert: „Wir sind jetzt agentic.“ Niemand fragt, was das heißt.',
+  'Drucker im 3. OG weiterhin nicht KI-fähig. Kolleg:innen erleichtert.',
+  'Rekord: Antrag in 0,003 Sekunden bearbeitet. Antragsteller:in noch verwirrt.',
+  'Meeting über Meeting-Agenten wurde von Meeting-Agenten abgesagt.',
+  'Musterfirma plant Agenten für die Verwaltung der Agenten-Verwaltungs-Agenten.',
+  'Neuer Firmenslogan, vom Agenten getextet: „Schneller. Höher. Ungeprüft.“',
+  'Agent Nr. 4.711 bittet um Gehaltserhöhung. Abgelehnt – von Agent Nr. 4.712.',
+  'Praktikant:innen fragen, ob sie jetzt die Agenten einarbeiten müssen.',
+  'Quartalszahlen so gut, dass niemand mehr nachfragt.'
+];
+const NEWS2 = [
+  'Datenschutz gibt neues KI-Tool in 2 Tagen frei – statt in 2 Monaten.',
+  'HR: Bewerbungsprozess fairer und doppelt so schnell. Agenten sortieren vor, Menschen entscheiden.',
+  'Kolleg:innen nach der Unterweisung: „Endlich weiß ich, was ich prompten darf.“',
+  'Kund:innen vertrauen dem Chatbot – gerade weil er sagt, dass er einer ist.',
+  'Betriebsrat lobt KI-Richtlinie. Kantine fassungslos.',
+  'Vertrauensbonus: Partnerfirmen schicken mehr Aufträge.',
+  'Neuer Firmenslogan: „Schnell. Sicher. Nachweisbar.“',
+  'IT-Sicherheit macht pünktlich Feierabend. Ungewohnt.',
+  'KI-Inventar aktuell. Niemand muss suchen. Niemand muss schwitzen.'
+];
+const RISK_MSGS = [
+  [70, '💬 Rechtsabteilung bittet um Rückruf. Kein Eilfall. Wahrscheinlich.'],
+  [180, '💬 Ein Agent hat sich selbst befördert. Niemand weiß, von wem.'],
+  [300, '💬 Compliance: „Kann mir jemand sagen, was die Agenten eigentlich entscheiden?“'],
+  [390, '💬 Postfach: Einschreiben mit Behördensiegel. Ungelesen.']
+];
+const PASS_ITEMS = [
+  '📁 KI-Inventar & Dokumentation vollständig',
+  '🧭 Alle Systeme nach Risikoklasse eingestuft',
+  '👁️ Menschliche Aufsicht für kritische Prozesse',
+  '🔒 Datenschutz: nur geprüfte Tools mit AV-Vertrag',
+  '🎓 KI-Kompetenz nachgewiesen (Art. 4) – Lecturio-Zertifikate'
+];
+
+/* ======================================================================
+   HILFSFUNKTIONEN
+   ====================================================================== */
+const $ = (q) => document.querySelector(q);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const UNITS = [[1e15, 'Brd.'], [1e12, 'Bio.'], [1e9, 'Mrd.'], [1e6, 'Mio.'], [1e3, 'Tsd.']];
+function fmt(n, dec) {
+  n = Math.max(0, n || 0);
+  if (n < 1000) {
+    if (dec && n > 0 && n < 10 && Math.abs(n - Math.round(n)) > 0.05) return n.toFixed(1).replace('.', ',');
+    return String(Math.floor(n));
+  }
+  for (const [v, u] of UNITS) if (n >= v) {
+    const x = n / v;
+    return (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)).replace('.', ',') + ' ' + u;
+  }
+  return String(Math.floor(n));
+}
+function fmtAxis(k) { // 10^k
+  if (k < 3) return String(Math.pow(10, k));
+  for (const [v, u] of UNITS) if (Math.pow(10, k) >= v) return Math.round(Math.pow(10, k) / v) + ' ' + u;
+  return String(Math.pow(10, k));
+}
+function fx(m) { return (m < 10 ? m.toFixed(1) : m.toFixed(0)).replace('.', ','); }
+function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function agentCount(s) { let n = 0; for (let i = 0; i < s.owned.length; i++) n += s.owned[i] * AGENT_WEIGHT[i]; return n; }
+const params = new URLSearchParams(location.search);
+const DEBUG_SPEED = clamp(parseFloat(params.get('speed')) || 1, 0.1, 20); // ?speed=4 zum Testen
+
+/* ======================================================================
+   AUDIO (WebAudio-Synth, startet erst nach Nutzer-Interaktion)
+   ====================================================================== */
+const AU = { ctx: null, master: null, mus: null, noise: null, muted: false };
+function auInit() {
+  if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  try { AU.ctx = new C(); } catch (e) { return; }
+  AU.master = AU.ctx.createGain(); AU.master.gain.value = AU.muted ? 0 : 0.7; AU.master.connect(AU.ctx.destination);
+  const len = AU.ctx.sampleRate; const buf = AU.ctx.createBuffer(1, len, AU.ctx.sampleRate); const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  AU.noise = buf; newMusicBus();
+}
+function newMusicBus() {
+  if (!AU.ctx) return;
+  if (AU.mus) { try { AU.mus.disconnect(); } catch (e) {} }
+  AU.mus = AU.ctx.createGain(); AU.mus.gain.value = 0.2; AU.mus.connect(AU.master);
+}
+function tone(f, dur, o) {
+  o = o || {}; const c = AU.ctx; if (!c) return;
+  const t = o.when != null ? o.when : c.currentTime + (o.at || 0);
+  const osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(f, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  const v = o.vol == null ? 0.2 : o.vol;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (o.att || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(o.dest || AU.master); osc.start(t); osc.stop(t + dur + 0.05);
+}
+function noise(dur, o) {
+  o = o || {}; const c = AU.ctx; if (!c || !AU.noise) return;
+  const t = o.when != null ? o.when : c.currentTime + (o.at || 0);
+  const src = c.createBufferSource(); src.buffer = AU.noise;
+  const fl = c.createBiquadFilter(); fl.type = o.ft || 'bandpass'; fl.frequency.setValueAtTime(o.f || 1200, t); fl.Q.value = o.q || 1;
+  if (o.to) fl.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  const g = c.createGain(); const v = o.vol == null ? 0.2 : o.vol;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(fl); fl.connect(g); g.connect(o.dest || AU.master);
+  src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+}
+const SFX = {
+  click(combo) { const p = Math.pow(2, Math.min(combo, 14) / 24); tone(560 * p, 0.07, { type: 'triangle', vol: 0.22, to: 820 * p }); noise(0.07, { f: 3200, q: 0.8, vol: 0.12 }); },
+  buy() { tone(660, 0.08, { type: 'square', vol: 0.08 }); tone(990, 0.14, { type: 'square', vol: 0.08, at: 0.07 }); },
+  upgrade() { tone(784, 0.1, { type: 'square', vol: 0.08 }); tone(1047, 0.1, { type: 'square', vol: 0.08, at: 0.08 }); tone(1568, 0.25, { type: 'sine', vol: 0.14, at: 0.16 }); },
+  deny() { tone(140, 0.12, { type: 'square', vol: 0.06 }); },
+  unlock() { tone(1175, 0.12, { vol: 0.1 }); tone(1568, 0.2, { vol: 0.1, at: 0.09 }); },
+  letter() { tone(740, 0.45, { vol: 0.25 }); tone(587, 0.6, { vol: 0.25, at: 0.35 }); },
+  scratch() { noise(0.5, { f: 2500, to: 150, q: 2, vol: 0.5 }); tone(500, 0.5, { type: 'sawtooth', to: 40, vol: 0.18 }); },
+  alarm() { for (let i = 0; i < 6; i++) tone(i % 2 ? 620 : 860, 0.2, { type: 'sawtooth', vol: 0.07, at: i * 0.2 }); },
+  thud() { tone(140, 0.3, { to: 38, vol: 0.55 }); noise(0.12, { ft: 'lowpass', f: 500, vol: 0.25 }); },
+  tick(p) { tone(260 + p * 500, 0.035, { type: 'square', vol: 0.035 }); },
+  drone() { tone(55, 3.2, { type: 'sawtooth', vol: 0.12, to: 35, att: 0.2 }); tone(58, 3.2, { type: 'sawtooth', vol: 0.08, to: 30, att: 0.2 }); },
+  buzz() { tone(110, 0.4, { type: 'square', vol: 0.12 }); tone(104, 0.4, { type: 'square', vol: 0.08 }); },
+  chime(i) { tone(660 * Math.pow(2, i / 6), 0.35, { vol: 0.16 }); tone(1320 * Math.pow(2, i / 6), 0.2, { vol: 0.05 }); },
+  success() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.45, { type: 'triangle', vol: 0.18, at: i * 0.1 })); },
+  gov() { tone(523, 0.15, { type: 'triangle', vol: 0.18 }); tone(784, 0.3, { type: 'triangle', vol: 0.18, at: 0.1 }); }
+};
+// Musik: kleiner Sequencer, Tempo & Ebenen wachsen mit dem Spiel
+const MUS = { on: false, next: 0, step: 0, mode: 1 };
+const PROG1 = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G
+const PROG2 = [[48, 52, 55], [55, 59, 62], [57, 60, 64], [53, 57, 60]]; // C G Am F
+const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function musicStart(mode) { if (!AU.ctx) return; newMusicBus(); MUS.on = true; MUS.mode = mode; MUS.step = 0; MUS.next = AU.ctx.currentTime + 0.08; }
+function musicStop() { MUS.on = false; newMusicBus(); }
+function musicTick() {
+  if (!MUS.on || !AU.ctx) return;
+  const s = G.s; const rate = s ? rateOf(s) : 0;
+  const bpm = 104 + Math.min(46, Math.log10(rate + 1) * 6.5); const sd = 60 / bpm / 2;
+  let inten = 0; if (s) for (let i = 0; i < 6; i++) if (s.owned[i] > 0) inten++;
+  if (MUS.next < AU.ctx.currentTime - 0.5) MUS.next = AU.ctx.currentTime + 0.05; // nach Tab-Wechsel
+  while (MUS.next < AU.ctx.currentTime + 0.15) { playStep(MUS.step, MUS.next, sd, inten); MUS.next += sd; MUS.step++; }
+}
+function playStep(st, t, sd, inten) {
+  const prog = MUS.mode === 2 ? PROG2 : PROG1; const ch = prog[Math.floor(st / 8) % 4]; const d = AU.mus;
+  if (st % 2 === 0) tone(mf(ch[0] - 12), sd * 1.7, { type: 'triangle', vol: 0.55, when: t, dest: d });
+  if (inten >= 1 || st % 4 === 0) tone(mf(ch[st % 3] + 12 + (inten >= 4 && st % 8 === 7 ? 12 : 0)), sd * 0.9, { type: MUS.mode === 2 ? 'triangle' : 'square', vol: MUS.mode === 2 ? 0.2 : 0.07, when: t, dest: d });
+  if (inten >= 2 && st % 2 === 1) noise(0.04, { when: t, ft: 'highpass', f: 7000, vol: 0.14, dest: d });
+  if (inten >= 3 && st % 4 === 0) tone(150, 0.14, { to: 45, vol: 0.7, when: t, dest: d });
+  if (inten >= 5 && st % 8 === 4) noise(0.13, { when: t, f: 1800, vol: 0.25, dest: d });
+}
+function setMute(m) {
+  AU.muted = m; if (AU.master) AU.master.gain.value = m ? 0 : 0.7;
+  document.querySelectorAll('[data-mute]').forEach((b) => { b.textContent = m ? '🔇' : '🔊'; });
+}
+
+/* ======================================================================
+   SPIELZUSTAND
+   ====================================================================== */
+const G = {
+  phase: 'intro', s: null, time: 0, realT: 0, tab: 'b', listKey: '', shopAcc: 0, sampleAcc: 0,
+  hist: [[], []], pending: [], timers: [], riskIdx: 0, clicks: 0, combo: 0, lastClick: 0, seenUpTip: false,
+  K: 0, Kleft: 0, gov: {}, run1: null, run2: null, lastInput: performance.now(), shake: 0, flash: 0,
+  crashT: 0, viol: [], vIdx: 0, crashDone: false, crashCash: 0, crashRate: 0, slow: 1, chartP: 0, preWarned: false,
+  lastUpCount: 0, inGame: false
+};
+function later(sec, fn) { G.timers.push({ at: G.time + sec, fn }); }
+function show(id) {
+  document.querySelectorAll('.screen').forEach((e) => e.classList.toggle('active', e.id === id));
+  G.inGame = id === 's-game';
+  if (G.inGame) resizeCanvas();
+}
+const elCnt = $('#cnt'), elRate = $('#rate'), elEff = $('#eff'), elList = $('#list'), elOv = $('#ov'), elGame = $('#s-game');
+
+/* ======================================================================
+   ABLAUF
+   ====================================================================== */
+function startRun(run) {
+  const kb = run === 2 ? 1 + G.Kleft * 0.002 : 1;
+  G.s = newRun(run, run === 2 ? Object.assign({}, G.gov) : {}, kb);
+  G.phase = 'run'; G.realT = 0; G.sampleAcc = 0; G.pending = []; G.riskIdx = 0; G.clicks = 0; G.combo = 0;
+  G.listKey = ''; G.tab = 'b'; G.seenUpTip = run === 2; G.slow = 1; G.preWarned = false; G.lastUpCount = 0;
+  G.hist[run - 1] = [{ t: 0, r: 0 }];
+  agents.length = 0; papers.length = 0;
+  elOv.className = ''; elOv.innerHTML = '';
+  $('#clickBtn').disabled = false;
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'b'));
+  $('#runlbl').textContent = run === 1 ? 'Musterfirma GmbH · Lauf 1' : 'Lauf 2 · mit KI-Kompetenz';
+  $('#timer').hidden = run !== 2;
+  $('#riskbar').hidden = run !== 1;
+  const gb = $('#govb'); gb.hidden = run !== 2; gb.innerHTML = run === 2 ? GOV.map((g) => '<span title="' + g.name + '">' + g.icon + '</span>').join('') : '';
+  TK.queue = [];
+  if (run === 1) tkPush('+++ Musterfirma GmbH: Sachbearbeitung startet KI-Offensive +++', 'g');
+  else tkPush('+++ Musterfirma GmbH startet neu – diesmal mit KI-Kompetenz +++', 'g');
+  show('s-game');
+  tkNext();
+  musicStart(run);
+  updateShop(); updateHud();
+}
+function startAudit() {
+  const s = G.s; G.phase = 'letter'; G.slow = 0.12;
+  G.hist[s.run - 1].push({ t: G.realT, r: rateOf(s) });
+  $('#clickBtn').disabled = true; $('#coach').hidden = true;
+  if (s.run === 1) { musicStop(); SFX.scratch(); G.shake = 6; tkPush('+++ EILMELDUNG: Aufsichtsbehörde kündigt Prüfung bei der Musterfirma GmbH an +++', 'r'); tkNext(); }
+  else { if (AU.mus) AU.mus.gain.value = 0.07; }
+  later(s.run === 1 ? 0.7 : 0.3, () => { SFX.letter(); showLetter(); });
+}
+function showLetter() {
+  const run = G.s.run;
+  elOv.className = 'show';
+  elOv.innerHTML =
+    '<div class="modal letter">' +
+    '<div class="from"><span class="seal">🏛️</span><span>Aufsichtsbehörde für KI-Systeme<br>Az. KI-' + (run === 1 ? '0815' : '0816') + '/26</span></div>' +
+    '<h2>Prüfung durch die Aufsichtsbehörde</h2>' +
+    '<p>Sehr geehrte Musterfirma GmbH,<br>bitte legen Sie umgehend die <b>Dokumentation Ihrer KI-Systeme</b> vor: KI-Inventar, Risikoeinstufung, menschliche Aufsicht, Datenschutz und den Nachweis der KI-Kompetenz Ihrer Beschäftigten.</p>' +
+    '<div id="docres"></div>' +
+    '<button class="btn" id="docBtn">📂 Dokumentation vorlegen</button></div>';
+  $('#docBtn').addEventListener('click', onDocBtn);
+}
+function onDocBtn() {
+  const b = $('#docBtn'); if (b.disabled) return;
+  b.disabled = true; b.textContent = '🔍 Suche Unterlagen …';
+  const res = $('#docres');
+  if (G.s.run === 1) {
+    later(1.4, () => {
+      res.innerHTML = '<div class="docfail">📂 0 Dokumente gefunden.<br><span style="font-weight:600">Kein Inventar. Keine Einstufung. Keine Nachweise.</span></div>';
+      SFX.buzz(); G.shake = 8; b.hidden = true;
+      later(1.6, startCrash);
+    });
+  } else {
+    PASS_ITEMS.forEach((txt, i) => later(0.6 + i * 0.45, () => {
+      const d = document.createElement('div'); d.className = 'check'; d.innerHTML = '<span>' + txt + '</span><b>✓</b>'; res.appendChild(d); SFX.chime(i);
+    }));
+    later(0.6 + PASS_ITEMS.length * 0.45 + 0.3, () => {
+      b.hidden = true;
+      const d = document.createElement('div'); d.className = 'passbig'; d.textContent = '✅ Prüfung bestanden'; res.appendChild(d);
+      const nb = document.createElement('button'); nb.className = 'btn'; nb.textContent = 'Ergebnis ansehen ▶'; nb.addEventListener('click', toEnd); res.appendChild(nb);
+      SFX.success(); confetti(); G.slow = 1;
+      tkPush('+++ Musterfirma GmbH besteht KI-Prüfung mit Bestnote +++', 'g'); tkNext();
+    });
+  }
+}
+function buildViolations(s) {
+  const v = [['Keine KI-Kompetenz nachweisbar', 'Beschäftigte nicht geschult – Pflicht nach Art. 4 KI-VO']];
+  v.push([fmt(agentCount(s)) + ' KI-Agenten ohne Risikoeinstufung', 'Kein KI-Inventar, keine Verantwortlichen benannt']);
+  for (const u of UPGRADES) if (s.ups[u.id]) v.push(u.violation);
+  return v;
+}
+function startCrash() {
+  const s = G.s; G.phase = 'crash'; G.crashT = 0; G.vIdx = 0; G.crashDone = false; G.slow = 0;
+  G.crashCash = Math.max(s.cash, rateOf(s) * 3); G.crashRate = rateOf(s);
+  G.viol = buildViolations(s);
+  G.run1 = { peak: s.peak, total: s.total, t: G.realT, viol: G.viol.length, agents: agentCount(s) };
+  const h = G.hist[0]; const r = G.crashRate;
+  h.push({ t: G.realT + 3, r: r * 0.3 }, { t: G.realT + 5, r: r * 0.01 }, { t: G.realT + 7, r: 0 }, { t: G.realT + 12, r: 0 });
+  G.K = Math.max(100, Math.round(25 * Math.log10(Math.max(10, s.total))));
+  G.Kleft = G.K; G.gov = {};
+  // Domino-Welle von links nach rechts
+  for (const a of agents) a.fd = 0.25 + (a.x / Math.max(1, FW)) * 2.2 + Math.random() * 0.15;
+  for (let i = 0; i < 70 && agents.length; i++) { const a = agents[(Math.random() * agents.length) | 0]; spawnPaper(a.x, a.y, 'c', true); }
+  elOv.className = 'show crash';
+  elOv.innerHTML = '<div class="crashbox"><div class="crashhead">⚠ BETRIEB EINGESTELLT</div>' +
+    '<div class="crashsub">Die Aufsichtsbehörde stellt fest:</div><div class="vlist" id="vlist"></div>' +
+    '<div class="crashsum" id="csum"></div><button class="btn" id="toPrestige" hidden>Neustart mit KI-Kompetenz →</button></div>';
+  $('#toPrestige').addEventListener('click', toPrestige);
+  SFX.thud(); SFX.alarm(); SFX.drone(); G.shake = 22; G.flash = 1;
+  tkPush('+++ EILMELDUNG: Musterfirma GmbH stellt sämtlichen KI-Betrieb ein +++', 'r'); tkNext();
+}
+function updateCrash(dt) {
+  G.crashT += dt; const ct = G.crashT;
+  const p = clamp(ct / 2.8, 0, 1);
+  const cash = G.crashCash * Math.pow(1 - p, 2.4);
+  G.s.cash = cash;
+  elCnt.textContent = p < 1 ? fmt(cash * (0.97 + Math.random() * 0.06)) : '0';
+  elRate.textContent = fmt(G.crashRate * Math.pow(1 - p, 2), true) + ' /s';
+  while (G.vIdx < G.viol.length && ct >= 1.1 + G.vIdx * 0.7) {
+    const v = G.viol[G.vIdx]; const d = document.createElement('div'); d.className = 'viol';
+    d.innerHTML = '<b>✖ ' + v[0] + '</b>' + v[1]; const vl = $('#vlist'); vl.appendChild(d); vl.scrollTop = vl.scrollHeight;
+    SFX.thud(); G.shake = Math.max(G.shake, 11); G.flash = Math.max(G.flash, 0.6); G.vIdx++;
+  }
+  if (!G.crashDone && ct >= 1.1 + G.viol.length * 0.7 + 0.5) {
+    G.crashDone = true;
+    $('#csum').innerHTML = '<b>Alle KI-Agenten abgeschaltet. Vorgänge/s: 0.</b><br>Bußgeldrahmen nach KI-VO: bis zu 35 Mio. € bzw. 7 % des weltweiten Jahresumsatzes.' + (G.s.ups.kunden ? ' Dazu DSGVO: bis zu 20 Mio. € bzw. 4 %.' : '');
+    $('#toPrestige').hidden = false;
+  }
+}
+function toPrestige() {
+  G.phase = 'prestige'; elOv.className = ''; elOv.innerHTML = '';
+  $('#pr-lead').innerHTML = 'Lauf 1: Spitze <b>' + fmt(G.run1.peak, true) + ' Vorgänge/s</b> – danach <b>0</b>. Gebaut auf Sand. Aber du hast etwas gelernt:';
+  renderPrestige(); show('s-prestige');
+}
+function renderPrestige() {
+  $('#pr-k').textContent = G.Kleft;
+  $('#govlist').innerHTML = GOV.map((g) => '<button class="gov' + (G.gov[g.id] ? ' on' : '') + '" data-id="' + g.id + '"><span class="gi">' + g.icon + '</span><span class="gt"><b>' + g.name + '</b><span>' + g.desc + '</span><em>' + g.eff + '</em></span><span class="gc">' + (G.gov[g.id] ? '✓ aktiv' : g.cost + ' 🎓') + '</span></button>').join('');
+  const n = GOV.filter((g) => G.gov[g.id]).length;
+  const b = $('#run2Btn'); b.disabled = n < GOV.length;
+  b.textContent = n < GOV.length ? 'Governance freischalten (' + n + '/' + GOV.length + ')' : 'Neustart mit KI-Kompetenz ▶';
+  $('#pr-bonus').textContent = n === GOV.length ? 'Restliche Kompetenz (' + G.Kleft + ') → +' + Math.round(G.Kleft * 0.2) + ' % Startbonus auf alles.' : 'Tipp: Schalte alle fünf frei – übrige Kompetenz wird zum Startbonus.';
+}
+function toEnd() {
+  const s = G.s; G.phase = 'end'; G.run2 = { peak: s.peak, total: s.total, t: G.realT };
+  elOv.className = ''; elOv.innerHTML = ''; musicStop();
+  const r1 = G.run1, r2 = G.run2;
+  $('#e-p1').textContent = fmt(r1.peak, true) + ' /s'; $('#e-p1b').textContent = 'nach ' + mmss(r1.t) + ' – dann Absturz auf 0. ' + r1.viol + ' Verstöße.';
+  $('#e-p2').textContent = fmt(r2.peak, true) + ' /s'; $('#e-p2b').textContent = 'in nur ' + mmss(r2.t) + ' – Prüfung bestanden, weiter wachsend.';
+  const ratio = r2.peak / Math.max(1, r1.peak);
+  let passT = null; for (const q of G.hist[1]) if (q.r >= r1.peak) { passT = q.t; break; }
+  $('#e-text').innerHTML = 'Mit Governance war deine Firma <b>' + (ratio >= 2 ? Math.round(ratio) + '-mal' : 'deutlich') + ' größer</b>' + (passT ? ' und hatte die alte Spitze schon nach <b>' + mmss(passT) + '</b> überholt' : '') + ' – ohne Risiko-Schuld, die irgendwann fällig wird.';
+  show('s-end'); G.chartP = 0; sizeChart();
+}
+function toIntro() {
+  G.phase = 'intro'; G.timers = []; G.pending = []; G.s = null; G.shake = 0; G.flash = 0;
+  elOv.className = ''; elOv.innerHTML = ''; elGame.style.transform = ''; $('#flash').style.opacity = 0;
+  agents.length = 0; papers.length = 0; musicStop(); show('s-intro');
+}
+
+/* ======================================================================
+   SHOP
+   ====================================================================== */
+function visibleBuildings(s) {
+  const out = [];
+  for (let i = 0; i < BUILDINGS.length; i++) {
+    const b = BUILDINGS[i];
+    if (i === 0 || s.owned[i] > 0 || s.owned[i - 1] > 0 || s.total >= b.cost * 0.4) out.push(i);
+    else { out.push(-1 - i); break; }
+  }
+  return out;
+}
+function visibleUps(s) {
+  const out = [];
+  for (const c of CLICK_UPS) if (!s.clicks[c.id] && s.total >= c.unlock) out.push({ k: 'c', o: c, cost: c.cost });
+  for (const u of UPGRADES) if (!s.ups[u.id] && s.total >= u.unlock) out.push({ k: 'u', o: u, cost: u.cost });
+  return out.sort((a, b) => a.cost - b.cost);
+}
+function costOf(k, id) {
+  const s = G.s;
+  if (k === 'b') return bCost(+id, s.owned[+id]);
+  if (k === 'u') return UPGRADES.find((u) => u.id === id).cost;
+  return CLICK_UPS.find((c) => c.id === id).cost;
+}
+function rowHtml(k, id) {
+  const s = G.s;
+  if (k === 'b') {
+    const b = BUILDINGS[id];
+    return '<button class="item" data-k="b" data-id="' + id + '"><span class="ic">' + b.icon + '</span><span class="tx"><span class="nm">' + b.name + '</span><span class="ds">' + b.desc + '</span><span class="pr"></span></span><span class="rt"><span class="own"></span><span class="cost"></span></span><i class="pb"></i></button>';
+  }
+  if (k === 'c') {
+    const c = CLICK_UPS.find((x) => x.id === id);
+    return '<button class="item" data-k="c" data-id="' + id + '"><span class="ic">' + c.icon + '</span><span class="tx"><span class="nm">' + c.name + '</span><span class="ds">' + c.desc + '</span></span><span class="rt"><span class="bon">Klick ×' + c.mult + '</span><span class="cost"></span></span><i class="pb"></i></button>';
+  }
+  const u = UPGRADES.find((x) => x.id === id); const safe = s.run === 2;
+  return '<button class="item ' + (safe ? 'safe' : 'risky') + '" data-k="u" data-id="' + id + '"><span class="ic">' + (safe ? '✅' : u.icon) + '</span><span class="tx"><span class="nm">' + (safe ? u.safeName : u.name) + '</span><span class="ds">' + (safe ? u.safeDesc : u.desc) + '</span></span><span class="rt"><span class="bon">+' + Math.round(u.bonus * 100) + ' %</span><span class="cost"></span></span><i class="pb"></i></button>';
+}
+function bestOption(s) {
+  const m = upMult(s) * govMult(s) * trustMult(s), base = baseRate(s), cb = clickBase(s);
+  let best = null, bv = -1;
+  const consider = (k, id, gain, cost) => { const v = gain / cost; if (v > bv) { bv = v; best = { k, id: String(id), cost }; } };
+  for (const i of visibleBuildings(s)) if (i >= 0) consider('b', i, BUILDINGS[i].prod * m, bCost(i, s.owned[i]));
+  for (const x of visibleUps(s)) {
+    if (x.k === 'u') consider('u', x.o.id, base * x.o.bonus * govMult(s) * trustMult(s), x.cost);
+    else consider('c', x.o.id, 3 * cb * (x.o.mult - 1), x.cost);
+  }
+  return best;
+}
+function updateShop() {
+  const s = G.s; if (!s) return;
+  let key;
+  if (G.tab === 'b') key = 'b' + visibleBuildings(s).join(',');
+  else key = 'u' + visibleUps(s).map((x) => x.o.id).join(',');
+  if (key !== G.listKey) {
+    G.listKey = key;
+    if (G.tab === 'b') {
+      elList.innerHTML = visibleBuildings(s).map((i) => i >= 0 ? rowHtml('b', i) :
+        '<div class="item locked"><span class="ic">🔒</span><span class="tx"><span class="nm">???</span><span class="ds">Wird bei ' + fmt(BUILDINGS[-1 - i].cost * 0.4) + ' Vorgängen sichtbar</span></span></div>').join('');
+    } else {
+      const ups = visibleUps(s);
+      elList.innerHTML = ups.length ? ups.map((x) => rowHtml(x.k, x.o.id)).join('') : '<div class="empty">Gerade keine neuen Upgrades.<br>Wachse weiter – es kommen noch mehr!</div>';
+    }
+  }
+  const best = bestOption(s);
+  const m = upMult(s) * govMult(s) * trustMult(s);
+  for (const el of elList.children) {
+    const k = el.dataset.k; if (!k) continue;
+    const id = el.dataset.id; const cost = costOf(k, id); const can = s.cash >= cost;
+    el.querySelector('.cost').textContent = '📄 ' + fmt(cost);
+    el.querySelector('.pb').style.width = Math.min(100, s.cash / cost * 100) + '%';
+    el.classList.toggle('poor', !can);
+    el.classList.toggle('hint', !!best && best.k === k && best.id === id);
+    if (k === 'b') {
+      el.querySelector('.own').textContent = s.owned[+id] || '';
+      el.querySelector('.pr').textContent = '+' + fmt(BUILDINGS[+id].prod * m, true) + ' /s je Stück';
+    }
+  }
+  // Upgrade-Tab-Badge und Tipp
+  const ups = visibleUps(s); const aff = ups.filter((x) => s.cash >= x.cost).length;
+  $('#ubadge').textContent = aff ? aff : '';
+  const tabU = document.querySelector('.tabs [data-tab="u"]'), tabB = document.querySelector('.tabs [data-tab="b"]');
+  tabU.classList.toggle('hint', G.tab === 'b' && !!best && best.k !== 'b' && s.cash >= best.cost);
+  tabB.classList.toggle('hint', G.tab === 'u' && !!best && best.k === 'b' && s.cash >= best.cost);
+  if (ups.length > G.lastUpCount) SFX.unlock();
+  G.lastUpCount = ups.length;
+}
+function buy(el) {
+  const s = G.s; if (!s || G.phase !== 'run') return;
+  const k = el.dataset.k, id = el.dataset.id; if (!k) return;
+  const cost = costOf(k, id);
+  if (s.cash < cost) { el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny'); SFX.deny(); return; }
+  s.cash -= cost;
+  if (k === 'b') { s.owned[+id]++; SFX.buy(); }
+  else if (k === 'c') { s.clicks[id] = 1; SFX.upgrade(); floatText('Klick ×' + CLICK_UPS.find((c) => c.id === id).mult + '!', FW / 2, FH * 0.4, 'big'); }
+  else {
+    const u = UPGRADES.find((x) => x.id === id); s.ups[id] = 1; SFX.upgrade();
+    floatText((s.run === 2 ? '✓ ' : '') + 'Effizienz +' + Math.round(u.bonus * 100) + ' %!', FW / 2, FH * 0.4, s.run === 2 ? 'big safe' : 'big');
+    for (let i = 0; i < 24; i++) spawnPaper(FW / 2, FH * 0.45, 'c');
+    if (s.run === 1) G.pending.push({ at: G.realT + rnd(5, 8), text: '💬 ' + u.comment, cls: 'w' });
+  }
+  G.lastUpCount = visibleUps(s).length;
+  updateShop(); updateHud();
+}
+
+/* ======================================================================
+   HUD, COACH, TICKER
+   ====================================================================== */
+let lastCntTxt = '';
+function updateHud() {
+  const s = G.s; if (!s) return;
+  const t = fmt(s.cash); if (t !== lastCntTxt) { elCnt.textContent = t; lastCntTxt = t; }
+  elRate.textContent = fmt(rateOf(s), true) + ' /s';
+  let e = '🤖 ' + fmt(agentCount(s)) + ' Agenten · Effizienz ×' + fx(upMult(s));
+  if (s.run === 2) e += ' · Governance ×' + fx(govMult(s)) + ' · Vertrauen ×' + fx(trustMult(s));
+  elEff.textContent = e;
+  if (s.run === 2) $('#timer').textContent = '📅 Prüfung in ' + mmss(CFG.RUN2_LEN - G.realT) + ' – du bist vorbereitet';
+  if (s.run === 1) $('#riskbar').firstElementChild.style.width = Math.min(100, s.risk / CFG.RISK_EARLY * 100) + '%';
+}
+function coach() {
+  const s = G.s; let txt = '';
+  if (s.run === 1) {
+    if (G.clicks < 4) txt = '👆 Tippe, um Anträge zu bearbeiten!';
+    else if (s.owned[0] === 0) txt = s.cash >= 15 ? '👇 Kauf deinen ersten KI-Assistenten!' : 'Weiter so … gleich gibt’s Hilfe!';
+    else if (!G.seenUpTip && visibleUps(s).some((x) => s.cash >= x.cost)) txt = '✨ Upgrade verfügbar – Tab „Upgrades“!';
+  } else if (G.realT < 4) txt = '🎓 Deine Governance wirkt – los geht’s!';
+  const c = $('#coach');
+  if (txt) { if (c.textContent !== txt) c.textContent = txt; c.hidden = false; } else c.hidden = true;
+}
+const TK = { el: $('#tk'), track: $('#tktrack'), x: 0, w: 0, tw: 0, queue: [], last: -1 };
+function tkPush(text, cls) { if (cls === 'r') TK.queue.unshift({ text, cls }); else TK.queue.push({ text, cls }); }
+function tkNext() {
+  let m = TK.queue.shift();
+  if (!m) {
+    const pool = G.s && G.s.run === 2 ? NEWS2 : NEWS1; let i;
+    do { i = (Math.random() * pool.length) | 0; } while (pool.length > 1 && i === TK.last);
+    TK.last = i; m = { text: '+++ ' + pool[i] + ' +++', cls: '' };
+  }
+  TK.el.textContent = m.text; TK.el.className = m.cls || '';
+  TK.tw = TK.track.clientWidth; TK.w = TK.el.offsetWidth; TK.x = TK.tw;
+}
+function tkUpdate(dt) {
+  TK.x -= (TK.queue.length ? 120 : 85) * dt;
+  if (TK.x < -TK.w - 10) tkNext();
+  TK.el.style.transform = 'translate(' + TK.x.toFixed(1) + 'px,-50%)';
+}
+
+/* ======================================================================
+   CANVAS: AGENTEN-FELD
+   ====================================================================== */
+const cv = $('#cv'), ctx = cv.getContext('2d'), field = $('#field');
+let FW = 300, FH = 200, DPR = 1, BX = 150, BY = 160;
+const TV = [
+  { r: 5, c: '#b5e89a', sp: 40 },
+  { r: 6.5, c: '#5aaa32', sp: 30, ant: 1 },
+  { r: 8, c: '#fdd98a', sp: 22, ring: 1 },
+  { r: 7, c: '#8ecbff', sp: 26, link: 1 },
+  { r: 2.6, c: '#f5a623', swarm: 1 },
+  { r: 10, c: '#ffffff', sp: 15, glow: 1 }
+];
+const VCAP = [60, 60, 70, 90, 270, 80];
+const agents = [], papers = [];
+function resizeCanvas() {
+  const r = field.getBoundingClientRect(); if (!r.width) return;
+  DPR = Math.min(2, window.devicePixelRatio || 1); FW = r.width; FH = r.height;
+  cv.width = Math.round(FW * DPR); cv.height = Math.round(FH * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const b = $('#clickBtn'); BX = b.offsetLeft + b.offsetWidth / 2; BY = b.offsetTop + b.offsetHeight / 2;
+  if (!b.offsetWidth) { BX = FW / 2; BY = FH - 50; }
+}
+window.addEventListener('resize', () => { if (G.inGame) resizeCanvas(); if (G.phase === 'end') { sizeChart(); drawChart(G.chartP); } });
+if (window.ResizeObserver) new ResizeObserver(() => { if (G.inGame) resizeCanvas(); }).observe(field);
+function pickTarget(a) { a.tx = rnd(14, FW - 14); a.ty = rnd(22, FH - 30); }
+function spawnAgent(t) {
+  const a = { t, x: BX + rnd(-30, 30), y: BY - 20, tx: 0, ty: 0, seed: Math.random(), ph: Math.random() * 6.28, born: G.time,
+    fd: 99, fall: 0, ang: Math.random() * 6.28, rad: rnd(8, 46), grp: (Math.random() * 4) | 0, work: 0, p1: -1, p2: -1 };
+  pickTarget(a); agents.push(a);
+}
+function syncAgents() {
+  const s = G.s; const counts = [0, 0, 0, 0, 0, 0];
+  for (const a of agents) counts[a.t]++;
+  let budget = 8;
+  for (let i = 0; i < 6 && budget > 0; i++) {
+    const want = Math.min(VCAP[i], s.owned[i] * BUILDINGS[i].vis);
+    while (counts[i] < want && budget > 0) { spawnAgent(i); counts[i]++; budget--; }
+  }
+}
+function spawnPaper(x, y, kind, red) {
+  if (papers.length > 380) return;
+  if (kind === 'c') papers.push({ k: 'c', x, y, vx: rnd(-140, 140), vy: rnd(-320, -140), rot: rnd(0, 6), vr: rnd(-9, 9), life: 0, max: rnd(0.9, 1.5), red: !!red });
+  else papers.push({ k: 'w', sx: x, sy: y, ex: FW - 26, ey: 24, p: 0, dur: rnd(0.6, 1.1), x, y, rot: rnd(-0.4, 0.4) });
+}
+function confetti() {
+  const cols = ['#5aaa32', '#fdd98a', '#f5a623', '#ffffff', '#8ecbff'];
+  for (let i = 0; i < 160; i++) papers.push({ k: 'f', x: rnd(0, FW), y: rnd(-60, -5), vx: rnd(-40, 40), vy: rnd(40, 160), rot: rnd(0, 6), vr: rnd(-8, 8), life: 0, max: rnd(2.5, 4), col: cols[i % cols.length] });
+}
+function swarmCenter(g) {
+  const t = G.time;
+  return [FW * (0.5 + 0.34 * Math.sin(t * 0.21 * (g + 1) + g * 1.7)), FH * (0.42 + 0.26 * Math.cos(t * 0.17 * (g + 1.3) + g * 2.3))];
+}
+let workAcc = 0, tickAcc = 0;
+function updateVisuals(dt) {
+  if (G.phase === 'run') syncAgents();
+  const sp = G.slow;
+  // Arbeit: Agenten schicken erledigte Vorgänge ins Postfach
+  if (G.phase === 'run') {
+    workAcc += dt * Math.min(45, 1 + agents.length * 0.22);
+    while (workAcc >= 1 && agents.length) { workAcc -= 1; const a = agents[(Math.random() * agents.length) | 0]; a.work = 1; spawnPaper(a.x, a.y, 'w'); }
+  }
+  const centers = [swarmCenter(0), swarmCenter(1), swarmCenter(2), swarmCenter(3)];
+  let newlyFallen = 0;
+  for (const a of agents) {
+    if (G.phase === 'crash') {
+      if (a.fall < 1 && G.crashT >= a.fd) { const f0 = a.fall; a.fall = Math.min(1, (G.crashT - a.fd) / 0.28); if (f0 === 0) newlyFallen++; }
+      continue;
+    }
+    a.work = Math.max(0, a.work - dt * 3);
+    const tv = TV[a.t];
+    if (tv.swarm) {
+      a.ang += dt * (1.2 + a.seed) * sp;
+      const c = centers[a.grp];
+      const gx = c[0] + Math.cos(a.ang) * a.rad, gy = c[1] + Math.sin(a.ang * 1.3) * a.rad * 0.7;
+      const k = Math.min(1, dt * 3 * (0.3 + sp));
+      a.x += (gx - a.x) * k; a.y += (gy - a.y) * k;
+    } else {
+      const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
+      if (d < 4) pickTarget(a);
+      else { const v = tv.sp * (0.7 + a.seed * 0.6) * sp * dt; a.x += dx / d * v; a.y += dy / d * v; }
+    }
+  }
+  if (newlyFallen) { tickAcc += newlyFallen; }
+  if (tickAcc > 0 && Math.random() < 0.5) { SFX.tick(Math.random()); tickAcc = Math.max(0, tickAcc - 6); }
+  for (let i = papers.length - 1; i >= 0; i--) {
+    const p = papers[i];
+    if (p.k === 'w') { p.p += dt / p.dur; if (p.p >= 1) { papers.splice(i, 1); continue; } const e = p.p * p.p * (3 - 2 * p.p); p.x = p.sx + (p.ex - p.sx) * e; p.y = p.sy + (p.ey - p.sy) * e - Math.sin(p.p * Math.PI) * 40; }
+    else { p.life += dt; if (p.life >= p.max) { papers.splice(i, 1); continue; } p.vy += (p.k === 'f' ? 30 : 600) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; }
+  }
+}
+function render() {
+  ctx.clearRect(0, 0, FW, FH);
+  const s = G.s; if (!s) return;
+  const t = G.time;
+  // Postfach „Erledigt“
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; roundRect(FW - 48, 8, 42, 32, 8); ctx.fill();
+  ctx.font = '700 9px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.textAlign = 'center'; ctx.fillText('ERLEDIGT', FW - 27, 50);
+  ctx.font = '16px system-ui, sans-serif'; ctx.fillText('📥', FW - 27, 30);
+  // Verbindungen (Orchestrator / Netz)
+  ctx.lineWidth = 1; ctx.strokeStyle = s.run === 2 ? 'rgba(181,232,154,.22)' : 'rgba(255,255,255,.16)'; ctx.beginPath();
+  const n = agents.length; let linkCount = 0;
+  for (let i = 0; i < n && linkCount < 240; i++) {
+    const a = agents[i]; if (!(TV[a.t].ring || TV[a.t].link) || a.fall > 0) continue;
+    if (a.p1 < 0 || a.p1 >= n || ((t * 0.5 + a.seed * 7) % 4) < 0.02) { a.p1 = (Math.random() * n) | 0; a.p2 = (Math.random() * n) | 0; }
+    const b = agents[a.p1], c = agents[a.p2];
+    if (b && b.fall === 0) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); linkCount++; }
+    if (TV[a.t].link && c && c.fall === 0) { ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); linkCount++; }
+  }
+  ctx.stroke();
+  // Schwarm-Agenten gebündelt zeichnen
+  ctx.fillStyle = TV[4].c; ctx.beginPath();
+  for (const a of agents) if (a.t === 4 && a.fall === 0) ctx.rect(a.x - 1.6, a.y - 1.6, 3.2, 3.2);
+  ctx.fill();
+  ctx.fillStyle = '#8a8a8a'; ctx.beginPath();
+  for (const a of agents) if (a.t === 4 && a.fall > 0) ctx.rect(a.x - 1.6, a.y - 1.6 + a.fall * 8, 3.2, 3.2);
+  ctx.fill();
+  // Andere Agenten
+  const flagFrac = s.run === 1 ? Math.min(0.38, s.risk / 1300) : 0;
+  for (const a of agents) if (a.t !== 4) drawAgent(a, t);
+  // Warnsignale (Lauf 1) / Prüfsiegel (Lauf 2)
+  if (G.phase !== 'crash') {
+    ctx.font = '800 8px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (const a of agents) {
+      if (a.t === 4) continue; const r = TV[a.t].r;
+      if (s.run === 1 && a.seed < flagFrac && Math.sin(t * 3 + a.seed * 40) > -0.3) {
+        const x = a.x, y = a.y - r - 9;
+        ctx.fillStyle = '#fdd98a'; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 5.5, y + 3.5); ctx.lineTo(x - 5.5, y + 3.5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#2b2b2b'; ctx.fillText('!', x, y + 2.6);
+      } else if (s.run === 2 && a.seed < 0.14) {
+        const x = a.x + r * 0.8, y = a.y - r * 0.8;
+        ctx.fillStyle = '#5aaa32'; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 6.283); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - 1.6, y); ctx.lineTo(x - 0.4, y + 1.3); ctx.lineTo(x + 1.8, y - 1.4); ctx.stroke();
+      }
+    }
+  }
+  // Papiere
+  for (const p of papers) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    if (p.k === 'w') { ctx.globalAlpha = 0.85; ctx.fillStyle = '#fff'; ctx.fillRect(-2.5, -3.2, 5, 6.4); }
+    else if (p.k === 'f') { ctx.globalAlpha = Math.min(1, (p.max - p.life) * 2); ctx.fillStyle = p.col; ctx.fillRect(-3, -2, 6, 4); }
+    else {
+      ctx.globalAlpha = Math.min(1, (p.max - p.life) * 3); ctx.fillStyle = p.red ? '#ffd9d6' : '#fff'; ctx.fillRect(-5, -6.5, 10, 13);
+      ctx.fillStyle = p.red ? '#e0574f' : '#c9c3b6'; ctx.fillRect(-3, -4, 6, 1.2); ctx.fillRect(-3, -1.5, 6, 1.2); ctx.fillRect(-3, 1, 4, 1.2);
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function drawAgent(a, t) {
+  const tv = TV[a.t]; let r = tv.r;
+  const age = t - a.born; if (age < 0.35) r *= 0.3 + 0.7 * Math.sin(age / 0.35 * Math.PI / 2) * 1.15;
+  const fallen = a.fall > 0;
+  const bob = fallen ? 0 : Math.sin(t * 6 + a.ph) * 1.2;
+  ctx.save();
+  ctx.translate(a.x, a.y + r + bob);
+  if (fallen) ctx.rotate(a.fall * Math.PI / 2);
+  ctx.translate(0, -r);
+  const col = fallen ? (a.fall >= 1 ? '#6f6f6f' : '#9a9a9a') : tv.c;
+  if (tv.glow && !fallen) { ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.9, 0, 6.283); ctx.fill(); }
+  if (a.work > 0 && !fallen) { ctx.fillStyle = 'rgba(253,217,138,' + (a.work * 0.5).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(0, 0, r + 4, 0, 6.283); ctx.fill(); }
+  if (tv.ant) { ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r - 4); ctx.stroke(); ctx.fillStyle = fallen ? col : '#e0574f'; ctx.beginPath(); ctx.arc(0, -r - 4.5, 1.6, 0, 6.283); ctx.fill(); }
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
+  if (tv.ring && !fallen) { ctx.strokeStyle = 'rgba(253,217,138,.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, r + 3 + Math.sin(t * 4 + a.ph), 0, 6.283); ctx.stroke(); }
+  if (r >= 4.5) {
+    const ex = r * 0.38, ey = -r * 0.12, er = Math.max(1.2, r * 0.26);
+    if (a.fall >= 1) {
+      ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 1.2; ctx.beginPath();
+      for (const sx of [-ex, ex]) { ctx.moveTo(sx - er, ey - er); ctx.lineTo(sx + er, ey + er); ctx.moveTo(sx + er, ey - er); ctx.lineTo(sx - er, ey + er); }
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-ex, ey, er, 0, 6.283); ctx.arc(ex, ey, er, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#2b2b2b'; const lx = Math.sin(t * 1.3 + a.ph) * er * 0.4;
+      ctx.beginPath(); ctx.arc(-ex + lx, ey, er * 0.5, 0, 6.283); ctx.arc(ex + lx, ey, er * 0.5, 0, 6.283); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function floatText(txt, x, y, cls) {
+  const box = $('#floaters'); if (box.childElementCount > 24) box.firstElementChild.remove();
+  const d = document.createElement('div'); d.className = 'fl' + (cls ? ' ' + cls : ''); d.textContent = txt;
+  d.style.left = x + 'px'; d.style.top = y + 'px'; box.appendChild(d);
+  setTimeout(() => d.remove(), 1700);
+}
+
+/* ======================================================================
+   ENDSCREEN-GRAFIK
+   ====================================================================== */
+const chart = $('#chart'), cctx = chart.getContext('2d'); let CW = 300, CH = 210;
+function sizeChart() {
+  const r = chart.getBoundingClientRect(); if (!r.width) return;
+  const d = Math.min(2, window.devicePixelRatio || 1); CW = r.width; CH = r.height;
+  chart.width = Math.round(CW * d); chart.height = Math.round(CH * d); cctx.setTransform(d, 0, 0, d, 0, 0);
+}
+function drawChart(p) {
+  const c = cctx, h1 = G.hist[0], h2 = G.hist[1];
+  c.clearRect(0, 0, CW, CH);
+  const pad = { l: 54, r: 12, t: 14, b: 24 };
+  const maxT = Math.max(h1.length ? h1[h1.length - 1].t : 1, h2.length ? h2[h2.length - 1].t : 1);
+  let maxR = 10; for (const q of h1) maxR = Math.max(maxR, q.r); for (const q of h2) maxR = Math.max(maxR, q.r);
+  const top = Math.ceil(Math.log10(maxR));
+  const X = (t) => pad.l + t / maxT * (CW - pad.l - pad.r);
+  const Y = (r) => CH - pad.b - Math.log10(Math.max(1, r)) / top * (CH - pad.t - pad.b);
+  c.font = '600 10px system-ui, sans-serif'; c.fillStyle = '#6b6b6b'; c.strokeStyle = '#eee8dc'; c.lineWidth = 1;
+  const step = top > 8 ? 3 : top > 5 ? 2 : 1;
+  c.textAlign = 'right';
+  for (let k = 0; k <= top; k += step) { const y = Y(Math.pow(10, k)); c.beginPath(); c.moveTo(pad.l, y); c.lineTo(CW - pad.r, y); c.stroke(); c.fillText(fmtAxis(k), pad.l - 5, y + 3); }
+  c.textAlign = 'center';
+  for (let s = 0; s <= maxT; s += 60) c.fillText(mmss(s), X(s), CH - 7);
+  const cut = p * maxT;
+  const line = (h, col, w, from, to) => {
+    c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); let started = false;
+    for (let i = 0; i < h.length; i++) {
+      const q = h[i]; if (q.t < from || q.t > to || q.t > cut) continue;
+      if (!started) { c.moveTo(X(q.t), Y(q.r)); started = true; } else c.lineTo(X(q.t), Y(q.r));
+    }
+    c.stroke();
+  };
+  const ct = G.run1 ? G.run1.t : 1e9;
+  line(h1, '#f5a623', 3, 0, ct);
+  line(h1, '#e0574f', 3, ct, 1e9);
+  line(h2, '#5aaa32', 4, 0, 1e9);
+  c.font = '800 11px system-ui, sans-serif';
+  if (cut >= ct && G.run1) { const x = X(ct), y = Y(G.run1.peak); c.fillStyle = '#e0574f'; c.textAlign = 'right'; c.fillText('Prüfung ✖', x - 4, Math.max(pad.t + 8, y - 6)); }
+  if (p >= 1 && G.run2) { const x = X(G.run2.t), y = Y(h2.length ? h2[h2.length - 1].r : 1); c.fillStyle = '#47891f'; c.textAlign = 'right'; c.fillText('Prüfung ✓', x - 2, Math.max(pad.t + 8, y - 8)); }
+}
+
+/* ======================================================================
+   GAME-LOOP (requestAnimationFrame + delta time)
+   ====================================================================== */
+function updateRun(dt) {
+  const s = G.s;
+  stepEcon(s, dt * (s.run === 2 ? CFG.RUN2_TIMESCALE : 1)); G.realT += dt;
+  for (let i = G.pending.length - 1; i >= 0; i--) if (G.realT >= G.pending[i].at) { tkPush(G.pending[i].text, G.pending[i].cls); G.pending.splice(i, 1); }
+  if (s.run === 1) while (G.riskIdx < RISK_MSGS.length && s.risk >= RISK_MSGS[G.riskIdx][0]) { tkPush(RISK_MSGS[G.riskIdx][1], 'w'); G.riskIdx++; }
+  if (s.run === 1 && !G.preWarned && ((G.realT >= CFG.RUN1_MIN_EARLY - 12 && s.risk >= CFG.RISK_EARLY * 0.8) || G.realT >= CFG.RUN1_MAX - 15)) { G.preWarned = true; tkPush('💬 Empfang: „Da ist ein Brief mit Behördensiegel für die Geschäftsführung.“', 'w'); }
+  G.sampleAcc += dt; if (G.sampleAcc >= 1) { G.sampleAcc -= 1; G.hist[s.run - 1].push({ t: G.realT, r: rateOf(s) }); }
+  G.shopAcc += dt; if (G.shopAcc > 0.12) { G.shopAcc = 0; updateShop(); coach(); }
+  updateHud();
+  if (s.run === 1) { if (G.realT >= CFG.RUN1_MAX || (G.realT >= CFG.RUN1_MIN_EARLY && s.risk >= CFG.RISK_EARLY)) startAudit(); }
+  else if (G.realT >= CFG.RUN2_LEN) startAudit();
+}
+let lastTs = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  let dt = (ts - lastTs) / 1000; lastTs = ts;
+  if (!(dt > 0)) dt = 0;
+  dt = Math.min(dt, 0.1) * DEBUG_SPEED;
+  G.time += dt;
+  musicTick();
+  for (let i = 0; i < G.timers.length; i++) if (G.time >= G.timers[i].at) { const f = G.timers[i].fn; G.timers.splice(i, 1); i--; f(); }
+  // Während des Laufs ist Zuschauen Teil des Spiels → längere Frist; Brief/Absturz nie unterbrechen
+  const idleLimit = G.phase === 'run' ? CFG.INACTIVITY * 2 : CFG.INACTIVITY;
+  if (G.phase !== 'intro' && G.phase !== 'letter' && G.phase !== 'crash' && performance.now() - G.lastInput > idleLimit * 1000) { toIntro(); return; }
+  if (G.phase === 'run') updateRun(dt);
+  else if (G.phase === 'crash') updateCrash(dt);
+  else if (G.phase === 'end') {
+    if (G.chartP < 1) { G.chartP = Math.min(1, G.chartP + dt / 2.2); drawChart(G.chartP); }
+    $('#e-auto').textContent = 'Automatischer Neustart in ' + Math.max(0, Math.ceil(CFG.INACTIVITY - (performance.now() - G.lastInput) / 1000)) + ' s';
+  }
+  if (G.inGame) {
+    tkUpdate(dt); updateVisuals(dt); render();
+    G.shake = Math.max(0, G.shake - dt * 22);
+    elGame.style.transform = G.shake > 0.3 ? 'translate(' + rnd(-G.shake, G.shake).toFixed(1) + 'px,' + rnd(-G.shake, G.shake).toFixed(1) + 'px)' : '';
+    G.flash = Math.max(0, G.flash - dt * 1.4); $('#flash').style.opacity = G.flash.toFixed(2);
+  }
+}
+
+/* ======================================================================
+   EINGABEN
+   ====================================================================== */
+function markInput() { G.lastInput = performance.now(); }
+document.addEventListener('pointerdown', markInput, true);
+document.addEventListener('keydown', markInput, true);
+document.querySelectorAll('[data-mute]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); auInit(); setMute(!AU.muted); }));
+$('#startBtn').addEventListener('click', () => { auInit(); startRun(1); });
+$('#againBtn').addEventListener('click', toIntro);
+$('#run2Btn').addEventListener('click', () => { auInit(); startRun(2); });
+$('#govlist').addEventListener('click', (e) => {
+  const b = e.target.closest('.gov'); if (!b) return; const g = GOV.find((x) => x.id === b.dataset.id);
+  if (!g || G.gov[g.id] || G.Kleft < g.cost) return;
+  G.Kleft -= g.cost; G.gov[g.id] = 1; SFX.gov(); renderPrestige();
+  const nb = document.querySelector('.gov[data-id="' + g.id + '"]'); if (nb) nb.classList.add('pop');
+});
+elList.addEventListener('click', (e) => { const el = e.target.closest('button.item'); if (el) buy(el); });
+document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+  G.tab = b.dataset.tab; if (G.tab === 'u') G.seenUpTip = true;
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  G.listKey = ''; updateShop(); elList.scrollTop = 0;
+}));
+function doClick(px, py) {
+  const s = G.s; if (!s || G.phase !== 'run') return;
+  auInit();
+  const v = clickVal(s); earn(s, v); G.clicks++;
+  const now = G.time; G.combo = now - G.lastClick < 0.4 ? G.combo + 1 : 0; G.lastClick = now;
+  SFX.click(G.combo);
+  floatText('+' + fmt(v), px + rnd(-18, 18), py - 10);
+  for (let i = 0; i < 4; i++) spawnPaper(BX + rnd(-30, 30), BY - 30, 'c');
+  const b = $('#clickBtn'); b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 80);
+  const cw = $('#cntw'); cw.classList.remove('pop'); void cw.offsetWidth; cw.classList.add('pop');
+  updateHud();
+}
+$('#clickBtn').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  const r = field.getBoundingClientRect(); doClick(e.clientX - r.left, e.clientY - r.top);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && G.phase === 'run' && !e.repeat) { e.preventDefault(); doClick(BX, BY - 40); }
+});
+document.addEventListener('visibilitychange', () => { if (AU.ctx && !document.hidden && AU.ctx.state === 'suspended') AU.ctx.resume(); });
+
+setMute(false);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

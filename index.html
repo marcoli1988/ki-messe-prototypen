@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lecturio KI-Games – Alle Prototypen</title>
+<!-- Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. -->
+<style>
+:root{--green:#5aaa32;--green-d:#47891f;--green-l:#e7f4df;--yellow:#fdd98a;--orange:#f5a623;--cream:#fff3da;--ink:#2b2b2b;--muted:#6b6b6b;--line:#e6e1d6;--red:#e0574f}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Open Sans","Noto Sans",system-ui,sans-serif;color:var(--ink);background:var(--cream);-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+.wrap{max-width:1120px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));position:relative}
+.deco{position:fixed;pointer-events:none;z-index:0}
+.deco.diamond{width:220px;height:220px;background:var(--yellow);transform:rotate(45deg);right:-90px;top:120px;opacity:.85}
+.deco.tri{width:0;height:0;border-left:200px solid transparent;border-bottom:200px solid var(--green);right:0;bottom:0;opacity:.9}
+.wrap>*{position:relative;z-index:1}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;font-weight:800;font-size:24px;letter-spacing:-.5px}
+.brand .o{display:inline-grid;place-items:center;width:21px;height:21px;border:3px solid var(--green);border-radius:50%;margin-left:1px}
+.brand .o::after{content:"";border-left:6px solid var(--green);border-top:4px solid transparent;border-bottom:4px solid transparent;margin-left:2px}
+.brand small{font-weight:600;font-size:12px;color:var(--muted);margin-left:10px;letter-spacing:0}
+@media (max-width:440px){.brand small{display:none}}
+/* Platz am Seitenende, damit das fixe Deko-Dreieck den Fußtext nicht überdeckt */
+.foot{margin-bottom:150px}
+@media (max-width:640px){.deco.tri{border-left-width:120px;border-bottom-width:120px}.foot{margin-bottom:100px}}
+.count{font-size:13px;font-weight:700;color:var(--green-d);background:var(--green-l);padding:6px 12px;border-radius:99px;white-space:nowrap}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;margin:22px 0 8px;font-weight:800;letter-spacing:-.8px;max-width:760px}
+.rule{width:70px;height:4px;background:var(--green);border-radius:2px;margin:10px 0 14px}
+.lead{font-size:17px;color:#444;margin:0 0 18px;max-width:680px;line-height:1.45}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;position:sticky;top:0;padding:10px 0;background:linear-gradient(var(--cream) 75%,rgba(255,243,218,0));z-index:5}
+.chip{border:2px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:14px;padding:9px 15px;border-radius:99px;cursor:pointer;min-height:44px}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.chip span{opacity:.7;font-weight:600;margin-left:4px}
+section{margin:0 0 26px}
+.sec-h{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.sec-h h2{font-size:21px;margin:0;font-weight:800}
+.sec-h p{margin:0;color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+@media (min-width:980px){.grid.v2{grid-template-columns:1fr 1fr 1fr}.grid.v1{grid-template-columns:repeat(4,1fr)}}
+.card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;text-decoration:none;color:inherit;box-shadow:0 4px 14px rgba(0,0,0,.05);transition:transform .12s,box-shadow .12s;position:relative;overflow:hidden;min-height:100%}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.09)}
+.card:active{transform:scale(.98)}
+.card .hd{display:flex;gap:12px;align-items:center}
+.ic{flex:0 0 54px;height:54px;border-radius:15px;display:grid;place-items:center;font-size:28px;background:var(--cream)}
+.card.dark .ic{background:#1d2a1a}
+.num{position:absolute;right:14px;top:12px;font-size:12px;font-weight:800;color:#c9c2b3}
+.card b{font-size:17px;display:block;line-height:1.2}
+.genre{font-size:12px;color:var(--green-d);font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-top:3px;display:block}
+.pitch{font-size:14px;color:#444;line-height:1.42;margin:10px 0 0}
+.twist{font-size:13px;line-height:1.4;margin:10px 0 0;background:var(--cream);border-radius:10px;padding:8px 10px}
+.twist em{font-style:normal;font-weight:800;color:#b5651d}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:12px}
+.pill{font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:#f3f0e8;color:#555}
+.pill.star{background:var(--yellow);color:#6b4b00}
+.go{position:absolute;right:14px;bottom:12px;color:var(--green);font-size:22px;font-weight:800}
+.card.v1 .pitch{font-size:13.5px}
+.hidden{display:none!important}
+.foot{color:var(--muted);font-size:13px;line-height:1.5;border-top:1px dashed var(--line);padding-top:14px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="deco diamond"></div><div class="deco tri"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">lecturi<span class="o"></span><small>Messe-Prototypen · KI-Unterweisung</small></div>
+    <div class="count">11 Prototypen</div>
+  </div>
+
+  <h1>Welches Spiel bringt den Messestand zum Staunen?</h1>
+  <div class="rule"></div>
+  <p class="lead">Alle bisher entwickelten Spielideen rund um die Lecturio-Unterweisung „KI-Anwendungen im Unternehmen“ – zum schnellen Ausprobieren auf Handy, Tablet oder Desktop.</p>
+
+  <div class="filters" role="tablist">
+    <button class="chip on" data-f="all">Alle <span>11</span></button>
+    <button class="chip" data-f="v2">Story &amp; Wow <span>7</span></button>
+    <button class="chip" data-f="v1">Schnell &amp; Highscore <span>4</span></button>
+    <button class="chip" data-f="fav">⭐ Favoriten <span>2</span></button>
+  </div>
+
+  <section data-sec="v2">
+    <div class="sec-h"><h2>Runde 2 · Story &amp; Wow</h2><p>Komplexere Spiele mit Twist und Aha-Moment, 3–8 Minuten</p></div>
+    <div class="grid v2">
+      <a class="card" data-tags="v2 fav" href="v2/1-freitag-1647/index.html">
+        <span class="num">#1</span>
+        <div class="hd"><div class="ic">🕓</div><div><b>Freitag, 16:47</b><span class="genre">Point &amp; Click</span></div></div>
+        <p class="pitch">Um 17 Uhr muss das Angebot raus. KI-Assistent KAI kennt für jedes Problem eine bequeme Abkürzung …</p>
+        <p class="twist"><em>Twist:</em> Montag, 8:12 – Anruf der Chefin, sechs Schlagzeilen, Rückspulen und ein druckbarer Bußgeldbescheid.</p>
+        <div class="meta"><span class="pill star">⭐ Favorit</span><span class="pill">6–8 Min.</span><span class="pill">Story</span></div>
+      </a>
+      <a class="card" data-tags="v2" href="v2/2-shadow-ai-invasion/index.html">
+        <span class="num">#2</span>
+        <div class="hd"><div class="ic">👻</div><div><b>Shadow AI Invasion</b><span class="genre">Tower Defense</span></div></div>
+        <p class="pitch">Nicht freigegebene KI-Tools stürmen das Firmennetz. Baue Firewalls, Filter und Freigaben auf.</p>
+        <p class="twist"><em>Twist:</em> In Welle 5 kommen die Angreifer von innen – die eigenen Kolleg:innen. Nur Schulung hilft.</p>
+        <div class="meta"><span class="pill">4–5 Min.</span><span class="pill">5 Wellen</span></div>
+      </a>
+      <a class="card" data-tags="v2" href="v2/3-agentic/index.html">
+        <span class="num">#3</span>
+        <div class="hd"><div class="ic">🤖</div><div><b>Agentic</b><span class="genre">Incremental</span></div></div>
+        <p class="pitch">Automatisiere die Musterfirma mit immer mächtigeren KI-Agenten – die Zahlen explodieren.</p>
+        <p class="twist"><em>Twist:</em> Ein Brief, ein Absturz, alles weg. Neustart – diesmal mit Leitplanken.</p>
+        <div class="meta"><span class="pill">ca. 6 Min.</span><span class="pill">Aufstieg &amp; Fall</span></div>
+      </a>
+      <a class="card" data-tags="v2" href="v2/4-vertrau-mir/index.html">
+        <span class="num">#4</span>
+        <div class="hd"><div class="ic">✨</div><div><b>Vertrau mir!</b><span class="genre">Jump &amp; Run</span></div></div>
+        <p class="pitch">KI-Begleiterin NOVA zeigt dir den Weg durchs Büro. Sie hat immer recht. Bis zum Update.</p>
+        <p class="twist"><em>Twist:</em> Halluzinierte Plattformen, eine Faktencheck-Lupe, eine Deepfake-NOVA – und ein Automation-Bias-Report.</p>
+        <div class="meta"><span class="pill">4–5 Min.</span><span class="pill">3 Etagen</span></div>
+      </a>
+      <a class="card" data-tags="v2" href="v2/5-agent-league/index.html">
+        <span class="num">#5</span>
+        <div class="hd"><div class="ic">🏟️</div><div><b>Agent League</b><span class="genre">Asynchroner Autobattler</span></div></div>
+        <p class="pitch">Stelle ein KI-Agenten-Team zusammen: Power-Mods oder Leitplanken? Drei Runden, eine Liga.</p>
+        <p class="twist"><em>Twist:</em> Rogue-Events und ein Audit, das jede fehlende Leitplanke findet. Großbild-Modus mit <code>?screen=1</code>.</p>
+        <div class="meta"><span class="pill">ca. 3 Min.</span><span class="pill">Liga am Stand</span></div>
+      </a>
+      <a class="card" data-tags="v2" href="v2/6-unbemerkt/index.html">
+        <span class="num">#6</span>
+        <div class="hd"><div class="ic">🤫</div><div><b>Unbemerkt</b><span class="genre">Stealth</span></div></div>
+        <p class="pitch">Du bist Pixie, ein nicht freigegebenes Gratis-KI-Tool, und schleichst dich bis in den Serverraum.</p>
+        <p class="twist"><em>Twist:</em> „6 Monate später“ – alle sind geschult und durchschauen jede Tarnung. Die beste Firewall sind Menschen.</p>
+        <div class="meta"><span class="pill">4–5 Min.</span><span class="pill">4 Level</span><span class="pill">Rätsel</span></div>
+      </a>
+      <a class="card dark" data-tags="v2 fav" href="v2/7-phantom/index.html">
+        <span class="num">#7</span>
+        <div class="hd"><div class="ic">💀</div><div><b>PHANTOM.exe</b><span class="genre">Hacking-Rätsel</span></div></div>
+        <p class="pitch">Heute Nacht bist du der Bösewicht: Phishing, Stimm-Klon, Deepfake-Videocall – 250.000 € bis Mitternacht.</p>
+        <p class="twist"><em>Twist:</em> Seitenwechsel ins Opfer – und deine „harmlosen“ Profil-Antworten waren Sicherheitsfragen.</p>
+        <div class="meta"><span class="pill star">⭐ Favorit</span><span class="pill">5–6 Min.</span><span class="pill">2 Twists</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section data-sec="v1">
+    <div class="sec-h"><h2>Runde 1 · Schnell &amp; Highscore</h2><p>Kurze Arcade- und Quiz-Spiele mit lokaler Bestenliste, 60–90 Sekunden</p></div>
+    <div class="grid v1">
+      <a class="card v1" data-tags="v1" href="1-hilfe-oder-haftung/index.html">
+        <div class="hd"><div class="ic">👆</div><div><b>Hilfe oder Haftung?</b><span class="genre">Swipe-Quiz</span></div></div>
+        <p class="pitch">Ist das ein sinnvoller KI-Einsatz oder ein Risiko? Wischen, so schnell du kannst.</p>
+        <div class="meta"><span class="pill">60 Sek.</span><span class="pill">Highscore</span></div>
+      </a>
+      <a class="card v1" data-tags="v1" href="2-daten-firewall/index.html">
+        <div class="hd"><div class="ic">🛡️</div><div><b>Daten-Firewall</b><span class="genre">Arcade</span></div></div>
+        <p class="pitch">Sensible Daten fliegen Richtung KI-Chat – fang sie ab, bevor sie drin sind.</p>
+        <div class="meta"><span class="pill">ca. 60 Sek.</span><span class="pill">Highscore</span></div>
+      </a>
+      <a class="card v1" data-tags="v1" href="3-halluzinations-detektiv/index.html">
+        <div class="hd"><div class="ic">🔍</div><div><b>Halluzinations-Detektiv</b><span class="genre">Suchbild</span></div></div>
+        <p class="pitch">Finde die erfundenen Fakten und KI-Fallen in einem scheinbar perfekten KI-Text.</p>
+        <div class="meta"><span class="pill">ca. 90 Sek.</span><span class="pill">Highscore</span></div>
+      </a>
+      <a class="card v1" data-tags="v1" href="4-ki-beauftragte/index.html">
+        <div class="hd"><div class="ic">💬</div><div><b>KI-Beauftragte:r für 90 Sek.</b><span class="genre">Management-Simulation</span></div></div>
+        <p class="pitch">Anfragen der Kolleg:innen prasseln herein: freigeben oder stoppen? Compliance vs. Produktivität.</p>
+        <div class="meta"><span class="pill">90 Sek.</span><span class="pill">Highscore</span></div>
+      </a>
+    </div>
+  </section>
+
+  <p class="foot">Prototyp-Stand · Alle Inhalte (insb. rechtliche Angaben zu EU AI Act, DSGVO und Bußgeldern) sind Entwürfe und müssen fachlich von Compliance/Legal geprüft werden. Fiktive Firma „Musterfirma GmbH“. Highscores aus Runde 1 werden nur lokal auf diesem Gerät gespeichert.</p>
+</div>
+
+<script>
+// Filter-Chips; Auswahl per URL-Hash merkbar (#v2, #v1, #fav)
+const chips = document.querySelectorAll('.chip');
+function applyFilter(f){
+  chips.forEach(c => c.classList.toggle('on', c.dataset.f === f));
+  document.querySelectorAll('.card').forEach(card => {
+    const tags = card.dataset.tags.split(' ');
+    card.classList.toggle('hidden', !(f === 'all' || tags.includes(f)));
+  });
+  document.querySelectorAll('section').forEach(sec => {
+    sec.classList.toggle('hidden', !sec.querySelector('.card:not(.hidden)'));
+  });
+  history.replaceState(null, '', f === 'all' ? location.pathname : '#' + f);
+}
+chips.forEach(c => c.addEventListener('click', () => applyFilter(c.dataset.f)));
+const h = location.hash.slice(1);
+if (['v1', 'v2', 'fav'].includes(h)) applyFilter(h);
+</script>
+</body>
+</html>

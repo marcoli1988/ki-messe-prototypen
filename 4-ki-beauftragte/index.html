@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>KI-Beauftragte:r für 90 Sekunden – Lecturio</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  #game { padding: 0; background: #f4f5f7; }
+  .top { background: #fff; padding: 12px 14px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.06); z-index: 2; }
+  .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .meter .lbl { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+  .meter .bar { height: 12px; background: var(--line); border-radius: 6px; overflow: hidden; }
+  .meter .bar > div { height: 100%; transition: width .4s, background .4s; }
+  .meter.c .bar > div { background: var(--green); }
+  .meter.p .bar > div { background: var(--orange); }
+  .meter .bar > div.low { background: var(--red) !important; }
+  .chat { flex: 1; overflow-y: auto; padding: 12px 12px 4px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
+  .msg { max-width: 86%; padding: 10px 12px; border-radius: 16px; line-height: 1.4; font-size: 15px; animation: msgIn .2s ease-out; }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } }
+  .msg.in { background: #fff; border-top-left-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .msg.in .from { font-size: 12px; font-weight: 700; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-bottom: 3px; }
+  .msg.in .from .av { font-size: 18px; }
+  .msg.in.active { outline: 2px solid var(--orange); }
+  .msg.out { align-self: flex-end; background: #dcf1d0; border-top-right-radius: 4px; }
+  .msg.out.v { background: #fde2df; }
+  .msg.out.a { background: #fdebc8; }
+  .msg.tip { align-self: center; max-width: 94%; background: var(--cream); font-size: 13px; border-radius: 12px; border-left: 4px solid var(--green); }
+  .msg.tip.bad { border-left-color: var(--red); }
+  .msg.tip .delta { display: block; margin-top: 4px; font-weight: 700; font-size: 12px; color: var(--muted); }
+  .msg.sys { align-self: center; background: none; color: var(--muted); font-size: 12px; font-weight: 600; padding: 2px; }
+  .typing { align-self: flex-start; background: #fff; padding: 10px 14px; border-radius: 16px; font-size: 20px; letter-spacing: 2px; color: var(--muted); }
+  .dock { background: #fff; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 10px rgba(0,0,0,.06); z-index: 2; }
+  .reqtimer { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
+  .reqtimer > div { height: 100%; background: var(--orange); width: 100%; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .choices button { border: 0; border-radius: 14px; padding: 12px 4px; font-family: inherit; font-weight: 800; font-size: 14px; cursor: pointer; line-height: 1.2; color: #fff; }
+  .choices button span { display: block; font-size: 22px; }
+  .choices .f { background: var(--green); box-shadow: 0 4px 0 var(--green-d); }
+  .choices .a { background: var(--orange); box-shadow: 0 4px 0 #c07f12; }
+  .choices .v { background: var(--red); box-shadow: 0 4px 0 #a83d37; }
+  .choices button:active { transform: translateY(3px); box-shadow: none; }
+  .choices.off button { opacity: .4; pointer-events: none; }
+  .newspaper { background: #fbfaf6; border: 1px solid #d8d3c5; border-radius: 6px; padding: 14px 16px; font-family: Georgia, "Times New Roman", serif; margin: 10px 0; }
+  .newspaper .mast { font-weight: 700; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; border-bottom: 2px solid #333; padding-bottom: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .newspaper h3 { font-size: 22px; margin: 4px 0 6px; line-height: 1.2; }
+  .newspaper p { margin: 0; font-size: 14px; color: #555; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section class="screen active" id="start">
+    <div class="deco diamond"></div><div class="deco tri"></div>
+    <div class="topbar"><div class="brand">lecturi<span class="o"></span></div><a class="back" href="../index.html">Alle Spiele</a></div>
+    <span class="tag" style="margin-top:22px;align-self:flex-start">Für Entscheider:innen</span>
+    <h1>KI-Beauftragte:r für 90 Sekunden</h1>
+    <div class="rule"></div>
+    <p class="lead">Glückwunsch zur Beförderung! Ab sofort entscheidest du, wie die Musterfirma GmbH KI einsetzt. Die Kolleg:innen schreiben schon …</p>
+    <div class="howto">
+      <b>So geht's – 12 Anfragen:</b>
+      <ul>
+        <li>✅ <b>Freigeben</b> · ⚠️ <b>Mit Auflage</b> · 🚫 <b>Verbieten</b></li>
+        <li>🛡️ <b>Compliance</b> und 🚀 <b>Produktivität</b> im Gleichgewicht halten – fällt einer auf 0, ist Schluss</li>
+        <li>Wer alles verbietet, bremst die Firma aus. Wer alles freigibt, riskiert Bußgelder.</li>
+        <li>⏳ Zu lange gezögert? Dann macht's der/die Kolleg:in einfach selbst …</li>
+      </ul>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="startBtn">Postfach öffnen</button>
+    <div class="card-box" style="margin-top:14px"><b>🏆 Top 5</b><div id="startLB"></div></div>
+  </section>
+
+  <section class="screen noscroll" id="game">
+    <div class="top">
+      <div class="hud"><span class="pill" id="reqNo">Anfrage 1/12</span><span class="score" id="score">0</span></div>
+      <div class="meters">
+        <div class="meter c"><div class="lbl"><span>🛡️ Compliance</span><span id="cVal">60</span></div><div class="bar"><div id="cBar"></div></div></div>
+        <div class="meter p"><div class="lbl"><span>🚀 Produktivität</span><span id="pVal">60</span></div><div class="bar"><div id="pBar"></div></div></div>
+      </div>
+    </div>
+    <div class="chat" id="chat"></div>
+    <div class="dock">
+      <div class="reqtimer"><div id="reqTimer"></div></div>
+      <div class="choices off" id="choices">
+        <button class="f" data-c="F"><span>✅</span>Freigeben</button>
+        <button class="a" data-c="A"><span>⚠️</span>Mit Auflage</button>
+        <button class="v" data-c="V"><span>🚫</span>Verbieten</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="end"><div id="endContent"></div></section>
+</div>
+
+<script src="../shared/common.js"></script>
+<script>
+const GAME_ID = "ki-beauftragte";
+const N_REQ = 12, REQ_TIME = 15;
+const LABEL = { F: "Freigeben", A: "Mit Auflage", V: "Verbieten" };
+/* Effekte je nach bester Antwort (best) und gewählter Antwort: [Compliance, Produktivität, Punkte] */
+const FX = {
+  F: { F: [0, 12, 100], A: [0, 3, 40], V: [0, -15, 0] },
+  A: { F: [-20, 10, 0], A: [5, 10, 100], V: [0, -12, 30] },
+  V: { F: [-35, 5, 0], A: [-20, 5, 0], V: [8, 0, 100] },
+};
+/* Anfragen – Entwürfe, fachlich prüfen lassen */
+const REQS = [
+  { who: "Petra", dept: "Assistenz", av: "👩‍💼", best: "F", msg: "Darf ich mir von der KI Formulierungsvorschläge für die Einladung zur Weihnachtsfeier machen lassen?", e: "Keine sensiblen Daten, kaum Risiko – hier darf KI einfach helfen." },
+  { who: "Felix", dept: "Controlling", av: "👨‍💻", best: "F", msg: "Ich lass mir von der KI eine Gliederung für die Quartalspräsentation vorschlagen – die Zahlen trage ich selbst ein. Ok?", e: "Sinnvoller, unkritischer Einsatz." },
+  { who: "Ben", dept: "Kommunikation", av: "🧑‍🎤", best: "F", msg: "Kann ich unsere bereits veröffentlichte Pressemitteilung mit unserem freigegebenen KI-Tool ins Englische übersetzen?", e: "Öffentlicher Inhalt + freigegebenes Tool = passt." },
+  { who: "Lena", dept: "Marketing", av: "👩‍🎨", best: "F", msg: "Wir wollen mit der KI Ideen für Social-Media-Posts brainstormen. Geht das?", e: "Ideenfindung ist ein klassischer, risikoarmer KI-Einsatz." },
+  { who: "Tom", dept: "Projektleitung", av: "🧑‍🔧", best: "F", msg: "Darf ich meine Meeting-Notizen – ohne Namen – von der KI strukturieren lassen?", e: "Ohne personenbezogene Daten unkritisch." },
+  { who: "Sandra", dept: "Vertrieb", av: "👩‍💼", best: "A", msg: "Darf ich unsere Kundenliste in einen KI-Chatbot laden, um Mails zu personalisieren?", au: "nur im freigegebenen Firmen-Tool und nur mit den nötigsten Daten.", e: "Personenbezogene Daten nur mit freigegebenem Tool, Rechtsgrundlage und Datensparsamkeit." },
+  { who: "Jonas", dept: "HR", av: "🧑‍💼", best: "A", msg: "Wir wollen ein Tool, das Bewerbungen automatisch vorsortiert.", au: "nur mit menschlicher Aufsicht, Dokumentation und Einbindung des Betriebsrats.", e: "KI im Recruiting ist Hochrisiko – möglich, aber mit strengen Pflichten." },
+  { who: "Lena", dept: "Marketing", av: "👩‍🎨", best: "A", msg: "Ich hab ein KI-Video gemacht, in dem unser Chef die Kunden begrüßt. Posten wir das?", au: "nur mit seinem Einverständnis und klarer KI-Kennzeichnung.", e: "Täuschend echte KI-Inhalte müssen gekennzeichnet werden." },
+  { who: "Tim", dept: "Kundenservice", av: "🧑‍💻", best: "A", msg: "Wir wollen einen KI-Chatbot auf unserer Website einsetzen.", au: "Kund:innen müssen erkennen, dass sie mit einer KI chatten.", e: "Transparenzpflicht nach KI-Verordnung." },
+  { who: "Nina", dept: "Einkauf", av: "👩‍🔬", best: "A", msg: "Ein KI-Anbieter will uns sein Tool verkaufen – einen Vertrag zur Datenverarbeitung gibt's nicht. Unterschreiben?", au: "erst mit Auftragsverarbeitungsvertrag und Prüfung durch den Datenschutz.", e: "Ohne AV-Vertrag keine Verarbeitung personenbezogener Daten." },
+  { who: "Jonas", dept: "HR", av: "🧑‍💼", best: "A", msg: "Die KI hat ein Arbeitszeugnis geschrieben. Kann ich's direkt unterschreiben lassen?", au: "erst nach sorgfältiger menschlicher Prüfung.", e: "Die Verantwortung bleibt beim Menschen – KI-Texte können Fehler und Bias enthalten." },
+  { who: "Carla", dept: "Teamleitung", av: "👩‍🏫", best: "A", msg: "Mein Team soll ab Montag KI nutzen – für Schulungen haben wir aber keine Zeit.", au: "nach einer kurzen KI-Unterweisung für alle.", e: "Art. 4 KI-Verordnung: KI-Kompetenz ist Pflicht. (Die Lecturio-Unterweisung dauert nur 40 Minuten 😉)" },
+  { who: "Sandra", dept: "Vertrieb", av: "👩‍💼", best: "A", msg: "Kann die KI Angebote kalkulieren und direkt an Kunden schicken – ohne dass jemand drüberschaut?", au: "nur mit menschlicher Freigabe vor dem Versand.", e: "Menschliche Aufsicht verhindert teure Halluzinationen." },
+  { who: "Murat", dept: "IT", av: "👨‍🔧", best: "V", msg: "Ein Anbieter bietet Emotionserkennung per Webcam für unsere Callcenter-Mitarbeitenden an.", e: "Emotionserkennung am Arbeitsplatz ist nach der KI-Verordnung verboten." },
+  { who: "Dr. Berg", dept: "Geschäftsführung", av: "🧔", best: "V", msg: "Können wir Mitarbeitende per KI nach ihrem Verhalten – auch privat auf Social Media – bewerten und ranken?", e: "Social Scoring ist verboten – und ein massiver Datenschutzverstoß." },
+  { who: "Murat", dept: "Sicherheit", av: "👨‍🔧", best: "V", msg: "Eine Firma bietet Gesichtserkennung an – die Datenbank stammt aus massenhaft im Internet gesammelten Fotos.", e: "Ungezieltes Sammeln von Gesichtsbildern aus dem Internet ist verboten." },
+  { who: "Kai", dept: "Marketing", av: "🧑‍🎨", best: "V", msg: "Die KI soll Senior:innen gezielt unter Kaufdruck setzen und ihre Unsicherheit ausnutzen.", e: "KI, die Schwächen bestimmter Gruppen manipulativ ausnutzt, ist verboten." },
+];
+
+let queue, qi, C, P, pts, timer, tLeft, waiting, log;
+const $ = Lec.$;
+const chat = $("#chat");
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+function pickQueue() {
+  const by = b => Lec.shuffle(REQS.filter(r => r.best === b));
+  return Lec.shuffle([...by("F").slice(0, 4), ...by("A").slice(0, 4), ...by("V").slice(0, 4)]);
+}
+
+function start() {
+  queue = pickQueue(); qi = 0; C = 60; P = 60; pts = 0; log = [];
+  chat.innerHTML = "";
+  Lec.show("game");
+  updateHud();
+  addMsg("sys", "Du bist jetzt KI-Beauftragte:r der Musterfirma GmbH");
+  nextReq();
+}
+
+function clamp(v) { return Math.max(0, Math.min(100, v)); }
+function totalScore() { return Math.round(pts + (C + P) * 3); }
+function updateHud() {
+  $("#reqNo").textContent = `Anfrage ${Math.min(qi + 1, N_REQ)}/${N_REQ}`;
+  $("#score").textContent = Math.round(pts).toLocaleString("de-DE");
+  for (const [v, b, t] of [[C, "#cBar", "#cVal"], [P, "#pBar", "#pVal"]]) {
+    $(b).style.width = v + "%"; $(b).classList.toggle("low", v < 25); $(t).textContent = v;
+  }
+}
+
+function addMsg(cls, html) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls; d.innerHTML = html;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+
+async function nextReq() {
+  if (qi >= N_REQ || C <= 0 || P <= 0) return end();
+  updateHud();
+  const r = queue[qi];
+  const typing = document.createElement("div"); typing.className = "typing"; typing.textContent = "•••";
+  chat.appendChild(typing); chat.scrollTop = chat.scrollHeight;
+  await wait(650);
+  typing.remove();
+  r.el = addMsg("in active", `<div class="from"><span class="av">${r.av}</span>${r.who} · ${r.dept}</div>${r.msg}`);
+  waiting = true; $("#choices").classList.remove("off");
+  tLeft = REQ_TIME;
+  const t0 = performance.now();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    tLeft = REQ_TIME - (performance.now() - t0) / 1000;
+    $("#reqTimer").style.width = Math.max(0, tLeft / REQ_TIME * 100) + "%";
+    if (tLeft <= 0) answer(null);
+  }, 100);
+}
+
+async function answer(choice) {
+  if (!waiting) return;
+  waiting = false; clearInterval(timer);
+  $("#choices").classList.add("off");
+  const r = queue[qi];
+  r.el.classList.remove("active");
+  const timedOut = choice === null;
+  if (timedOut) {
+    addMsg("sys", `⏳ Keine Antwort … ${r.who} macht's einfach selbst.`);
+    choice = "F";
+  } else {
+    const txt = { F: "✅ Passt, leg los!", A: `⚠️ Ja, aber ${r.au || "nur nach Prüfung durch Datenschutz und IT."}`, V: "🚫 Nein, das geht so nicht." }[choice];
+    addMsg("out " + choice.toLowerCase(), txt);
+  }
+  const [dc, dp, base] = FX[r.best][choice];
+  const correct = choice === r.best && !timedOut;
+  const bonus = correct ? Math.round(Math.max(0, tLeft) * 5) : 0;
+  C = clamp(C + dc); P = clamp(P + dp); pts += (timedOut ? 0 : base) + bonus;
+  log.push({ r, choice: timedOut ? null : choice, correct });
+  await wait(350);
+  const delta = [dc ? `🛡️ ${dc > 0 ? "+" : ""}${dc}` : "", dp ? `🚀 ${dp > 0 ? "+" : ""}${dp}` : ""].filter(Boolean).join(" · ");
+  addMsg("tip" + (correct ? "" : " bad"),
+    `📘 ${correct ? "<b>Richtig!</b> " : timedOut ? `<b>Zu langsam!</b> Richtig wäre: ${LABEL[r.best]} – ` : `<b>Besser: ${LABEL[r.best]}</b> – `}${r.e}${delta ? `<span class="delta">${delta}</span>` : ""}`);
+  correct ? Lec.vibrate(15) : Lec.vibrate([50, 30, 50]);
+  qi++;
+  updateHud();
+  await wait(correct ? 1100 : 2000);
+  nextReq();
+}
+
+document.querySelectorAll("#choices button").forEach(b => b.addEventListener("click", () => answer(b.dataset.c)));
+
+function headline() {
+  if (C <= 0) return ["Bußgeldbescheid! Musterfirma verstößt gegen KI-Verordnung", "Aufsichtsbehörde prüft verbotene KI-Praktiken und Datenpannen."];
+  if (P <= 0) return ["Musterfirma verschläft den KI-Wandel", "Frustrierte Mitarbeitende nutzen heimlich Schatten-KI – die Konkurrenz zieht davon."];
+  if (C >= 60 && P >= 60) return ["Musterfirma: produktiv UND rechtssicher mit KI", "Branche staunt über vorbildliche KI-Governance – ganz ohne Bußgeld."];
+  if (C < 40) return ["Datenpanne bei Musterfirma", "Aufsicht prüft den KI-Einsatz – Image angekratzt."];
+  if (P < 40) return ["Musterfirma: Compliance top, Tempo flop", "Regeln eingehalten, aber Chancen der KI verschenkt."];
+  return ["Musterfirma auf gutem Weg", "Solide KI-Strategie – mit Luft nach oben."];
+}
+
+function end() {
+  clearInterval(timer);
+  const [h, sub] = headline();
+  const ok = log.filter(l => l.correct).length;
+  const wrong = log.filter(l => !l.correct);
+  const details = `
+    <div class="newspaper"><div class="mast"><span>Wirtschafts-Kurier</span><span>${new Date().toLocaleDateString("de-DE")}</span></div><h3>${h}</h3><p>${sub}</p></div>
+    <div class="card-box bars"><b>${ok} von ${log.length} Entscheidungen optimal</b>
+      <div class="small muted">${Math.round(pts)} Entscheidungspunkte + ${(C + P) * 3} Bonus für den Firmenzustand</div>
+      <div class="row"><span class="lbl">🛡️ Compliance</span><span class="bar"><div class="${C < 40 ? "weak" : ""}" style="width:${C}%"></div></span><span class="val">${C}</span></div>
+      <div class="row"><span class="lbl">🚀 Produktivität</span><span class="bar"><div class="${P < 40 ? "weak" : ""}" style="width:${P}%"></div></span><span class="val">${P}</span></div>
+    </div>
+    ${wrong.length ? `<div class="card-box"><b>Hier wäre mehr drin gewesen</b>${wrong.map(l => `<div class="mistake"><b>${l.r.dept}: ${l.r.msg}</b>Deine Wahl: ${l.choice ? LABEL[l.choice] : "keine Antwort"} · Besser: ${LABEL[l.r.best]}. ${l.r.e}</div>`).join("")}</div>` : ""}`;
+  Lec.show("end");
+  Lec.renderEnd($("#endContent"), {
+    gameId: GAME_ID, score: totalScore(),
+    headline: "Deine Amtszeit ist vorbei 🗞️",
+    detailsHTML: details,
+    ctaTitle: "KI-Governance braucht kompetente Teams.",
+    ctaText: "Mit der Lecturio-Unterweisung „KI-Anwendungen im Unternehmen“ und der Führungskräfte-Version „KI-Verordnung“ kennen Mitarbeitende und Führungskräfte Risikoklassen, Verbote und Pflichten – inkl. Nachweis nach Art. 4 KI-Verordnung.",
+    onReplay: start,
+  });
+}
+
+$("#startBtn").addEventListener("click", start);
+Lec.renderLB($("#startLB"), GAME_ID, -1, 5);
+</script>
+</body>
+</html>

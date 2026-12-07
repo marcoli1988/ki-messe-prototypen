@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Hilfe oder Haftung? – Lecturio</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  #game { padding-bottom: 14px; }
+  .stage { position: relative; flex: 1; display: grid; place-items: center; margin: 6px 0; min-height: 300px; }
+  .scard {
+    position: relative; width: min(80%, 400px); min-height: 280px; background: #fff; border-radius: 22px;
+    box-shadow: var(--shadow); border: 1px solid var(--line); padding: 22px 22px 18px; display: flex; flex-direction: column;
+    touch-action: none; cursor: grab; will-change: transform;
+  }
+  .scard.fly { transition: transform .35s ease-in, opacity .35s; }
+  .scard.back-anim { transition: transform .25s ease-out; }
+  .scard .chap { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+  .scard .txt { font-size: 21px; font-weight: 700; line-height: 1.35; margin: 14px 0; flex: 1; display: flex; align-items: center; }
+  .scard .hint { font-size: 13px; color: var(--muted); text-align: center; }
+  .scard .stamp { position: absolute; top: 18px; padding: 6px 12px; border: 4px solid; border-radius: 10px; font-weight: 800; font-size: 20px; opacity: 0; text-transform: uppercase; }
+  .scard .stamp.l { left: 16px; color: var(--red); border-color: var(--red); transform: rotate(-12deg); }
+  .scard .stamp.r { right: 16px; color: var(--green); border-color: var(--green); transform: rotate(12deg); }
+  .scard.risk { border: 2px dashed var(--orange); }
+  .scard .zweck { background: var(--yellow); color: #6b4a00; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 99px; align-self: flex-start; margin-top: 6px; }
+  .dirlbl { position: absolute; font-weight: 800; font-size: 13px; padding: 6px 10px; border-radius: 99px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.1); z-index: 5; opacity: 0; transition: opacity .2s, transform .15s; cursor: pointer; }
+  .risk-mode .dirlbl { opacity: 1; }
+  .risk-mode .scard { width: 56%; min-height: 300px; padding: 16px 14px 12px; }
+  .risk-mode .scard .txt { font-size: 18px; }
+  .dirlbl.l, .dirlbl.r { max-width: 76px; text-align: center; font-size: 11.5px; line-height: 1.25; padding: 8px 6px; border-radius: 12px; }
+  .dirlbl.hot { transform: scale(1.15); background: var(--orange); color: #fff; }
+  .dirlbl.t { top: -4px; left: 50%; transform: translateX(-50%); }
+  .dirlbl.t.hot { transform: translateX(-50%) scale(1.15); }
+  .dirlbl.b { bottom: -4px; left: 50%; transform: translateX(-50%); }
+  .dirlbl.b.hot { transform: translateX(-50%) scale(1.15); }
+  .dirlbl.l { left: -2px; top: 50%; transform: translateY(-50%); }
+  .dirlbl.l.hot { transform: translateY(-50%) scale(1.15); }
+  .dirlbl.r { right: -2px; top: 50%; transform: translateY(-50%); }
+  .dirlbl.r.hot { transform: translateY(-50%) scale(1.15); }
+  .answers { display: flex; gap: 12px; }
+  .answers button { flex: 1; border: 0; border-radius: 16px; padding: 16px 8px; font-size: 18px; font-weight: 800; color: #fff; cursor: pointer; font-family: inherit; }
+  .answers .no { background: var(--red); box-shadow: 0 4px 0 #a83d37; }
+  .answers .yes { background: var(--green); box-shadow: 0 4px 0 var(--green-d); }
+  .answers button:active { transform: translateY(3px); box-shadow: none; }
+  .risk-mode .answers { visibility: hidden; }
+  .shields { letter-spacing: 2px; }
+  .shields .lost { filter: grayscale(1); opacity: .3; }
+  .combo { color: var(--orange); }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 13px; margin-top: 6px; }
+  .legend span { background: #fff; border-radius: 8px; padding: 6px 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- START -->
+  <section class="screen active" id="start">
+    <div class="deco diamond"></div><div class="deco tri"></div>
+    <div class="topbar"><div class="brand">lecturi<span class="o"></span></div><a class="back" href="../index.html">Alle Spiele</a></div>
+    <span class="tag" style="margin-top:22px;align-self:flex-start">KI-Kompetenz-Check</span>
+    <h1>Hilfe oder Haftung?</h1>
+    <div class="rule"></div>
+    <p class="lead">Zwischen hilfreicher KI und ernstem Problem liegen oft nur Sekunden. Wie sicher entscheidest du?</p>
+    <div class="howto">
+      <b>So geht's – 60 Sekunden:</b>
+      <ul>
+        <li>👉 Wisch nach <b>rechts</b> = <span style="color:var(--green-d);font-weight:700">Hilfe</span> (ok so)</li>
+        <li>👈 Wisch nach <b>links</b> = <span style="color:var(--red);font-weight:700">Haftung</span> (Verstoß / Risiko)</li>
+        <li>⚠️ <b>Risikoklassen-Karten:</b> in eine von 4 Richtungen wischen</li>
+        <li>🔥 Serien geben Multiplikator · 🛡️ 3 Haftungsschilde</li>
+      </ul>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="startBtn">Los geht's</button>
+    <div class="card-box" style="margin-top:14px"><b>🏆 Top 5 heute</b><div id="startLB"></div></div>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen noscroll" id="game">
+    <div class="hud">
+      <span class="pill shields" id="shields"></span>
+      <span class="pill combo" id="combo">x1</span>
+      <span class="score" id="score">0</span>
+    </div>
+    <div class="timerbar" id="timerbar"><div></div></div>
+    <div class="stage" id="stage">
+      <div class="dirlbl t" data-dir="up">🚫 Verboten</div>
+      <div class="dirlbl l" data-dir="left">🔶<br>Hoch&shy;risiko</div>
+      <div class="dirlbl r" data-dir="right">💬<br>Transparenz&shy;pflicht</div>
+      <div class="dirlbl b" data-dir="down">✅ Minimal</div>
+    </div>
+    <div class="answers">
+      <button class="no" id="btnNo">👈 Haftung</button>
+      <button class="yes" id="btnYes">Hilfe 👉</button>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section class="screen" id="end"><div id="endContent"></div></section>
+</div>
+
+<script src="../shared/common.js"></script>
+<script>
+const GAME_ID = "hilfe-oder-haftung";
+const DURATION = 60;
+const RISK_DIRS = { up: "verboten", left: "hoch", right: "transparenz", down: "minimal" };
+const RISK_LABEL = { verboten: "Verboten", hoch: "Hochrisiko", transparenz: "Transparenzpflicht", minimal: "Minimales Risiko" };
+
+/* Karten – a: "hilfe" | "haftung" ; Risikokarten: risk: verboten|hoch|transparenz|minimal
+   HINWEIS: Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. */
+const CARDS = [
+  // k1 – Warum der EU AI Act wichtig ist
+  { k: "k1", t: "Chef: „Die KI-Verordnung betrifft uns nicht – wir entwickeln keine KI, wir nutzen sie nur.“", a: "haftung", e: "Auch Betreiber, die KI nur nutzen, haben Pflichten – z. B. KI-Kompetenz nach Art. 4." },
+  { k: "k1", t: "Ihr dokumentiert, welche Mitarbeitenden für die KI-Nutzung geschult wurden.", a: "hilfe", e: "Genau so: KI-Kompetenz sicherstellen und nachweisen können." },
+  { k: "k1", t: "„KI-Schulung? Unnötig – ChatGPT bedient sich doch von selbst.“", a: "haftung", e: "Art. 4 verlangt ausreichende KI-Kompetenz aller, die mit KI arbeiten." },
+  // k2 – Sicheres Prompten
+  { k: "k2", t: "Du kopierst eine Kundenliste mit Namen und E-Mails in ein öffentliches KI-Tool, um Serienmails zu schreiben.", a: "haftung", e: "Personenbezogene Daten gehören nicht in öffentliche KI-Tools (DSGVO)." },
+  { k: "k2", t: "Du entfernst Namen und Kontaktdaten, bevor du Umfrageergebnisse von der KI auswerten lässt.", a: "hilfe", e: "Anonymisieren vor dem Prompten – vorbildlich." },
+  { k: "k2", t: "Damit die KI den Fehler findet, fügst du die Zugangsdaten zur Datenbank in den Prompt ein.", a: "haftung", e: "Passwörter & Zugangsdaten niemals in einen Prompt." },
+  { k: "k2", t: "Du lässt dir von der KI eine Gliederung für deine Präsentation vorschlagen.", a: "hilfe", e: "Unkritischer, sinnvoller Einsatz." },
+  { k: "k2", t: "Du lädst den vertraulichen Entwurf eines Übernahmevertrags in ein kostenloses KI-Tool.", a: "haftung", e: "Geschäftsgeheimnisse verlassen so das Unternehmen." },
+  { k: "k2", t: "Du nutzt das von der IT freigegebene Firmen-KI-Tool für eine interne Zusammenfassung.", a: "hilfe", e: "Freigegebene Tools sind der richtige Weg." },
+  // k4 – Chancen & Risiken
+  { k: "k4", t: "Die KI nennt eine Studie mit „87 % mehr Umsatz“ – du packst sie ungeprüft auf Folie eins.", a: "haftung", e: "KI halluziniert Quellen. Immer prüfen!" },
+  { k: "k4", t: "Du prüfst die Quellen, die dir die KI nennt, bevor du sie zitierst.", a: "hilfe", e: "Genau richtig – du bleibst verantwortlich." },
+  { k: "k4", t: "Die KI übersetzt dir eine interne Mail vor, du liest drüber und passt an.", a: "hilfe", e: "KI als Assistenz, Mensch prüft – perfekt." },
+  { k: "k4", t: "Die KI-Antwort klingt so überzeugend – nachrechnen ist überflüssig.", a: "haftung", e: "Klassischer Automation Bias." },
+  // k5 – Ethik & Recht
+  { k: "k5", t: "Du postest ein täuschend echtes KI-Foto vom CEO auf LinkedIn – ohne Hinweis.", a: "haftung", e: "Deepfakes müssen als KI-generiert gekennzeichnet werden." },
+  { k: "k5", t: "Die KI entwirft ein Werbebild mit dem Logo eines Wettbewerbers – ab in die Kampagne.", a: "haftung", e: "Marken- und Urheberrecht gelten auch für KI-Output." },
+  { k: "k5", t: "Du hakst nach, warum ein KI-Tool Bewerbende über 50 systematisch schlechter bewertet.", a: "hilfe", e: "Bias erkennen und hinterfragen – vorbildlich." },
+  { k: "k5", t: "Auf eurer Website wird angezeigt, dass Kund:innen mit einem KI-Chatbot schreiben.", a: "hilfe", e: "Transparenz – so verlangt es die KI-Verordnung." },
+  // k6 – Handlungsempfehlungen & Richtlinien
+  { k: "k6", t: "Du installierst ein neues KI-Browser-Plugin, ohne die IT zu fragen – geht schneller.", a: "haftung", e: "Schatten-KI: Nur freigegebene Tools nutzen." },
+  { k: "k6", t: "Der KI-Assistent zeigt dir plötzlich vertrauliche Daten einer anderen Abteilung – du meldest es.", a: "hilfe", e: "Vorfälle melden – richtig so." },
+  { k: "k6", t: "Du kennzeichnest im Bericht, welche Teile KI-generiert sind.", a: "hilfe", e: "Transparenz im Team schafft Vertrauen." },
+  // k3 – Risikoklassen (4 Richtungen)
+  { k: "k3", risk: "verboten", t: "Software erkennt per Webcam die Emotionen der Mitarbeitenden im Callcenter.", e: "Emotionserkennung am Arbeitsplatz ist verboten." },
+  { k: "k3", risk: "verboten", t: "Menschen bekommen Punkte für ihr Sozialverhalten – mit Nachteilen in anderen Lebensbereichen.", e: "Social Scoring ist verboten." },
+  { k: "k3", risk: "hoch", t: "KI erstellt eine Rangliste der Bewerbenden für eine Stelle.", e: "KI im Recruiting gilt als Hochrisiko." },
+  { k: "k3", risk: "hoch", t: "KI bewertet die Kreditwürdigkeit von Privatpersonen.", e: "Kreditwürdigkeitsprüfung = Hochrisiko." },
+  { k: "k3", risk: "transparenz", t: "Ein Chatbot beantwortet Kundenfragen auf der Website.", e: "Nutzer:innen müssen wissen, dass sie mit KI sprechen." },
+  { k: "k3", risk: "transparenz", t: "Ein KI-Video zeigt eine echte Person, die Dinge sagt, die sie nie gesagt hat.", e: "Deepfakes unterliegen der Kennzeichnungspflicht." },
+  { k: "k3", risk: "minimal", t: "Ein Spamfilter sortiert E-Mails aus.", e: "Minimales Risiko – keine besonderen Pflichten." },
+  { k: "k3", risk: "minimal", t: "KI-Rechtschreibprüfung in der Textverarbeitung.", e: "Minimales Risiko." },
+  // „Gleiches Tool, anderer Zweck“ – Paar
+  { k: "k3", risk: "minimal", pair: 1, t: "Ein Textgenerator schreibt den Entwurf für euren Newsletter.", e: "Zweck: Texte entwerfen – minimales Risiko." },
+  { k: "k3", risk: "hoch", pair: 1, t: "DERSELBE Textgenerator bewertet Bewerbungen und sortiert Kandidat:innen aus.", e: "Gleiches Tool, anderer Zweck: Recruiting = Hochrisiko!" },
+];
+
+let deck, idx, score, streak, shields, timeLeft, timerId, stats, mistakes, busy;
+const $ = Lec.$;
+
+function buildDeck() {
+  const pair = CARDS.filter(c => c.pair);
+  const rest = Lec.shuffle(CARDS.filter(c => !c.pair));
+  const pos = 6 + Math.floor(Math.random() * 6);
+  rest.splice(pos, 0, ...pair);
+  // Einstieg: die ersten 3 Karten sind einfache Hilfe/Haftung-Karten
+  const intro = rest.filter(c => !c.risk).slice(0, 3);
+  return [...intro, ...rest.filter(c => !intro.includes(c))];
+}
+
+function start() {
+  deck = buildDeck(); idx = 0; score = 0; streak = 0; shields = 3; timeLeft = DURATION; busy = false;
+  stats = {}; mistakes = [];
+  Object.keys(Lec.CHAPTERS).forEach(k => stats[k] = { ok: 0, n: 0 });
+  Lec.show("game");
+  updateHud();
+  nextCard();
+  clearInterval(timerId);
+  const t0 = performance.now();
+  timerId = setInterval(() => {
+    timeLeft = DURATION - (performance.now() - t0) / 1000;
+    const bar = $("#timerbar");
+    bar.firstElementChild.style.width = Math.max(0, timeLeft / DURATION * 100) + "%";
+    bar.classList.toggle("warn", timeLeft < 20); bar.classList.toggle("crit", timeLeft < 8);
+    if (timeLeft <= 0) end();
+  }, 100);
+}
+
+function mult() { return Math.min(4, 1 + Math.floor(streak / 3)); }
+
+function updateHud() {
+  $("#shields").innerHTML = [0, 1, 2].map(i => `<span class="${i < shields ? "" : "lost"}">🛡️</span>`).join("");
+  $("#score").textContent = score.toLocaleString("de-DE");
+  $("#combo").textContent = (streak >= 3 ? "🔥 " : "") + "x" + mult();
+}
+
+function nextCard() {
+  if (idx >= deck.length) { deck = deck.concat(buildDeck()); }
+  const c = deck[idx];
+  const stage = $("#stage");
+  stage.querySelectorAll(".scard").forEach(n => n.remove());
+  $("#game").classList.toggle("risk-mode", !!c.risk);
+  const el = document.createElement("div");
+  el.className = "scard" + (c.risk ? " risk" : "");
+  el.innerHTML = `
+    <div class="chap">${c.risk ? "⚠️ Risikoklasse?" : Lec.CHAPTERS[c.k]}</div>
+    ${c.pair ? '<div class="zweck">🔁 Gleiches Tool, anderer Zweck</div>' : ""}
+    <div class="txt">${c.t}</div>
+    <div class="hint">${c.risk ? "In die passende Richtung wischen" : "← Haftung · Hilfe →"}</div>
+    ${c.risk ? "" : '<div class="stamp l">Haftung</div><div class="stamp r">Hilfe</div>'}`;
+  stage.appendChild(el);
+  el.animate([{ transform: "scale(.9)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 180, easing: "ease-out" });
+  attachDrag(el, c);
+}
+
+function attachDrag(el, c) {
+  let sx, sy, dx = 0, dy = 0, dragging = false;
+  const lbls = document.querySelectorAll(".dirlbl");
+  const dirOf = (x, y) => Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : (y > 0 ? "down" : "up");
+  el.addEventListener("pointerdown", e => { if (busy) return; dragging = true; sx = e.clientX; sy = e.clientY; el.setPointerCapture(e.pointerId); el.classList.remove("back-anim"); });
+  el.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    dx = e.clientX - sx; dy = c.risk ? e.clientY - sy : 0;
+    el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
+    if (!c.risk) {
+      el.querySelector(".stamp.l").style.opacity = Math.min(1, -dx / 90);
+      el.querySelector(".stamp.r").style.opacity = Math.min(1, dx / 90);
+    } else {
+      const far = Math.hypot(dx, dy) > 50, d = dirOf(dx, dy);
+      lbls.forEach(l => l.classList.toggle("hot", far && l.dataset.dir === d));
+    }
+  });
+  const up = () => {
+    if (!dragging) return; dragging = false;
+    lbls.forEach(l => l.classList.remove("hot"));
+    const dist = c.risk ? Math.hypot(dx, dy) : Math.abs(dx);
+    if (dist > 90) { decide(c, el, dirOf(dx, dy)); }
+    else { el.classList.add("back-anim"); el.style.transform = ""; el.querySelectorAll(".stamp").forEach(s => s.style.opacity = 0); }
+    dx = dy = 0;
+  };
+  el.addEventListener("pointerup", up);
+  el.addEventListener("pointercancel", up);
+}
+
+function decide(c, el, dir) {
+  if (busy) return; busy = true;
+  const fly = { left: [-600, 0], right: [600, 0], up: [0, -700], down: [0, 700] }[dir];
+  el.classList.add("fly");
+  el.style.transform = `translate(${fly[0]}px, ${fly[1]}px) rotate(${fly[0] / 20}deg)`;
+  el.style.opacity = 0;
+
+  let correct, answerTxt;
+  if (c.risk) { correct = RISK_DIRS[dir] === c.risk; answerTxt = RISK_LABEL[c.risk]; }
+  else { const pick = dir === "right" ? "hilfe" : "haftung"; correct = pick === c.a; answerTxt = c.a === "hilfe" ? "Hilfe" : "Haftung"; }
+
+  stats[c.k].n++;
+  if (correct) {
+    stats[c.k].ok++; streak++;
+    const pts = (c.risk ? 150 : 100) * mult();
+    score += pts;
+    Lec.toast(`✓ +${pts} · ${c.e}`, "good", 1300);
+    Lec.vibrate(15);
+  } else {
+    streak = 0; shields--;
+    mistakes.push(c);
+    Lec.toast(`✗ Richtig wäre: <b>${answerTxt}</b> – ${c.e}`, "bad", 2200);
+    Lec.vibrate([60, 40, 60]);
+    $("#shields").classList.add("shake"); setTimeout(() => $("#shields").classList.remove("shake"), 400);
+  }
+  updateHud();
+  setTimeout(() => {
+    busy = false;
+    if (shields <= 0) return end();
+    idx++; nextCard();
+  }, 260);
+}
+
+function answerBtn(dir) { const el = $("#stage .scard"); if (el && !busy) decide(deck[idx], el, dir); }
+$("#btnNo").addEventListener("click", () => answerBtn("left"));
+$("#btnYes").addEventListener("click", () => answerBtn("right"));
+document.querySelectorAll(".dirlbl").forEach(l => l.addEventListener("click", () => { if (deck && deck[idx] && deck[idx].risk) answerBtn(l.dataset.dir); }));
+document.addEventListener("keydown", e => {
+  if (!$("#game").classList.contains("active")) return;
+  const m = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" }[e.key];
+  if (m && (deck[idx].risk || m === "left" || m === "right")) answerBtn(m);
+});
+
+function end() {
+  clearInterval(timerId);
+  if (!$("#game").classList.contains("active")) return;
+  const total = Object.values(stats).reduce((a, s) => a + s.n, 0);
+  const ok = Object.values(stats).reduce((a, s) => a + s.ok, 0);
+  const rows = Object.entries(Lec.CHAPTERS).filter(([k]) => stats[k].n).map(([k, name]) => {
+    const p = Math.round(stats[k].ok / stats[k].n * 100);
+    return `<div class="row"><span class="lbl">${name}</span><span class="bar"><div class="${p < 60 ? "weak" : ""}" style="width:${p}%"></div></span><span class="val">${stats[k].ok}/${stats[k].n}</span></div>`;
+  }).join("");
+  const weakest = Object.entries(stats).filter(([, s]) => s.n).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n)[0];
+  const pct = total ? Math.round(ok / total * 100) : 0;
+  const details = `
+    <div class="card-box bars"><b>Deine KI-Kompetenz: ${pct} %</b> <span class="muted small">(${ok} von ${total} richtig)</span>${rows}
+      ${weakest && weakest[1].ok < weakest[1].n ? `<p class="small" style="margin:8px 0 0">Ausbaufähig: <b>${Lec.CHAPTERS[weakest[0]]}</b> – genau dieses Kapitel steckt in der Lecturio-Unterweisung.</p>` : ""}
+    </div>
+    ${mistakes.length ? `<div class="card-box"><b>Das lief schief</b>${mistakes.map(m => `<div class="mistake"><b>${m.t}</b>${m.e}</div>`).join("")}</div>` : ""}`;
+  Lec.show("end");
+  Lec.renderEnd($("#endContent"), {
+    gameId: GAME_ID, score,
+    headline: shields <= 0 ? "Alle Schilde weg! 🛡️" : "Zeit um! ⏱️",
+    sub: "Punkte",
+    detailsHTML: details,
+    onReplay: start,
+  });
+}
+
+$("#startBtn").addEventListener("click", start);
+Lec.renderLB($("#startLB"), GAME_ID, -1, 5);
+</script>
+</body>
+</html>

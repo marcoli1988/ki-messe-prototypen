@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Daten-Firewall – Lecturio</title>
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+  #game { padding: 0; }
+  #game .hud { padding: 14px 16px 8px; position: relative; z-index: 3; background: #fff; }
+  .cloud {
+    position: relative; z-index: 2; margin: 0 14px; padding: 14px 10px 16px; text-align: center; border-radius: 40px 40px 26px 26px;
+    background: linear-gradient(180deg, #eef1f5, #dfe5ec); color: #4b5563; font-weight: 800; font-size: 15px;
+    box-shadow: 0 6px 0 #c8d0da; transition: background .2s;
+  }
+  .cloud small { display: block; font-weight: 600; font-size: 12px; color: #7b8494; }
+  .cloud.leak { background: linear-gradient(180deg, #fde2df, #f7b7b1); color: #8e2a25; }
+  .field { position: relative; flex: 1; overflow: hidden; touch-action: none;
+    background:
+      linear-gradient(180deg, rgba(255,243,218,0) 0%, rgba(255,243,218,.8) 100%),
+      repeating-linear-gradient(0deg, #fff 0 38px, #f6f2e9 38px 39px);
+  }
+  .field::after { content: "🏢 Euer Unternehmen"; position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .pkt {
+    position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 10px 14px 10px 10px; background: #fff;
+    border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.1); font-weight: 700; font-size: 15px;
+    white-space: nowrap; cursor: pointer; will-change: transform;
+  }
+  .pkt .ic { font-size: 22px; }
+  .pkt.power { border-color: var(--orange); background: #fff8e8; }
+  .pkt.anon { border-color: var(--green); color: var(--green-d); }
+  .pkt.gone { transition: opacity .25s, scale .25s; opacity: 0; scale: 1.4; pointer-events: none; }
+  .pkt.blocked-ok { border-color: var(--green); background: var(--green-l); }
+  .pkt.blocked-bad { border-color: var(--red); background: var(--red-l); }
+  .float { position: absolute; font-weight: 800; font-size: 18px; pointer-events: none; z-index: 4; animation: floatUp .8s forwards; }
+  @keyframes floatUp { to { transform: translateY(-40px); opacity: 0; } }
+  .locks .lost { filter: grayscale(1); opacity: .3; }
+  .legend2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  .legend2 div { background: #fff; border-radius: 12px; padding: 8px 10px; font-size: 13px; line-height: 1.35; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section class="screen active" id="start">
+    <div class="deco diamond"></div><div class="deco tri"></div>
+    <div class="topbar"><div class="brand">lecturi<span class="o"></span></div><a class="back" href="../index.html">Alle Spiele</a></div>
+    <span class="tag" style="margin-top:22px;align-self:flex-start">Sicheres Prompten</span>
+    <h1>Daten-Firewall</h1>
+    <div class="rule"></div>
+    <p class="lead">Deine Kolleg:innen schicken Daten an einen öffentlichen Gratis-Chatbot. Stopp die sensiblen – aber lass die harmlosen durch!</p>
+    <div class="howto">
+      <b>So geht's:</b>
+      <ul>
+        <li>👆 <b>Antippen oder drüberwischen</b> = Datenpaket blockieren</li>
+        <li>🔒 Sensible Daten erreichen die Cloud = <b>Datenleck</b> (3 Leben)</li>
+        <li>✅ Harmlose Pakete durchlassen = Produktivität-Punkte</li>
+        <li>🚫 Harmloses blockieren = Punktabzug</li>
+        <li>🧽 <b>Anonymisieren</b> & 🎓 <b>Zertifikat</b> = Power-ups</li>
+      </ul>
+    </div>
+    <div class="legend2">
+      <div><b style="color:var(--red)">Blockieren</b><br>Kundendaten, Passwörter, Verträge, Gehälter, Quellcode …</div>
+      <div><b style="color:var(--green-d)">Durchlassen</b><br>Öffentliche Texte, Ideen, anonymisierte Daten …</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="startBtn">Firewall aktivieren</button>
+    <div class="card-box" style="margin-top:14px"><b>🏆 Top 5</b><div id="startLB"></div></div>
+  </section>
+
+  <section class="screen noscroll" id="game">
+    <div class="hud">
+      <span class="pill locks" id="locks"></span>
+      <span class="pill" id="combo" style="color:var(--orange)">x1</span>
+      <span class="score" id="score">0</span>
+    </div>
+    <div class="cloud" id="cloud">☁️ Öffentlicher Gratis-Chatbot<small>alles, was hier landet, verlässt das Unternehmen</small></div>
+    <div class="field" id="field"></div>
+  </section>
+
+  <section class="screen" id="end"><div id="endContent"></div></section>
+</div>
+
+<script src="../shared/common.js"></script>
+<script>
+const GAME_ID = "daten-firewall";
+/* Datenpakete – Entwürfe, fachlich prüfen lassen */
+const SENSITIVE = [
+  { l: "Kundenliste.xlsx", i: "👥", e: "personenbezogene Kundendaten" },
+  { l: "Passwort: Sommer2026!", i: "🔑", e: "Zugangsdaten" },
+  { l: "Gehaltsliste_HR.pdf", i: "💶", e: "Beschäftigtendaten" },
+  { l: "Vertrag_vertraulich.docx", i: "📄", e: "Geschäftsgeheimnis" },
+  { l: "Quellcode_Kernprodukt.zip", i: "💻", e: "Geschäftsgeheimnis" },
+  { l: "Bewerbung_Mustermann.pdf", i: "🧑", e: "Bewerberdaten" },
+  { l: "Strategie_2027_intern.pptx", i: "📈", e: "interne Strategie" },
+  { l: "API-Key: sk-49f…", i: "🗝️", e: "Zugangsdaten" },
+  { l: "Krankmeldungen_Team.xlsx", i: "🩺", e: "Gesundheitsdaten – besonders schützenswert" },
+  { l: "Kunden-IBANs.csv", i: "🏦", e: "Bankdaten" },
+];
+const HARMLESS = [
+  { l: "Newsletter-Entwurf", i: "✉️" },
+  { l: "Gliederung Präsentation", i: "📝" },
+  { l: "Umfrage (anonymisiert)", i: "📊" },
+  { l: "Pressemitteilung (veröffentlicht)", i: "📰" },
+  { l: "Slogan-Ideen", i: "💡" },
+  { l: "Frage zu Excel-Formel", i: "➗" },
+  { l: "Produkt-FAQ (öffentlich)", i: "❓" },
+  { l: "Ideen fürs Teamevent", i: "🎉" },
+  { l: "Blogartikel kürzen", i: "✂️" },
+];
+const POWERS = [
+  { l: "Anonymisieren", i: "🧽", p: "anon" },
+  { l: "Lecturio-Zertifikat", i: "🎓", p: "life" },
+];
+
+let pkts, score, streak, lives, running, last, elapsed, nextSpawn, nextPower, stats, leaks, wrongBlocks, uid, pressing;
+const $ = Lec.$;
+const field = $("#field");
+
+function start() {
+  field.innerHTML = "";
+  pkts = []; score = 0; streak = 0; lives = 3; elapsed = 0; nextSpawn = 0.3; nextPower = 10; uid = 0;
+  stats = { blocked: 0, passed: 0 }; leaks = []; wrongBlocks = [];
+  Lec.show("game");
+  updateHud();
+  running = true; last = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function mult() { return Math.min(4, 1 + Math.floor(streak / 4)); }
+function updateHud() {
+  $("#locks").innerHTML = [0, 1, 2].map(i => `<span class="${i < lives ? "" : "lost"}">🔒</span>`).join("");
+  $("#score").textContent = score.toLocaleString("de-DE");
+  $("#combo").textContent = (streak >= 4 ? "🔥 " : "") + "x" + mult();
+}
+
+function spawn(kind) {
+  let d, type;
+  if (kind === "power") { d = POWERS[Math.random() < .5 || lives >= 3 ? 0 : 1]; type = "power"; }
+  else if (Math.random() < .55) { d = SENSITIVE[Math.floor(Math.random() * SENSITIVE.length)]; type = "bad"; }
+  else { d = HARMLESS[Math.floor(Math.random() * HARMLESS.length)]; type = "ok"; }
+  const el = document.createElement("div");
+  el.className = "pkt" + (type === "power" ? " power" : "");
+  el.innerHTML = `<span class="ic">${d.i}</span><span class="lb">${d.l}</span>`;
+  el.dataset.id = ++uid;
+  field.appendChild(el);
+  const w = el.offsetWidth, fw = field.clientWidth;
+  const p = { id: uid, el, d, type, x: Math.random() * Math.max(4, fw - w - 8) + 4, y: field.clientHeight + 10, done: false,
+    wob: Math.random() * Math.PI * 2 };
+  el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+  pkts.push(p);
+}
+
+function speed() { return Math.min(175, 40 + elapsed * 1.6); }
+
+function loop(t) {
+  if (!running) return;
+  const dt = Math.min(0.05, (t - last) / 1000); last = t; elapsed += dt;
+  nextSpawn -= dt; nextPower -= dt;
+  if (nextSpawn <= 0) { spawn(); nextSpawn = Math.max(0.5, 1.8 - elapsed * 0.018) * (0.75 + Math.random() * 0.5); }
+  if (nextPower <= 0) { spawn("power"); nextPower = 11 + Math.random() * 6; }
+  const v = speed();
+  for (const p of pkts) {
+    if (p.done) continue;
+    p.y -= v * dt * (p.type === "power" ? 0.8 : 1);
+    p.wob += dt * 2;
+    const x = p.x + Math.sin(p.wob) * 6;
+    p.el.style.transform = `translate(${x}px, ${p.y}px)`;
+    if (p.y < -10) reachCloud(p);
+  }
+  pkts = pkts.filter(p => !p.done || p.el.isConnected);
+  if (running) requestAnimationFrame(loop);
+}
+
+function floatTxt(p, txt, color) {
+  const f = document.createElement("div");
+  f.className = "float"; f.textContent = txt; f.style.color = color;
+  f.style.left = (p.x + 20) + "px"; f.style.top = Math.max(0, p.y) + "px";
+  field.appendChild(f); setTimeout(() => f.remove(), 800);
+}
+function removeP(p, cls) { p.done = true; if (cls) p.el.classList.add(cls); p.el.classList.add("gone"); setTimeout(() => p.el.remove(), 260); }
+
+function reachCloud(p) {
+  if (p.type === "bad") {
+    lives--; streak = 0; leaks.push(p.d);
+    Lec.toast(`💥 Datenleck! <b>${p.d.l}</b> (${p.d.e}) liegt jetzt auf einem fremden Server.`, "bad", 2000);
+    Lec.vibrate([80, 50, 80]);
+    const c = $("#cloud"); c.classList.add("leak", "shake"); setTimeout(() => c.classList.remove("leak", "shake"), 500);
+  } else if (p.type === "ok") {
+    stats.passed++; const pts = 50 * mult(); score += pts;
+    $("#cloud").classList.add("pop"); setTimeout(() => $("#cloud").classList.remove("pop"), 300);
+  }
+  removeP(p); updateHud();
+  if (lives <= 0) end();
+}
+
+function block(p) {
+  if (!p || p.done || !running) return;
+  if (p.type === "bad") {
+    streak++; stats.blocked++; const pts = 100 * mult(); score += pts;
+    floatTxt(p, "+" + pts, "var(--green-d)"); removeP(p, "blocked-ok"); Lec.vibrate(15);
+  } else if (p.type === "ok") {
+    streak = 0; score = Math.max(0, score - 75); wrongBlocks.push(p.d);
+    floatTxt(p, "−75", "var(--red)"); removeP(p, "blocked-bad");
+    Lec.toast(`🐢 „${p.d.l}“ war harmlos – unnötig blockiert bremst die Produktivität.`, "bad", 1500);
+  } else if (p.type === "power") {
+    removeP(p, "blocked-ok");
+    if (p.d.p === "life") { lives = Math.min(3, lives + 1); Lec.toast("🎓 Geschult! +1 Leben", "good"); }
+    else {
+      let n = 0;
+      pkts.forEach(q => { if (!q.done && q.type === "bad") { q.type = "ok"; q.el.classList.add("anon"); q.el.querySelector(".lb").textContent = "anonymisiert ✓"; q.d = { l: "anonymisierte Daten", i: "🧽" }; n++; } });
+      Lec.toast(`🧽 ${n} Pakete anonymisiert – dürfen jetzt durch!`, "good");
+    }
+  }
+  updateHud();
+}
+
+function pktFromPoint(x, y) {
+  const el = document.elementFromPoint(x, y);
+  const pe = el && el.closest && el.closest(".pkt");
+  return pe ? pkts.find(p => p.id == pe.dataset.id) : null;
+}
+field.addEventListener("pointerdown", e => { pressing = true; block(pktFromPoint(e.clientX, e.clientY)); });
+field.addEventListener("pointermove", e => { if (pressing) block(pktFromPoint(e.clientX, e.clientY)); });
+window.addEventListener("pointerup", () => pressing = false);
+window.addEventListener("pointercancel", () => pressing = false);
+
+function end() {
+  if (!running) return;
+  running = false;
+  const uniq = (arr) => [...new Map(arr.map(d => [d.l, d])).values()];
+  const details = `
+    <div class="card-box bars">
+      <b>Deine Bilanz</b>
+      <div class="row"><span class="lbl">🛡️ Sensible Daten gestoppt</span><span class="val" style="flex:1">${stats.blocked}</span></div>
+      <div class="row"><span class="lbl">✅ Harmloses durchgelassen</span><span class="val" style="flex:1">${stats.passed}</span></div>
+      <div class="row"><span class="lbl">🐢 Unnötig blockiert</span><span class="val" style="flex:1">${wrongBlocks.length}</span></div>
+      <div class="row"><span class="lbl">⏱️ Durchgehalten</span><span class="val" style="flex:1">${Math.round(elapsed)} s</span></div>
+    </div>
+    ${leaks.length ? `<div class="card-box"><b>Diese Daten sind geleakt</b>${uniq(leaks).map(d => `<div class="mistake"><b>${d.i} ${d.l}</b>${d.e} gehören nicht in öffentliche KI-Tools.</div>`).join("")}</div>` : ""}
+    ${wrongBlocks.length ? `<div class="card-box"><b>Das hättest du durchlassen dürfen</b>${uniq(wrongBlocks).map(d => `<div class="mistake" style="border-color:var(--orange);background:#fffaf0"><b>${d.i} ${d.l}</b>Keine sensiblen Daten – KI darf hier helfen.</div>`).join("")}</div>` : ""}`;
+  setTimeout(() => {
+    Lec.show("end");
+    Lec.renderEnd($("#endContent"), {
+      gameId: GAME_ID, score,
+      headline: "Firewall durchbrochen! 💥",
+      detailsHTML: details,
+      ctaTitle: "Ein Copy-and-paste – und die Daten sind weg.",
+      ctaText: "Im Kapitel „Sicheres Prompten“ der Lecturio-Unterweisung „KI-Anwendungen im Unternehmen“ lernt Ihr Team, KI zu nutzen, ohne Kundendaten, Betriebsgeheimnisse oder Zugangsdaten preiszugeben.",
+      onReplay: start,
+    });
+  }, 500);
+}
+
+$("#startBtn").addEventListener("click", start);
+Lec.renderLB($("#startLB"), GAME_ID, -1, 5);
+</script>
+</body>
+</html>

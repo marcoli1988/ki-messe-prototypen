@@ -17,6 +17,7 @@ Läuft im Browser auf Handy, Tablet und Desktop. Keine Installation, keine Anmel
 | 6 | [Unbemerkt](v2/6-unbemerkt/) | Stealth | „6 Monate später“: alle sind geschult |
 | 7 | [PHANTOM.exe](v2/7-phantom/) | Hacking-Rätsel | Seitenwechsel + Sicherheitsfragen-Reveal |
 | 8 | [WIR SIND DIE KI](v2/8-wir-sind-die-ki/) | Party-Spiel (ganzer Stand) | Besucher:innen sind das Sprachmodell – Halluzination live |
+| 9 | [PERFECT MATCH](v2/9-perfect-match/) | Assessment-Satire (solo) | KI-Recruiterin urteilt aus deinem Spielverhalten – Einspruch & Bias aufdecken |
 
 ## Runde 1 · Schnell & Highscore (60–90 Sek.)
 [Hilfe oder Haftung?](1-hilfe-oder-haftung/) · [Daten-Firewall](2-daten-firewall/) · [Halluzinations-Detektiv](3-halluzinations-detektiv/) · [KI-Beauftragte:r](4-ki-beauftragte/)

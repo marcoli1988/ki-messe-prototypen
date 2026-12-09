@@ -29,9 +29,7 @@ export interface CardData {
   answer: Answer;
   /** Kurze Erklärung (max. ~140 Zeichen) */
   explain: string;
-  /** Platzhalter-Illustration (Emoji), wird in Phase 2 durch Bilder ersetzt */
-  icon?: string;
-  /** Optionaler Bildpfad für Phase 2 (relativ zu /public), ersetzt das Emoji */
+  /** Themen-Illustration (relativ zu /public), z. B. "img/daten.webp" – wird per art/map-images.mjs gesetzt. Keine Emojis im Spiel. */
   image?: string;
   /** Hinweis für den Joker „Rechtsabteilung fragen“ (sonst wird explain gekürzt genutzt) */
   hint?: string;
@@ -43,7 +41,7 @@ export interface CardData {
   pressure?: string;
   /** Eilkarte: eigenes Zeitlimit in Sekunden (Standard 3) */
   timeLimit?: number;
-  /** Zusatz-Label auf der Karte, z. B. "🔁 Gleiches Tool, anderer Zweck" */
+  /** Zusatz-Label auf der Karte, z. B. "Gleiches Tool, anderer Zweck" */
   badge?: string;
   /** Paar-Gruppe: Karten mit gleicher pair-ID erscheinen direkt nacheinander (Reihenfolge wie in der Datei) */
   pair?: string;
@@ -103,11 +101,11 @@ export const ANSWER_LABEL: Record<Answer, string> = {
 
 export const TYPE_LABEL: Record<CardType, string> = {
   standard: 'Hilfe oder Haftung?',
-  risk: '⚠️ Risikoklasse?',
-  rush: '⏱ Eilkarte',
-  boss: '👔 Chef:innen-Karte',
-  trick: '🔍 Trickkarte',
-  gold: '⭐ Goldkarte',
+  risk: 'Risikoklasse?',
+  rush: 'Eilkarte',
+  boss: 'Chef:innen-Karte',
+  trick: 'Trickkarte',
+  gold: 'Goldkarte',
 };
 
 /** Richtung → Antwort für eine bestimmte Karte */

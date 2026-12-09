@@ -16,6 +16,10 @@ import { Particles } from './fx/particles.ts';
 import { Attract } from './ui/attract.ts';
 import { renderEnd, renderLeaderboard } from './ui/endScreen.ts';
 import { GameController } from './ui/game.ts';
+import { preloadMascot } from './ui/mascot.ts';
+import { hydrateIcons, icon } from './ui/icons.ts';
+
+hydrateIcons();
 
 type ScreenId = 'screen-start' | 'screen-game' | 'screen-end';
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -32,6 +36,12 @@ if (import.meta.env.DEV) {
 const params = parseParams(location.search);
 if (params.fast) motion.speed = 0.35;
 let mode: Mode = params.mode ?? 'classic';
+
+// ---------- Grafiken vorladen (Maskottchen + Themen-Illustrationen, zusammen ~140 KB) ----------
+preloadMascot();
+for (const src of new Set(cards.map((c) => c.image).filter((s): s is string => !!s))) {
+  const i = new Image(); i.decoding = 'async'; i.src = src;
+}
 
 // ---------- Grundgerüst ----------
 const particles = new Particles($<HTMLCanvasElement>('fx'));
@@ -64,7 +74,7 @@ function show(id: ScreenId): void {
 // ---------- Ton ----------
 function syncMute(): void {
   document.querySelectorAll<HTMLButtonElement>('[data-mute]').forEach((b) => {
-    b.textContent = audio.muted ? '🔇' : '🔊';
+    b.innerHTML = icon(audio.muted ? 'mute' : 'volume');
     b.setAttribute('aria-label', audio.muted ? 'Ton an' : 'Ton aus');
     b.setAttribute('aria-pressed', String(audio.muted));
   });

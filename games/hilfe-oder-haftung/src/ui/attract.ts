@@ -28,15 +28,19 @@ export class Attract {
     const els = this.samples.map((c) => {
       const d = document.createElement('div');
       d.className = 'demo';
-      const em = document.createElement('span');
-      em.className = 'em';
-      em.textContent = c.icon ?? '🤖';
+      if (c.image) {
+        const im = document.createElement('img');
+        im.className = 'demo-img';
+        im.src = c.image;
+        im.alt = '';
+        d.append(im);
+      }
       const tx = document.createElement('span');
       tx.textContent = c.text;
       const st = document.createElement('div');
       st.className = `stamp ${c.answer === 'hilfe' ? 'stamp-yes' : 'stamp-no'}`;
-      st.textContent = c.answer === 'hilfe' ? 'HILFE ✓' : 'HAFTUNG ⚖';
-      d.append(em, tx, st);
+      st.textContent = c.answer === 'hilfe' ? 'HILFE' : 'HAFTUNG';
+      d.append(tx, st);
       this.root.append(d);
       gsap.set(d, { opacity: 0, scale: 0.9, y: 10 });
       return { d, st, right: c.answer === 'hilfe' };

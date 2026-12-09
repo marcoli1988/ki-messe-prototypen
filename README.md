@@ -22,7 +22,7 @@ Läuft im Browser auf Handy, Tablet und Desktop. Keine Installation, keine Anmel
 ## Runde 1 · Schnell & Highscore (60–90 Sek.)
 [Hilfe oder Haftung?](1-hilfe-oder-haftung/) · [Daten-Firewall](2-daten-firewall/) · [Halluzinations-Detektiv](3-halluzinations-detektiv/) · [KI-Beauftragte:r](4-ki-beauftragte/)
 
-## Neuauflage: Hilfe oder Haftung? PRO (Phase 1)
+## Neuauflage: Hilfe oder Haftung? PRO (Phase 2)
 [Spielen](hoh-pro/) · Quellcode (Vite + TypeScript + GSAP): [`games/hilfe-oder-haftung/`](games/hilfe-oder-haftung/) – Build mit `npm run build` landet in `hoh-pro/`. Kartendaten zum Redigieren: [`cards.json`](games/hilfe-oder-haftung/src/data/cards.json).
 
 ## Hinweise

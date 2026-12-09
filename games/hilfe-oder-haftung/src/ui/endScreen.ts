@@ -6,6 +6,8 @@ import { NAME_MAX, addToLeaderboard, getBest, getLeaderboard, submitBest, type L
 import { audio } from '../fx/audio.ts';
 import type { Particles } from '../fx/particles.ts';
 import { dur } from '../fx/motion.ts';
+import { poseSrc, type Pose } from './mascot.ts';
+import { icon } from './icons.ts';
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -63,7 +65,8 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
   brand.setAttribute('role', 'img');
   brand.setAttribute('aria-label', 'lecturio');
   brand.append(h('span', 'o'));
-  const mute = h('button', 'icon-btn', '🔊');
+  const mute = h('button', 'icon-btn');
+  mute.innerHTML = icon('volume');
   mute.type = 'button';
   mute.dataset.mute = '';
   mute.setAttribute('aria-label', 'Ton aus');
@@ -71,14 +74,20 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
   root.append(top);
 
   const head = h('div', 'end-head');
-  const title = s.endReason === 'strikes' ? 'Drei Abmahnungen! ⚠️' : s.endReason === 'cap' ? 'Feierabend! 🏁' : 'Zeit um! ⏱';
+  const title = s.endReason === 'strikes' ? 'Drei Abmahnungen' : s.endReason === 'cap' ? 'Feierabend' : 'Zeit um';
   const t = h('h2', '', title);
   t.id = 't-end';
   const big = h('div', 'bigscore', '0');
   const sub = h('div', 'muted small', 'Punkte');
-  const rec = h('div', 'record', '🎉 Neuer Rekord!');
+  const rec = h('div', 'record', 'Neuer Rekord');
   const bestLine = h('div', 'best-line', record ? '' : prevBest > 0 ? `Bestwert auf diesem Gerät: ${fmt(prevBest)}` : '');
-  head.append(t, big, sub, rec, bestLine);
+  // Paragrafi reagiert auf das Ergebnis
+  const pose: Pose = record || s.accuracy >= 0.85 ? (s.flowTime > 0 ? 'cool' : 'happy') : s.accuracy < 0.5 ? 'shock' : 'explain';
+  const mascot = h('img', 'mascot-end');
+  mascot.src = poseSrc(pose);
+  mascot.alt = '';
+  head.append(mascot, t, big, sub, rec, bestLine);
+  gsap.fromTo(mascot, { y: 30, opacity: 0, scale: 0.8 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, delay: 0.2, ease: 'back.out(2)' });
   root.append(head);
 
   // Kacheln
@@ -102,7 +111,7 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
 
   // Bestenliste
   const lbBox = h('div', 'card-box');
-  lbBox.append(h('div', 'section-title', '🏆 Bestenliste (Top 10)'));
+  lbBox.append(h('div', 'section-title', 'Bestenliste (Top 10)'));
   const form = h('form', 'nameform');
   form.autocomplete = 'off';
   const input = h('input');
@@ -134,13 +143,13 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
     }
     const { rank, list } = addToLeaderboard(s.mode, name, s.score, s.accuracy * 100);
     renderLeaderboard(ol, list, 10, rank);
-    note.textContent = rank < 10 ? `Platz ${rank + 1}! 🎉` : `Platz ${rank + 1} – knapp an den Top 10 vorbei.`;
+    note.textContent = rank < 10 ? `Platz ${rank + 1}!` : `Platz ${rank + 1} – knapp an den Top 10 vorbei.`;
     audio.pling(rank < 3 ? 8 : 4);
   });
 
   // Haftungsfälle
   const cases = h('div', 'card-box');
-  cases.append(h('div', 'section-title', '📁 Deine Haftungsfälle'));
+  cases.append(h('div', 'section-title', 'Deine Haftungsfälle'));
   if (s.liabilities.length) {
     s.liabilities.forEach((l) => {
       const c = h('div', 'case');
@@ -154,7 +163,7 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
 
   // Kapitel-Auswertung
   const bars = h('div', 'card-box bars');
-  bars.append(h('div', 'section-title', '📊 Deine KI-Kompetenz nach Kapitel'));
+  bars.append(h('div', 'section-title', 'Deine KI-Kompetenz nach Kapitel'));
   const weak = weakestChapter(s);
   const fills: { el: HTMLElement; v: number }[] = [];
   CHAPTER_KEYS.forEach((k, i) => {
@@ -182,7 +191,7 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
   // Fehler zum Nachlesen
   if (s.mistakes.length) {
     const det = h('details', 'card-box');
-    det.append(h('summary', '', `🔎 Das lief schief (${s.mistakes.length})`));
+    det.append(h('summary', '', `Das lief schief (${s.mistakes.length})`));
     s.mistakes.forEach((m) => {
       const d = h('div', 'mistake');
       d.append(h('span', 'q', m.card.text));
@@ -212,7 +221,7 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
   tl.to(sc, {
     v: s.score, duration: dur(1.3), ease: 'power2.out',
     onUpdate: () => { big.textContent = fmt(sc.v); },
-    onStart: () => audio.whoosh(),
+    onStart: () => audio.countUp(dur(1.3)),
   });
   tl.fromTo(big, { scale: 1 }, { scale: 1.12, duration: 0.12, yoyo: true, repeat: 1 });
   if (record && s.score > 0) {
@@ -232,5 +241,5 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
     tl.to(o, { v: val, duration: dur(0.45), ease: 'power1.out', onUpdate: () => { b.textContent = f(o.v); } }, '<');
   });
   fills.forEach((f, i) => tl.to(f.el, { scaleX: f.v, duration: 0.5, ease: 'power2.out' }, i === 0 ? '-=0.1' : '-=0.4'));
-  if (!record && s.score > 0) tl.call(() => audio.pling(3));
+  if (!record && s.score > 0) tl.call(() => audio.endJingle());
 }

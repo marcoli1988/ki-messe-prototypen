@@ -1,54 +1,51 @@
 /*
  * Sound komplett per WebAudio-Synthese (keine Audiodateien).
- * AudioContext entsteht erst nach der ersten Nutzerinteraktion (unlock()).
- * Adaptive Musik: Bass + Kick immer, Hi-Hat ab Combo, Arpeggio + hellerer Filter + mehr Tempo im Flow.
+ * Mix: Musik-Bus (Filter → Ducking → Volume) + SFX-Bus (+ Hall-Send) → Glue-Kompressor → Limiter → Mute → Ausgang.
+ * AudioContext entsteht erst nach der ersten Nutzerinteraktion (unlock()), pausiert bei verstecktem Tab.
+ * Bausteine: audio/core.ts (Stimmen), audio/sfx.ts (Effekte), audio/music.ts (adaptive Musik).
  */
+import { makeImpulse, makeKit, makeNoise, pick, type Kit } from './audio/core.ts';
+import { Music, type MusicState } from './audio/music.ts';
+import * as fx from './audio/sfx.ts';
 
-const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
-const mtof = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
+const MASTER = 0.9;
+const MUSIC_LEVEL = 0.34; // Musik bewusst zurückhaltend
+const SFX_LEVEL = 0.85;
+/** Tonarten (Halbtöne relativ zu C): C, D, A, F, G – wechselt pro Runde */
+const KEYS = [0, 2, -3, 5, -5];
+
+export type SwipeDir = 'left' | 'right' | 'up' | 'down';
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
-  private master!: GainNode;
-  private sfx!: GainNode;
-  private musicBus!: GainNode;
+  private outGain!: GainNode;
+  private sfxBus!: GainNode;
   private musicFilter!: BiquadFilterNode;
-  private noise!: AudioBuffer;
+  private musicDuck!: GainNode;
+  private musicVol!: GainNode;
+  private kit!: Kit;
+  private music: Music | null = null;
   muted = false;
 
-  // Musik-Zustand
+  // Zustand
   private musicOn = false;
-  private timer: number | null = null;
-  private nextTime = 0;
-  private step = 0;
-  private intensity = 0; // 0 = Basis, 1 = Hi-Hat, 2 = Flow
-  private tempo = 108;
+  private musicGen = 0;
+  private streak = 0;
+  private flow = false;
+  private tensionUntil = 0;
+  private tensionForced = false;
+  private consequenceOpen = false;
+  private roundOver = false;
+  private key = pick(KEYS);
+  private tock = false;
+  private autoSuspended = false;
 
   /** Muss aus einem Nutzer-Event heraus aufgerufen werden */
   unlock(): void {
-    if (!this.ctx) {
-      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AC) return;
-      this.ctx = new AC();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.9;
-      this.master.connect(this.ctx.destination);
-      this.sfx = this.ctx.createGain();
-      this.sfx.gain.value = 0.8;
-      this.sfx.connect(this.master);
-      this.musicFilter = this.ctx.createBiquadFilter();
-      this.musicFilter.type = 'lowpass';
-      this.musicFilter.frequency.value = 900;
-      this.musicBus = this.ctx.createGain();
-      this.musicBus.gain.value = 0;
-      this.musicFilter.connect(this.musicBus);
-      this.musicBus.connect(this.master);
-      const len = this.ctx.sampleRate;
-      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const d = this.noise.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (!this.ctx) this.init();
+    const c = this.ctx;
+    if (!c || document.hidden) return;
+    if (c.state !== 'running') c.resume().catch(() => undefined);
   }
 
   get ready(): boolean {
@@ -57,204 +54,368 @@ export class AudioEngine {
 
   setMuted(m: boolean): void {
     this.muted = m;
-    if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.03);
+    if (!this.ctx) return;
+    const g = this.outGain.gain;
+    const t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.setTargetAtTime(m ? 0 : MASTER, t, 0.04); // Rampe statt Sprung → kein Klick
   }
 
-  // ---------- Bausteine ----------
-  private tone(freq: number, t: number, d: number, type: OscillatorType, vol: number, out?: AudioNode, slideTo?: number): void {
-    const c = this.ctx!;
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + d);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g).connect(out ?? this.sfx);
-    o.start(t);
-    o.stop(t + d + 0.02);
-  }
+  // ---------- Aufbau ----------
+  private init(): void {
+    const w = window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+    const AC = w.AudioContext ?? w.webkitAudioContext;
+    if (!AC) return;
+    let c: AudioContext;
+    try {
+      c = new AC({ latencyHint: 'interactive' });
+    } catch {
+      try { c = new AC(); } catch { return; }
+    }
+    this.ctx = c;
 
-  private noiseHit(t: number, d: number, vol: number, filter: BiquadFilterType, f0: number, f1?: number, q = 1, out?: AudioNode): void {
-    const c = this.ctx!;
+    // Master: Glue-Kompressor → Limiter → Mute-Gain
+    const glue = c.createDynamicsCompressor();
+    glue.threshold.value = -16;
+    glue.knee.value = 10;
+    glue.ratio.value = 3;
+    glue.attack.value = 0.004;
+    glue.release.value = 0.18;
+    const limiter = c.createDynamicsCompressor();
+    limiter.threshold.value = -3;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.001;
+    limiter.release.value = 0.06;
+    this.outGain = c.createGain();
+    this.outGain.gain.value = this.muted ? 0 : MASTER;
+    glue.connect(limiter).connect(this.outGain).connect(c.destination);
+
+    // SFX + kleiner Raumhall
+    this.sfxBus = c.createGain();
+    this.sfxBus.gain.value = SFX_LEVEL;
+    this.sfxBus.connect(glue);
+    const verbSend = c.createGain();
+    verbSend.gain.value = 1;
+    const verb = c.createConvolver();
+    verb.buffer = makeImpulse(c);
+    const verbRet = c.createGain();
+    verbRet.gain.value = 0.32;
+    verbSend.connect(verb).connect(verbRet).connect(glue);
+
+    // Musik: Filter (Helligkeit/Sweeps) → Ducking → Lautstärke
+    this.musicFilter = c.createBiquadFilter();
+    this.musicFilter.type = 'lowpass';
+    this.musicFilter.Q.value = 0.7;
+    this.musicFilter.frequency.value = this.filterTarget();
+    this.musicDuck = c.createGain();
+    this.musicVol = c.createGain();
+    this.musicVol.gain.value = 0;
+    this.musicFilter.connect(this.musicDuck).connect(this.musicVol).connect(glue);
+
+    const noiseBuf = makeNoise(c);
+    this.kit = makeKit(c, noiseBuf, this.sfxBus, verbSend);
+    this.music = new Music(c, noiseBuf, () => this.target(), () => this.muted || document.hidden);
+    this.music.input.connect(this.musicFilter);
+
+    // iOS: stummer Puffer „entsperrt“ die Ausgabe
     const s = c.createBufferSource();
-    s.buffer = this.noise;
-    const f = c.createBiquadFilter();
-    f.type = filter;
-    f.Q.value = q;
-    f.frequency.setValueAtTime(f0, t);
-    if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + d);
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    s.connect(f).connect(g).connect(out ?? this.sfx);
-    s.start(t, Math.random() * 0.5);
-    s.stop(t + d + 0.02);
+    s.buffer = c.createBuffer(1, 1, c.sampleRate);
+    s.connect(c.destination);
+    s.onended = () => s.disconnect();
+    s.start(0);
+
+    // Tab versteckt → pausieren, sichtbar → fortsetzen
+    document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('pageshow', this.onVisibility);
+  }
+
+  private onVisibility = (): void => {
+    const c = this.ctx;
+    if (!c) return;
+    if (document.hidden) {
+      if (c.state === 'running') { this.autoSuspended = true; c.suspend().catch(() => undefined); }
+    } else if (this.autoSuspended || (c.state as string) === 'interrupted') {
+      this.autoSuspended = false;
+      c.resume().catch(() => undefined);
+    }
+  };
+
+  /** Kit nur, wenn Ton hörbar sein kann (spart CPU bei Mute/verstecktem Tab) */
+  private k(): Kit | null {
+    if (!this.ctx || this.muted || document.hidden) return null;
+    return this.kit;
   }
 
   private get now(): number {
     return this.ctx ? this.ctx.currentTime : 0;
   }
 
-  // ---------- Effekte ----------
-  whoosh(): void {
-    if (!this.ctx) return;
-    this.noiseHit(this.now, 0.28, 0.35, 'bandpass', 500, 2600, 1.2);
+  private target(): MusicState {
+    return {
+      combo: this.streak >= 3,
+      flow: this.flow,
+      tension: this.tensionForced || this.now < this.tensionUntil,
+    };
   }
 
-  /** Richtig-Pling, Tonhöhe steigt mit der Combo */
+  private filterTarget(): number {
+    const tg = this.target();
+    return (tg.flow ? 7500 : tg.combo ? 3300 : 1800) + (tg.tension ? 700 : 0);
+  }
+
+  private updateFilter(): void {
+    if (!this.ctx) return;
+    const f = this.musicFilter.frequency;
+    const t = this.now;
+    f.cancelScheduledValues(t);
+    f.setValueAtTime(f.value, t);
+    f.setTargetAtTime(this.filterTarget(), t, 0.35);
+  }
+
+  /** Fehler: Musik kurz „abtauchen“ lassen */
+  private sweepDown(): void {
+    if (!this.ctx || !this.musicOn) return;
+    const f = this.musicFilter.frequency;
+    const t = this.now;
+    f.cancelScheduledValues(t);
+    f.setValueAtTime(Math.max(300, f.value), t);
+    f.exponentialRampToValueAtTime(260, t + 0.22);
+    f.setTargetAtTime(this.filterTarget(), t + 0.5, 0.45);
+  }
+
+  /** Musik unter wichtigen SFX absenken */
+  private duck(depth: number, hold: number, rel: number): void {
+    if (!this.ctx || !this.musicOn) return;
+    const g = this.musicDuck.gain;
+    const t = this.now;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(depth, t + 0.025);
+    g.setValueAtTime(depth, t + 0.025 + hold);
+    g.linearRampToValueAtTime(1, t + 0.025 + hold + rel);
+  }
+
+  // ---------- Effekte (bestehende API) ----------
+  /** Swipe-Whoosh; pan −1 (links) … 1 (rechts) */
+  whoosh(pan = 0): void {
+    const k = this.k();
+    if (k) fx.whoosh(k, this.now, pan);
+  }
+
+  /** Richtig-Pling, Tonhöhe steigt mit der Combo (in der Tonart der Musik) */
   pling(streak: number): void {
-    if (!this.ctx) return;
-    const t = this.now;
-    const m = 76 + PENTA[Math.min(PENTA.length - 1, Math.max(0, streak - 1))];
-    this.tone(mtof(m), t, 0.35, 'sine', 0.35);
-    this.tone(mtof(m + 12), t + 0.005, 0.18, 'triangle', 0.08);
+    const k = this.k();
+    if (!k) return;
+    fx.pling(k, this.now, this.key, streak);
+    // Combo-Stufen automatisch (5 = Flow hat eigenen Sound)
+    if (this.musicOn && (streak === 3 || (streak >= 10 && streak % 5 === 0))) fx.combo(k, this.now + 0.08, this.key, streak >= 10 ? 2 : 1);
   }
 
-  /** Stempel / Fehler: dumpfer Schlag + Klack */
-  stamp(): void {
-    if (!this.ctx) return;
+  /**
+   * Stempel. 'fine' = Bußgeld (Stempel + „Wah“ + Musik-Sweep), 'plain' = nur Stempel.
+   * Ohne Angabe: nach Konsequenz-Akte bzw. Rundenende automatisch 'plain'.
+   */
+  stamp(kind?: 'fine' | 'plain'): void {
+    const auto = this.consequenceOpen || this.roundOver ? 'plain' : 'fine';
+    const mode = kind ?? auto;
+    this.consequenceOpen = false;
+    const k = this.k();
+    if (!k) return;
     const t = this.now;
-    this.tone(110, t, 0.35, 'sine', 0.7, undefined, 38);
-    this.noiseHit(t, 0.12, 0.5, 'lowpass', 1800, 300);
-    this.tone(155, t + 0.01, 0.25, 'square', 0.06, undefined, 70);
+    fx.stamp(k, t, this.roundOver && mode === 'plain');
+    if (mode === 'fine') {
+      fx.wah(k, t + 0.07, this.key);
+      this.duck(0.45, 0.3, 0.6);
+      this.sweepDown();
+    }
   }
 
+  /** Countdown 3-2-1 bzw. „Los!“ (final) */
   beep(final = false): void {
-    if (!this.ctx) return;
-    this.tone(final ? 988 : 660, this.now, final ? 0.45 : 0.16, 'square', 0.12);
+    const k = this.k();
+    if (k) fx.countdown(k, this.now, this.key, final);
   }
 
+  /** Herzschlag (letzte 10 s) – schaltet die Musik automatisch in den Spannungsmodus */
   heartbeat(): void {
-    if (!this.ctx) return;
-    const t = this.now;
-    this.tone(70, t, 0.16, 'sine', 0.6, undefined, 45);
-    this.tone(62, t + 0.2, 0.2, 'sine', 0.45, undefined, 40);
+    const was = this.target().tension;
+    this.tensionUntil = this.now + 1.4;
+    if (!was) this.updateFilter();
+    const k = this.k();
+    if (k) fx.heartbeat(k, this.now);
   }
 
-  /** Konsequenz: tiefer Schlag + Grollen + Dissonanz */
+  /** Konsequenz-Akte: tiefer Aufprall + Papier */
   consequence(): void {
-    if (!this.ctx) return;
-    const t = this.now;
-    this.tone(55, t, 1.1, 'sine', 0.8, undefined, 30);
-    this.noiseHit(t, 0.9, 0.25, 'lowpass', 400, 80);
-    this.tone(mtof(45), t + 0.05, 0.9, 'sawtooth', 0.05);
-    this.tone(mtof(46), t + 0.05, 0.9, 'sawtooth', 0.05);
+    this.consequenceOpen = true;
+    const k = this.k();
+    if (!k) return;
+    fx.consequence(k, this.now, this.key);
+    this.duck(0.22, 0.9, 0.9);
+    this.sweepDown();
   }
 
   flowStart(): void {
-    if (!this.ctx) return;
-    const t = this.now;
-    [0, 4, 7, 12, 16].forEach((s, i) => this.tone(mtof(69 + s), t + i * 0.06, 0.25, 'triangle', 0.18));
+    const k = this.k();
+    if (!k) return;
+    fx.flowStart(k, this.now, this.key);
+    this.duck(0.55, 0.2, 0.5);
   }
 
-  /** Flow-Abbruch: „Tape-Stop“ */
+  /** Flow-Ende */
   flowBreak(): void {
-    if (!this.ctx) return;
-    const t = this.now;
-    this.tone(440, t, 0.6, 'sawtooth', 0.12, undefined, 60);
-    this.tone(660, t, 0.5, 'triangle', 0.08, undefined, 90);
+    const k = this.k();
+    if (!k) return;
+    fx.flowBreak(k, this.now, this.key);
+    this.sweepDown();
   }
 
   timeBonus(): void {
-    if (!this.ctx) return;
-    this.tone(1320, this.now, 0.08, 'sine', 0.12);
+    const k = this.k();
+    if (k) fx.timeBonus(k, this.now, this.key);
   }
 
+  /** Eilkarten-Ticken (Tick/Tack abwechselnd) */
   tick(): void {
-    if (!this.ctx) return;
-    this.noiseHit(this.now, 0.04, 0.25, 'highpass', 4000);
+    this.tock = !this.tock;
+    const k = this.k();
+    if (k) fx.tick(k, this.now, this.tock);
   }
 
   joker(): void {
-    if (!this.ctx) return;
-    const t = this.now;
-    this.tone(mtof(72), t, 0.2, 'triangle', 0.2);
-    this.tone(mtof(79), t + 0.1, 0.3, 'triangle', 0.2);
+    const k = this.k();
+    if (k) fx.joker(k, this.now, this.key);
   }
 
+  /** Trickkarte aufdecken (Lupe/Shimmer) */
   reveal(): void {
-    if (!this.ctx) return;
-    this.tone(mtof(84), this.now, 0.4, 'sine', 0.15, undefined, mtof(96));
+    const k = this.k();
+    if (k) fx.reveal(k, this.now, this.key);
   }
 
+  /** UI-Klick */
   click(): void {
-    if (!this.ctx) return;
-    this.tone(1000, this.now, 0.03, 'square', 0.05);
+    const k = this.k();
+    if (k) fx.click(k, this.now);
   }
 
+  /** Rekord-Fanfare */
   fanfare(): void {
-    if (!this.ctx) return;
-    const t = this.now;
-    [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => this.tone(mtof(72 + s), t + i * 0.09, i === 6 ? 0.7 : 0.18, 'triangle', 0.22));
+    const k = this.k();
+    if (!k) return;
+    fx.fanfare(k, this.now, this.key);
+    this.duck(0.3, 2, 1);
   }
 
+  /** Rundenende (Gong) – folgende stamp()-Aufrufe werden zum schweren Schluss-Stempel */
   gameOver(): void {
-    if (!this.ctx) return;
-    const t = this.now;
-    [7, 4, 0, -5].forEach((s, i) => this.tone(mtof(64 + s), t + i * 0.16, 0.3, 'triangle', 0.18));
+    this.roundOver = true;
+    this.tensionUntil = 0;
+    const k = this.k();
+    if (k) fx.gameOver(k, this.now, this.key);
+  }
+
+  // ---------- Neue Effekte ----------
+  /** Karte greifen (Drag-Start) */
+  grab(): void {
+    const k = this.k();
+    if (k) fx.grab(k, this.now);
+  }
+
+  /** Richtungs-Whoosh beim Wegwischen */
+  swipe(dir: SwipeDir): void {
+    const k = this.k();
+    if (!k) return;
+    const pan = dir === 'left' ? -0.8 : dir === 'right' ? 0.8 : 0;
+    const bright = dir === 'up' ? 1.4 : dir === 'down' ? 0.7 : 1;
+    fx.whoosh(k, this.now, pan, bright);
+  }
+
+  /** Combo-Stufe explizit (level 1 = klein, 2 = groß). pling() spielt Stufen 3/10/15… bereits automatisch */
+  combo(level = 1): void {
+    const k = this.k();
+    if (k) fx.combo(k, this.now, this.key, level);
+  }
+
+  /** Bußgeld-Stempel explizit (= stamp('fine')) */
+  fine(): void {
+    this.stamp('fine');
+  }
+
+  /** Goldkarte: Münzen */
+  gold(): void {
+    const k = this.k();
+    if (k) fx.gold(k, this.now, this.key);
+  }
+
+  /** Punkte-Hochzählen auf dem Endscreen: Tick-Serie über `duration` Sekunden (Verlauf wie power2.out) */
+  countUp(duration: number): void {
+    const k = this.k();
+    if (k && duration > 0) fx.countUp(k, this.now + 0.02, this.key, duration);
+  }
+
+  /** Kurzer Endscreen-Jingle (ohne Rekord; bei Rekord fanfare()) */
+  endJingle(): void {
+    const k = this.k();
+    if (k) fx.endJingle(k, this.now, this.key);
+  }
+
+  /** Spannungsmodus explizit setzen (sonst automatisch über heartbeat()) */
+  setTension(on: boolean): void {
+    this.tensionForced = on;
+    if (!on) this.tensionUntil = 0;
+    this.updateFilter();
   }
 
   // ---------- Musik ----------
   startMusic(): void {
-    if (!this.ctx || this.musicOn) return;
+    if (!this.ctx || !this.music || this.musicOn) return;
     this.musicOn = true;
-    this.step = 0;
-    this.nextTime = this.ctx.currentTime + 0.08;
-    this.musicBus.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.musicBus.gain.setTargetAtTime(0.55, this.ctx.currentTime, 0.2);
-    this.timer = window.setInterval(() => this.schedule(), 25);
+    this.musicGen++;
+    this.roundOver = false;
+    this.consequenceOpen = false;
+    const t = this.now;
+    this.music.key = this.key;
+    this.musicDuck.gain.cancelScheduledValues(t);
+    this.musicDuck.gain.setValueAtTime(1, t);
+    this.musicVol.gain.cancelScheduledValues(t);
+    this.musicVol.gain.setValueAtTime(this.musicVol.gain.value, t);
+    this.musicVol.gain.setTargetAtTime(MUSIC_LEVEL, t, 0.08);
+    this.updateFilter();
+    this.music.start(t + 0.05);
   }
 
   stopMusic(fade = 0.4): void {
     if (!this.ctx || !this.musicOn) return;
     this.musicOn = false;
-    this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, fade / 3);
-    if (this.timer !== null) window.clearInterval(this.timer);
-    this.timer = null;
+    this.tensionUntil = 0;
+    this.tensionForced = false;
+    const t = this.now;
+    const g = this.musicVol.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.setTargetAtTime(0, t, Math.max(0.02, fade / 3));
+    // Scheduler erst nach dem Ausblenden stoppen (außer die Musik wurde inzwischen neu gestartet)
+    const gen = ++this.musicGen;
+    window.setTimeout(() => { if (gen === this.musicGen) this.music?.stop(); }, fade * 1000 + 60);
   }
 
-  /** combo: aktuelle Serie, flow: Flow aktiv */
+  /** streak: aktuelle Serie, flow: Flow aktiv (Combo-Schicht ab 3, Flow-Schicht im Flow) */
   setIntensity(streak: number, flow: boolean): void {
-    this.intensity = flow ? 2 : streak >= 2 ? 1 : 0;
-    this.tempo = flow ? 126 : 108;
-    if (this.ctx) this.musicFilter.frequency.setTargetAtTime(flow ? 3800 : streak >= 2 ? 1500 : 900, this.ctx.currentTime, 0.3);
-  }
-
-  private schedule(): void {
-    const c = this.ctx;
-    if (!c) return;
-    while (this.nextTime < c.currentTime + 0.12) {
-      this.playStep(this.step, this.nextTime);
-      this.nextTime += 60 / this.tempo / 4;
-      this.step = (this.step + 1) % 64;
+    const changed = (streak >= 3) !== (this.streak >= 3) || flow !== this.flow;
+    this.streak = streak;
+    this.flow = flow;
+    // Rundenstart (Musik aus): Zustand zurücksetzen, neue Tonart für Abwechslung am Messestand
+    if (streak === 0 && !flow && !this.musicOn) {
+      this.roundOver = false;
+      this.consequenceOpen = false;
+      let next = pick(KEYS);
+      while (next === this.key) next = pick(KEYS);
+      this.key = next;
     }
-  }
-
-  private playStep(step: number, t: number): void {
-    const out = this.musicFilter;
-    const s16 = step % 16;
-    const bar = Math.floor(step / 16);
-    const roots = [0, -4, 3, -2]; // Am – F – C – G
-    const root = 45 + roots[bar];
-    // Kick (weich)
-    if (s16 % 4 === 0) this.tone(130, t, 0.18, 'sine', 0.55, out, 45);
-    // Bass
-    const bassPat = [0, null, 0, null, 12, null, 0, 7, null, 0, null, 12, null, 7, 0, null];
-    const b = bassPat[s16];
-    if (b !== null) this.tone(mtof(root + b - 12), t, 0.16, 'sawtooth', 0.16, out);
-    // Hi-Hat ab Combo
-    if (this.intensity >= 1 && s16 % 4 === 2) this.noiseHit(t, 0.05, 0.18, 'highpass', 7000, undefined, 1, out);
-    if (this.intensity >= 2 && s16 % 2 === 1) this.noiseHit(t, 0.03, 0.1, 'highpass', 9000, undefined, 1, out);
-    // Arpeggio im Flow
-    if (this.intensity >= 2) {
-      const arp = [0, 7, 12, 16, 19, 16, 12, 7];
-      const third = roots[bar] === 0 ? 3 : 4; // Moll auf Am, sonst Dur
-      const n = arp[s16 % 8] === 16 ? 12 + third : arp[s16 % 8];
-      this.tone(mtof(root + 24 + n), t, 0.12, 'triangle', 0.07, out);
-    }
+    if (changed) this.updateFilter();
   }
 }
 

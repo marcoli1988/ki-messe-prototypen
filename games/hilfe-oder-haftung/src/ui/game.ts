@@ -19,17 +19,18 @@ import { shake } from '../fx/shake.ts';
 import { createCardView, updateRushRing, type CardRefs } from './cardView.ts';
 import { DragController } from './drag.ts';
 import { Hud } from './hud.ts';
+import { Mascot } from './mascot.ts';
 
 type Phase = 'idle' | 'countdown' | 'intro' | 'ready' | 'resolving' | 'feedback' | 'consequence' | 'ending';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 const TOOLTIPS: Record<string, (mode: Mode) => string> = {
-  risk: () => '⚠️ Risikokarte: Wisch in die passende Richtung – oder tipp auf ein Feld.',
-  rush: () => '⏱ Eilkarte: Du hast nur wenige Sekunden!',
-  boss: () => '👔 Chef:innen-Karte: Druck von oben, mehr Punkte – aber oft trotzdem Haftung.',
-  trick: () => '🔍 Trickkarte: Gedrückt halten zeigt ein verstecktes Detail. Die Uhr läuft weiter!',
-  gold: (m) => (m === 'classic' ? '⭐ Goldkarte: ×3 Punkte und +3 Sekunden!' : '⭐ Goldkarte: ×3 Punkte!'),
+  risk: () => 'Risikokarte: Wisch in die passende Richtung – oder tipp auf ein Feld.',
+  rush: () => 'Eilkarte: Du hast nur wenige Sekunden!',
+  boss: () => 'Chef:innen-Karte: Druck von oben, mehr Punkte – aber oft trotzdem Haftung.',
+  trick: () => 'Trickkarte: Gedrückt halten zeigt ein verstecktes Detail. Die Uhr läuft weiter!',
+  gold: (m) => (m === 'classic' ? 'Goldkarte: ×3 Punkte und +3 Sekunden!' : 'Goldkarte: ×3 Punkte!'),
 };
 
 export interface GameDeps {
@@ -56,6 +57,7 @@ export class GameController {
   private readonly live = $<HTMLElement>('live');
   private readonly dirButtons: HTMLButtonElement[];
   private readonly hud = new Hud();
+  private readonly mascot = new Mascot($<HTMLElement>('screen-game'));
 
   private session: GameSession | null = null;
   private phase: Phase = 'idle';
@@ -178,6 +180,7 @@ export class GameController {
     this.beatAcc = 0;
     this.lastRushSecond = -1;
     this.screen.classList.remove('flow', 'risk-mode', 'busy');
+    this.mascot.reset();
     this.hud.setCrit(false);
     gsap.set([this.vignette, this.critVignette, this.ticker, this.tooltip], { opacity: 0 });
     this.tooltip.classList.remove('show');
@@ -254,6 +257,7 @@ export class GameController {
       },
       onProgress: (x, y, p, d) => this.paintDrag(x, y, p, d),
       onCommit: (d, vx, vy) => this.decide(d, { vx, vy }),
+      onGrab: () => audio.grab(),
       onHold: () => this.revealDetail(),
       onHoldState: (h) => this.holdState(h),
     });
@@ -376,8 +380,9 @@ export class GameController {
       (dir === 'right' ? v.glowYes : v.glowNo).style.opacity = '1';
     }
     const c = this.cardCenter();
-    audio.whoosh();
+    audio.swipe(dir);
     audio.pling(res.streak);
+    if (res.card.type === 'gold') audio.gold();
     vibrate(15);
 
     // Abflug mit Schwung + Motion-Blur-Optik (Skew/Stretch nur per Transform)
@@ -403,11 +408,12 @@ export class GameController {
     this.drag?.destroy(); this.drag = null;
 
     this.deps.particles.burst(c.x, c.y, { count: res.card.type === 'gold' ? 70 : 34 + Math.min(30, res.streak * 3), colors: res.card.type === 'gold' ? ['#d9a520', '#fdd98a', '#fff'] : undefined });
-    this.popScore(`+${res.points}${s.flow ? ' 🔥' : ''}`, c.x, c.y, false);
+    this.popScore(`+${res.points}${s.flow ? ' ×2' : ''}`, c.x, c.y, false);
     if (res.timeDelta) this.popTime(res.timeDelta, c.x, c.y);
     this.hud.setCombo(res.multiplier, res.streak);
     if (res.flowStarted) this.enterFlow();
-    this.showTicker(`✓ ${res.card.explain}`);
+    else if (res.card.type === 'gold' || (res.streak > 0 && res.streak % 3 === 0 && !s.flow)) this.mascot.react('happy', 1.1);
+    this.showTicker(res.card.explain);
     this.say(`Richtig. ${res.card.explain}`);
 
     if (res.ended) { this.endRound(); return; }
@@ -434,13 +440,14 @@ export class GameController {
     gsap.fromTo(stamp, { scale: 3.2, opacity: 0 }, {
       scale: 1, opacity: 1, duration: 0.2, ease: 'power4.in',
       onComplete: () => {
-        audio.stamp();
+        audio.fine();
         vibrate([60, 40, 60]);
         shake(this.app, 12, 0.4);
         gsap.fromTo(this.vignette, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: 'power2.out' });
       },
     });
     if (res.flowBroken) this.exitFlow();
+    this.mascot.react('shock', 2.2);
     this.hud.setCombo(1, 0);
     const c = this.cardCenter();
     if (this.mode === 'classic') this.popTime(res.timeDelta, c.x, c.y - 40);
@@ -454,7 +461,7 @@ export class GameController {
     const b = document.createElement('b');
     b.textContent = `${timeout ? 'Zu langsam! ' : ''}Richtig wäre: ${correct}`;
     const p = document.createElement('p');
-    p.textContent = res.card.explain + (res.consequenceScheduled ? ' 📁 Das könnte noch Folgen haben …' : '');
+    p.textContent = res.card.explain + (res.consequenceScheduled ? ' Das könnte noch Folgen haben …' : '');
     const tap = document.createElement('span');
     tap.className = 'tap';
     tap.textContent = 'Antippen = weiter';
@@ -509,7 +516,7 @@ export class GameController {
     stamp.className = 'stamp';
     stamp.textContent = 'HAFTUNGSFALL';
     const h3 = document.createElement('h3');
-    h3.textContent = `📁 ${a.card.title}`;
+    h3.textContent = a.card.title;
     const p = document.createElement('p');
     p.textContent = a.card.text;
     const cost = document.createElement('span');
@@ -533,6 +540,7 @@ export class GameController {
     });
     this.later(0.3, () => {
       audio.consequence();
+      this.mascot.react('shock', 2.5);
       vibrate([80, 50, 120]);
       shake(this.app, 16, 0.5);
       gsap.fromTo(this.vignette, { opacity: 1 }, { opacity: 0, duration: 1 });
@@ -556,7 +564,7 @@ export class GameController {
       if (res.timeDelta) this.popTime(res.timeDelta, r.left + r.width / 2, r.top + r.height / 2);
       if (res.points) { this.popScore(`${res.points}`, r.left + r.width / 2, r.top + r.height / 2, true); }
     }
-    audio.stamp();
+    audio.stamp('plain');
     gsap.to(akte, { x: window.innerWidth, rotation: 20, duration: dur(0.4), ease: 'power2.in' });
     gsap.to(dim, { opacity: 0, duration: dur(0.4), onComplete: () => dim.remove() });
     if (res.ended) { this.endRound(); return; }
@@ -581,12 +589,13 @@ export class GameController {
     box.className = 'hint-box passive';
     gsap.set(box, { xPercent: -50 });
     const b = document.createElement('b');
-    b.textContent = '⚖ Die Rechtsabteilung meint:';
+    b.textContent = 'Die Rechtsabteilung meint:';
     const p = document.createElement('p');
     p.textContent = j.hint;
     box.append(b, p);
     this.overlay.append(box);
     this.hintEl = box;
+    this.mascot.react('explain', 4.5);
     gsap.fromTo(box, { opacity: 0, y: 20, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'back.out(2)' });
     gsap.to(box, { opacity: 0, duration: 0.3, delay: dur(5), onComplete: () => { if (this.hintEl === box) this.hideHint(); } });
     this.say(`Hinweis der Rechtsabteilung: ${j.hint}`);
@@ -609,9 +618,10 @@ export class GameController {
     this.hud.setFlow(true);
     this.deps.particles.ambient(true);
     audio.flowStart();
+    this.mascot.setSticky(true);
     const banner = document.createElement('div');
     banner.className = 'pop passive';
-    banner.textContent = '🔥 COMPLIANCE-FLOW!';
+    banner.textContent = 'COMPLIANCE-FLOW';
     banner.style.fontSize = '30px';
     banner.style.color = '#47891f';
     this.overlay.append(banner);
@@ -628,6 +638,7 @@ export class GameController {
     this.hud.setFlow(false);
     this.deps.particles.ambient(false);
     audio.flowBreak();
+    this.mascot.setSticky(false);
   }
 
   // ======================================================================
@@ -741,6 +752,7 @@ export class GameController {
     this.tooltipTween?.kill();
     gsap.fromTo(this.tooltip, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25, ease: 'back.out(2)' });
     this.tooltipTween = gsap.delayedCall(2.8, () => this.hideTooltip());
+    this.mascot.react('explain', 2.8);
   }
 
   private hideTooltip(): void {

@@ -24,13 +24,15 @@ Karten sind DOM-Elemente, Partikel laufen auf einem Canvas-Overlay, Sound ist re
 
 ```
 prototypes/hoh-pro/index.html
+prototypes/hoh-pro/tokens.css
 prototypes/hoh-pro/styles.css
+prototypes/hoh-pro/fonts/  img/
 prototypes/hoh-pro/assets/index-<hash>.js
 ```
 
 Den Ordner einfach mit dem Repo nach GitHub Pages pushen. Alle Pfade sind relativ (`base: './'`), das JS ist ein
 klassisches `defer`-Skript (IIFE) – das Spiel läuft daher auch per Doppelklick von der Festplatte (`file://`).
-Gesamtgröße ≈ 195 KB (≈ 65 KB gzip). Keine CDNs, keine externen Fonts, `noindex, nofollow`.
+Gesamtgröße ≈ 350 KB inkl. Grafiken und Schrift (JS ≈ 65 KB gzip). Keine CDNs, Noto Sans liegt lokal in `fonts/`, `noindex, nofollow`.
 
 Das Stylesheet liegt bewusst in `public/styles.css` (nicht in `src/`), damit der IIFE-Build CSS als separate Datei ausliefert.
 
@@ -55,7 +57,8 @@ src/
   ui/cardView.ts       Karten-DOM inkl. Illustrations-Slot
   ui/hud.ts            HUD
   ui/endScreen.ts      Endscreen
-  ui/attract.ts        Attract-Animation auf dem Startscreen
+  ui/tutorial.ts       Übungskarten auf dem Startscreen (zwei Karten zum Wischen)
+public/tokens.css      Design-Tokens (Farben, Schrift, Radien, Schatten)
 public/styles.css      Lecturio-CD
 tests/logic.test.mjs   Tests (Deck, Scoring, Zeit, Flow, Konsequenzen, Sudden Death, Joker, Parameter)
 ```
@@ -74,6 +77,10 @@ tests/logic.test.mjs   Tests (Deck, Scoring, Zeit, Flow, Konsequenzen, Sudden De
 | Punkte | Standard 100, Risiko 150, Eil 150, Chef:in 250, Trick 200, Gold 100 ×3; +25 je Schwierigkeitsstufe |
 | Sudden Death | keine Uhr, 3 Abmahnungen = Ende |
 | Eilkarte | 3 s (beim ersten Auftauchen +1,5 s für den Tooltip); abgelaufen = falsch |
+| Fehler-Erklärung | Uhr steht, solange die Erklärung sichtbar ist (max. 3,6 s, Antippen = weiter) |
+| Serien-Punkte | fünf Punkte unter der Combo zeigen den Weg zum Flow |
+| Bestwert | steht als Ziel unter den Punkten; wird er in der Runde geknackt, gibt es eine Feier |
+| Ränge | Endscreen: Rang + Abstand zum nächsten Rang (`RANKS` in `config.ts`) |
 | Konsequenz | wird eine Karte mit `consequenceText` als „Hilfe“ durchgewunken, kommt 4–8 Karten später die Akte |
 
 Steuerung: Wischen / Buttons. Tastatur: `←` Haftung, `→` Hilfe, `↑ ↓ ← →` bei Risikokarten,
@@ -87,7 +94,7 @@ Steuerung: Wischen / Buttons. Tastatur: `←` Haftung, `→` Hilfe, `↑ ↓ ←
   "type": "standard",              // standard | risk | rush | boss | trick | gold
   "chapter": "k2",                 // k1…k6 (Kapitel der Unterweisung)
   "difficulty": 1,                 // 1 leicht … 3 schwer
-  "image": "img/daten.webp",       // Themen-Illustration (wird von art/map-images.mjs gesetzt)
+  "image": "img/daten.svg",        // Themen-Illustration (wird von art/map-images.mjs gesetzt)
   "text": "Du kopierst …",         // Kartentext, empfohlen ≤ 160 Zeichen
   "answer": "haftung",             // hilfe | haftung   (risk: verboten | hoch | transparenz | minimal)
   "explain": "Personenbezogene …", // Erklärung, empfohlen ≤ 140 Zeichen
@@ -127,23 +134,25 @@ Kombinierbar, z. B. `index.html?seed=7&type=trick&fast=1`.
 ## Messe-Betrieb
 
 - Nach 90 s ohne Interaktion springt der Endscreen zurück zum Start (nie während einer Runde – dort läuft der Timer immer weiter, die Runde endet von selbst, spätestens nach 150 s).
-- Startscreen zeigt eine Attract-Animation (Demo-Karten wischen sich selbst).
+- Startscreen zeigt zwei Übungskarten zum Wischen; unberührt wackelt die Karte als Blickfang hin und her.
 - `prefers-reduced-motion`: kein Shake, keine Zeitlupe, kaum Partikel, keine Hintergrund-Animation.
 - Bestenliste/Bestwert getrennt je Modus, nur im `localStorage` des Geräts (Spitzname max. 12 Zeichen).
 - Sound startet erst nach der ersten Interaktion; Ton-Taste oben rechts (Zustand wird gespeichert).
 
 ## Phase 2: Grafik & Sound
 
-**Illustrationen (Blender 5.2, EEVEE, freigestellt, WebP, zusammen ~140 KB)**
-- Quelldatei: `art/hoh-art.blend` – Collections `Mascot` (Paragrafi) und `Props/P_<motiv>` (13 Themen-Motive).
-- Export: `public/img/<motiv>.webp` (448 px) und `public/img/paragrafi-<pose>.webp` (480 px).
+**Illustrationen (flache Vektorgrafik im Lecturio-Stil, SVG, zusammen ~25 KB)**
+- Quelle: `art/build-illustrations.mjs` – zeichnet die 13 Themen-Motive aus gemeinsamen Bausteinen (Raum, Monitor, Figur, KI-Chip).
+- Export: `node art/build-illustrations.mjs` schreibt `public/img/<motiv>.svg` (320×200, Wichtiges liegt mittig, die Karte beschneidet seitlich).
 - Motive: daten, chatbot, recruiting, deepfake, kamera, schulung, dokument, laptop, fakten, urheber, richtlinie, chef, ki.
 - Zuordnung Karte → Motiv: `node art/map-images.mjs` schreibt `"image"` in `cards.json`
   (Liste im Skript pflegen; neue Karten ohne Eintrag bekommen ein Motiv je Kapitel).
+- Guide-Figur im Sprecher-Stil: `node art/build-guide.mjs` schreibt `public/img/guide-<pose>.svg` (fünf Posen, zusammen ~12 KB).
+- Farben, Schrift (Noto Sans, `public/fonts/`), Radien und Schatten stehen in `public/tokens.css`; Vorschau der Gestaltung in `design/`.
 - **Gestaltungsregel: keine Emojis.** Symbole nur als Linien-Icons aus `src/ui/icons.ts` (im HTML: `<i data-icon="clock"></i>`).
 
-**Maskottchen „Paragrafi“** (`src/ui/mascot.ts`) – Posen: neutral, happy, shock, explain, cool
-- Startscreen (wippt), Tooltips neuer Kartentypen & Joker (explain), Combo alle 3 / Goldkarte (happy),
+**Guide-Figur** (`src/ui/mascot.ts`) – Posen: neutral, happy, shock, explain, cool
+- Startscreen (wippt leicht), Tooltips neuer Kartentypen & Joker (explain), Combo alle 3 / Goldkarte (happy),
   Fehler & Haftungsfall (shock), Compliance-Flow (cool, bleibt sichtbar), Endscreen je nach Ergebnis.
 
 **Sound** (`src/fx/audio.ts` + `src/fx/audio/*`): reine WebAudio-Synthese mit Kompressor/Limiter, Hall und Ducking;

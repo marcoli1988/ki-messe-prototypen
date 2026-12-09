@@ -251,7 +251,7 @@ export class GameSession {
 
   /**
    * Zeit fortschreiben. Gibt ggf. das Ergebnis einer abgelaufenen Eilkarte zurück.
-   * Der Timer pausiert während der Runde nie (auch nicht bei Erklärungen).
+   * Die Session selbst pausiert nie; die UI ruft tick() während der Fehler-Erklärung nicht auf (Uhr steht).
    */
   tick(dt: number): { rushTimeout: AnswerResult | null; ended: boolean } {
     if (this.ended || dt <= 0) return { rushTimeout: null, ended: this.ended };

@@ -41,5 +41,18 @@ export const BASE_POINTS: Record<CardType, number> = {
   trick: 200,
   gold: 100,
 };
+/**
+ * Ränge auf dem Endscreen (ab Punktzahl). Kalibriert an einer Simulation mit 1500 Runden je Spielertyp
+ * (Median Klassik: Neuling ~450, Durchschnitt ~950, gut ~2300, sehr gut ~5600, Experte ~12700) –
+ * die Spielertypen sind Annahmen; nach echten Messe-Runden nachjustieren.
+ */
+export const RANKS: [number, string][] = [
+  [0, 'KI-Neuling'],
+  [600, 'KI-Anwender:in'],
+  [1500, 'Compliance-Kenner:in'],
+  [3500, 'Compliance-Profi'],
+  [8000, 'KI-Beauftragte:r'],
+  [15000, 'Compliance-Legende'],
+];
 export const GOLD_FACTOR = 3;
 export const DIFFICULTY_BONUS = 25;

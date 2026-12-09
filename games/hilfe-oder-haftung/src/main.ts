@@ -13,7 +13,7 @@ import { getLeaderboard, getMuted, setMuted } from './game/storage.ts';
 import { audio } from './fx/audio.ts';
 import { motion } from './fx/motion.ts';
 import { Particles } from './fx/particles.ts';
-import { Attract } from './ui/attract.ts';
+import { Tutorial } from './ui/tutorial.ts';
 import { renderEnd, renderLeaderboard } from './ui/endScreen.ts';
 import { GameController } from './ui/game.ts';
 import { preloadMascot } from './ui/mascot.ts';
@@ -45,7 +45,10 @@ for (const src of new Set(cards.map((c) => c.image).filter((s): s is string => !
 
 // ---------- Grundgerüst ----------
 const particles = new Particles($<HTMLCanvasElement>('fx'));
-const attract = new Attract($('attract'), cards);
+const tutorial = new Tutorial({
+  stage: $('tryStage'), msg: $('tryMsg'), step: $('tryStep'), guide: $<HTMLImageElement>('tryGuide'),
+  fxLayer: $('overlay'), startBtn: $('startBtn'),
+}, cards, particles);
 let current: ScreenId = 'screen-start';
 let lastInteraction = performance.now();
 
@@ -68,7 +71,7 @@ function show(id: ScreenId): void {
   });
   to.classList.add('active');
   gsap.fromTo(to, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.3, delay: 0.12, ease: 'power2.out', clearProps: 'transform' });
-  if (id === 'screen-start') { attract.start(); refreshStart(); } else attract.stop();
+  if (id === 'screen-start') { tutorial.start(); refreshStart(); } else tutorial.stop();
 }
 
 // ---------- Ton ----------
@@ -155,7 +158,7 @@ window.addEventListener('resize', () => particles.resize());
 // ---------- Boot ----------
 setMode(mode);
 $('screen-start').classList.add('active');
-attract.start();
+tutorial.start();
 
 if (cards.length < 10) {
   $('startBtn').setAttribute('disabled', '');

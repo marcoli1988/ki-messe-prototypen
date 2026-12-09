@@ -3,7 +3,8 @@
  *
  * Phasen:  idle → countdown → intro ⇄ ready → resolving → (feedback | consequence) → intro … → ending → idle
  * Regeln:  Entscheidungen nur in „ready“ (bzw. intro wird sofort abgeschlossen), nie doppelt;
- *          der Timer läuft während der Runde immer weiter (auch bei Erklärungen/Konsequenzen).
+ *          der Timer läuft während der Runde weiter (auch bei Konsequenz-Akten); nur während der kurzen,
+ *          automatisch endenden Erklärung nach einem Fehler steht die Uhr, damit man sie lesen kann.
  */
 import { gsap } from 'gsap';
 import type { CardData, Dir } from '../data/types.ts';
@@ -11,12 +12,15 @@ import { ANSWER_LABEL, RISK_BY_DIR, RISK_LABEL, answerForDir } from '../data/typ
 import { RULES } from '../game/config.ts';
 import type { Params } from '../game/params.ts';
 import { GameSession, type Active, type AnswerResult, type Mode, type RoundSummary } from '../game/session.ts';
+import { getBest } from '../game/storage.ts';
 import { audio } from '../fx/audio.ts';
+import { banner, flash, ring } from '../fx/celebrate.ts';
 import { vibrate } from '../fx/haptics.ts';
 import { dur, motion } from '../fx/motion.ts';
 import type { Particles } from '../fx/particles.ts';
 import { shake } from '../fx/shake.ts';
 import { createCardView, updateRushRing, type CardRefs } from './cardView.ts';
+import { iconEl } from './icons.ts';
 import { DragController } from './drag.ts';
 import { Hud } from './hud.ts';
 import { Mascot } from './mascot.ts';
@@ -66,6 +70,7 @@ export class GameController {
   private drag: DragController | null = null;
   private introTl: gsap.core.Timeline | null = null;
   private feedbackTimer: gsap.core.Tween | null = null;
+  private feedbackEl: HTMLElement | null = null;
   private consequenceEl: HTMLElement | null = null;
   private consequenceReadyAt = 0;
   private hintEl: HTMLElement | null = null;
@@ -76,6 +81,10 @@ export class GameController {
   private endTimer: number | null = null;
   private tooltipTween: gsap.core.Tween | null = null;
   private lastRushSecond = -1;
+  /** Bestwert des Geräts als Ziel der Runde */
+  private best = 0;
+  private bestBeaten = false;
+  private lastMult = 1;
   private countdownTl: gsap.core.Timeline | null = null;
   /** Runden-Generation: verhindert, dass verzögerte Aufrufe einer alten Runde in die neue funken */
   private gen = 0;
@@ -114,6 +123,10 @@ export class GameController {
     this.screen.classList.toggle('sudden', mode === 'sudden');
     this.jokerCost.textContent = mode === 'classic' ? '−5 s' : `${RULES.suddenJokerPoints} P.`;
     this.hud.reset(mode, this.session.displayTime);
+    this.best = getBest(mode);
+    this.bestBeaten = false;
+    this.lastMult = 1;
+    this.hud.setBest(this.best);
     this.joker.disabled = true;
     gsap.set(this.backs[0], { y: 12, scale: 0.95, opacity: 1 });
     gsap.set(this.backs[1], { y: 24, scale: 0.9, opacity: 1 });
@@ -171,6 +184,7 @@ export class GameController {
     this.stage.querySelectorAll('.card:not(.back)').forEach((n) => { gsap.killTweensOf(n); n.remove(); });
     this.overlay.querySelectorAll(':scope > *').forEach((n) => { gsap.killTweensOf(n); n.remove(); });
     this.consequenceEl = null;
+    this.feedbackEl = null;
     this.hintEl?.remove(); this.hintEl = null;
     this.view = null;
     this.active = null;
@@ -196,7 +210,8 @@ export class GameController {
     if (!s || !this.running) return;
     if (this.phase === 'idle' || this.phase === 'countdown' || this.phase === 'ending') return;
     const dt = Math.min(0.25, deltaMs / 1000);
-    const res = s.tick(dt);
+    // Während der Fehler-Erklärung steht die Uhr (endet nach wenigen Sekunden von selbst)
+    const res = this.phase === 'feedback' ? { rushTimeout: null, ended: false } : s.tick(dt);
     const t = s.displayTime;
     this.hud.updateTime(t, this.mode);
 
@@ -407,10 +422,16 @@ export class GameController {
     });
     this.drag?.destroy(); this.drag = null;
 
-    this.deps.particles.burst(c.x, c.y, { count: res.card.type === 'gold' ? 70 : 34 + Math.min(30, res.streak * 3), colors: res.card.type === 'gold' ? ['#d9a520', '#fdd98a', '#fff'] : undefined });
+    this.deps.particles.burst(c.x, c.y, { count: res.card.type === 'gold' ? 70 : 34 + Math.min(30, res.streak * 3), colors: res.card.type === 'gold' ? ['#ffb30f', '#ffd375', '#fff'] : undefined });
+    ring(this.overlay, c.x, c.y, res.card.type === 'gold' ? 'amber' : 'green', 300);
+    if (res.card.type === 'gold') {
+      flash(this.overlay, 'amber', 0.35);
+      banner(this.overlay, 'GOLD ×3', { tone: 'amber', small: true, at: 0.3, hold: 0.5 });
+    }
     this.popScore(`+${res.points}${s.flow ? ' ×2' : ''}`, c.x, c.y, false);
     if (res.timeDelta) this.popTime(res.timeDelta, c.x, c.y);
     this.hud.setCombo(res.multiplier, res.streak);
+    this.celebrate(res);
     if (res.flowStarted) this.enterFlow();
     else if (res.card.type === 'gold' || (res.streak > 0 && res.streak % 3 === 0 && !s.flow)) this.mascot.react('happy', 1.1);
     this.showTicker(res.card.explain);
@@ -419,6 +440,38 @@ export class GameController {
     if (res.ended) { this.endRound(); return; }
     this.view = null;
     this.later(dur(s.flow ? 0.08 : 0.15), () => this.nextCard());
+  }
+
+  /** Höhepunkte: Combo-Stufe, lange Serien, Bestwert geknackt */
+  private celebrate(res: AnswerResult): void {
+    const s = this.session!;
+    if (res.multiplier > this.lastMult) {
+      const cr = this.hud.comboRect();
+      const x = cr.left + cr.width / 2;
+      const y = cr.top + cr.height / 2;
+      ring(this.overlay, x, y, 'amber', 190);
+      this.deps.particles.burst(x, y, { count: 18, speed: 380, colors: ['#ffb30f', '#ffd375', '#ffffff'] });
+      audio.combo(res.multiplier >= RULES.comboMax ? 2 : 1);
+      if (!res.flowStarted) banner(this.overlay, `COMBO ×${res.multiplier}`, { tone: 'amber', small: true, at: 0.22, hold: 0.45 });
+    }
+    this.lastMult = res.multiplier;
+    if (res.streak >= 10 && res.streak % 5 === 0) {
+      flash(this.overlay, 'green', 0.25);
+      banner(this.overlay, `${res.streak}er-Serie`, { sub: 'Fehlerfrei', tone: 'green', rays: true, at: 0.38 });
+    }
+    if (this.best > 0 && !this.bestBeaten && s.score > this.best) {
+      this.bestBeaten = true;
+      this.hud.setBest(this.best, true);
+      // nach dem Flow-Banner, nicht mitten hinein
+      this.later(res.flowStarted ? 1.7 : 0.55, () => {
+        const ar = this.app.getBoundingClientRect();
+        banner(this.overlay, 'NEUER BESTWERT', { sub: 'Jetzt ausbauen', tone: 'slate', rays: true, at: 0.38, hold: 0.9 });
+        flash(this.overlay, 'amber', 0.3);
+        audio.fanfare();
+        this.deps.particles.burst(ar.left + ar.width * 0.25, ar.top + ar.height * 0.3, { count: 50, speed: 620 });
+        this.deps.particles.burst(ar.left + ar.width * 0.75, ar.top + ar.height * 0.3, { count: 50, speed: 620 });
+      });
+    }
   }
 
   private onWrong(res: AnswerResult): void {
@@ -449,6 +502,7 @@ export class GameController {
     if (res.flowBroken) this.exitFlow();
     this.mascot.react('shock', 2.2);
     this.hud.setCombo(1, 0);
+    this.lastMult = 1;
     const c = this.cardCenter();
     if (this.mode === 'classic') this.popTime(res.timeDelta, c.x, c.y - 40);
     else this.hud.setStrikes(res.strikes);
@@ -456,27 +510,37 @@ export class GameController {
 
     // Kurze Erklärung (Antippen = weiter, sonst automatisch)
     const correct = res.card.type === 'risk' ? RISK_LABEL[res.card.answer as keyof typeof RISK_LABEL] : ANSWER_LABEL[res.card.answer];
+    // Die Karte bleibt vollständig lesbar; die Erklärung fährt als Sheet von unten über die Bedienleiste
     const fb = document.createElement('div');
-    fb.className = 'feedback';
+    fb.className = 'sheet';
+    fb.setAttribute('role', 'status');
+    const head = document.createElement('div');
+    head.className = 'sheet-head';
+    const ic = document.createElement('span');
+    ic.className = 'sheet-ico';
+    ic.append(iconEl(timeout ? 'alarm' : 'alert'));
     const b = document.createElement('b');
-    b.textContent = `${timeout ? 'Zu langsam! ' : ''}Richtig wäre: ${correct}`;
+    b.textContent = `${timeout ? 'Zu langsam – richtig' : 'Richtig'} wäre: ${correct}`;
+    head.append(ic, b);
     const p = document.createElement('p');
     p.textContent = res.card.explain + (res.consequenceScheduled ? ' Das könnte noch Folgen haben …' : '');
     const tap = document.createElement('span');
     tap.className = 'tap';
-    tap.textContent = 'Antippen = weiter';
+    tap.textContent = this.mode === 'classic' ? 'Uhr steht · Antippen = weiter' : 'Antippen = weiter';
     const bar = document.createElement('div');
     bar.className = 'bar';
-    fb.append(b, p, tap, bar);
-    el.append(fb);
+    fb.append(head, p, tap, bar);
+    this.overlay.append(fb);
+    this.feedbackEl = fb;
     fb.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.dismissFeedback(); });
     el.addEventListener('pointerdown', () => this.dismissFeedback());
-    gsap.to(fb, { opacity: 1, y: 0, duration: 0.3, delay: 0.15, ease: 'power3.out' });
+    gsap.fromTo(fb, { yPercent: 105 }, { yPercent: 0, duration: dur(0.34), delay: 0.2, ease: 'power3.out' });
     this.say(`Falsch. Richtig wäre ${correct}. ${res.card.explain}`);
     this.phase = 'feedback';
+    this.hud.setPaused(this.mode === 'classic');
     this.drag?.destroy(); this.drag = null;
     this.feedbackTimer = gsap.fromTo(bar, { scaleX: 1 }, {
-      scaleX: 0, duration: dur(2.2), ease: 'none', delay: 0.15,
+      scaleX: 0, duration: dur(3.6), ease: 'none', delay: 0.15,
       onComplete: () => this.dismissFeedback(),
     });
   }
@@ -484,14 +548,24 @@ export class GameController {
   /** Erklärung schließen → Karte fliegt ab, nächste Karte */
   dismissFeedback(): void {
     if (this.phase !== 'feedback' || !this.view) return;
+    this.hud.setPaused(false);
     this.feedbackTimer?.kill(); this.feedbackTimer = null;
     const el = this.view.root;
     this.view = null;
     this.phase = 'resolving';
+    this.closeSheet();
     audio.whoosh();
     this.detach(el);
     gsap.to(el, { y: '+=420', rotation: -14, opacity: 0, duration: dur(0.35), ease: 'power2.in', onComplete: () => el.remove() });
     this.later(dur(0.12), () => this.nextCard());
+  }
+
+  private closeSheet(): void {
+    const fb = this.feedbackEl;
+    if (!fb) return;
+    this.feedbackEl = null;
+    gsap.killTweensOf(fb);
+    gsap.to(fb, { yPercent: 105, duration: dur(0.22), ease: 'power2.in', onComplete: () => fb.remove() });
   }
 
   // ======================================================================
@@ -619,17 +693,16 @@ export class GameController {
     this.deps.particles.ambient(true);
     audio.flowStart();
     this.mascot.setSticky(true);
-    const banner = document.createElement('div');
-    banner.className = 'pop passive';
-    banner.textContent = 'COMPLIANCE-FLOW';
-    banner.style.fontSize = '30px';
-    banner.style.color = '#47891f';
-    this.overlay.append(banner);
+    // Großer Moment: Blitz, doppelte Druckwelle, Banner mit Strahlenkranz, Konfetti
     const ar = this.app.getBoundingClientRect();
-    gsap.set(banner, { x: ar.width / 2, y: ar.height * 0.42, xPercent: -50, yPercent: -50 });
-    gsap.timeline({ onComplete: () => banner.remove() })
-      .fromTo(banner, { scale: 0.3, opacity: 0 }, { scale: 1.1, opacity: 1, duration: 0.3, ease: 'back.out(3)' })
-      .to(banner, { scale: 1.3, opacity: 0, duration: 0.4, delay: 0.5 });
+    const cx = ar.left + ar.width / 2;
+    const cy = ar.top + ar.height * 0.42;
+    flash(this.overlay, 'amber', 0.45);
+    ring(this.overlay, cx, cy, 'amber', 420);
+    ring(this.overlay, cx, cy, 'green', 640, 0.12);
+    banner(this.overlay, 'COMPLIANCE-FLOW', { sub: 'Punkte ×2', tone: 'green', rays: true, at: 0.42, hold: 0.9 });
+    this.deps.particles.burst(cx, cy, { count: 80, speed: 720 });
+    vibrate([20, 30, 40]);
     this.say('Compliance-Flow! Doppelte Punkte.');
   }
 
@@ -650,10 +723,12 @@ export class GameController {
     this.phase = 'ending';
     this.joker.disabled = true;
     this.feedbackTimer?.kill();
+    this.closeSheet();
     this.drag?.destroy(); this.drag = null;
     this.hideTooltip();
     this.hideHint();
     this.hud.setCrit(false);
+    this.hud.setPaused(false);
     this.hud.updateTime(s.displayTime, this.mode);
     audio.stopMusic(0.8);
     audio.gameOver();
@@ -764,6 +839,8 @@ export class GameController {
 
   private showTicker(text: string): void {
     this.ticker.textContent = text;
+    // steht die Figur gerade unten links, rückt der Text neben sie statt unter sie
+    this.ticker.classList.toggle('beside', this.mascot.isVisible);
     gsap.killTweensOf(this.ticker);
     gsap.fromTo(this.ticker, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.2 });
     gsap.to(this.ticker, { opacity: 0, duration: 0.4, delay: 2.2 });

@@ -29,7 +29,7 @@ export interface CardData {
   answer: Answer;
   /** Kurze Erklärung (max. ~140 Zeichen) */
   explain: string;
-  /** Themen-Illustration (relativ zu /public), z. B. "img/daten.webp" – wird per art/map-images.mjs gesetzt. Keine Emojis im Spiel. */
+  /** Themen-Illustration (relativ zu /public), z. B. "img/daten.svg" – wird per art/map-images.mjs gesetzt. Keine Emojis im Spiel. */
   image?: string;
   /** Hinweis für den Joker „Rechtsabteilung fragen“ (sonst wird explain gekürzt genutzt) */
   hint?: string;

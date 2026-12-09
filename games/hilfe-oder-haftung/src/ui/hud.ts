@@ -1,4 +1,4 @@
-/* HUD: Zeit / Abmahnungen, Combo, Flow-Badge, Punkte (hochzählend) */
+/* HUD: Zeit / Abmahnungen, Combo, Serien-Punkte (Weg zum Flow), Flow-Badge, Punkte (hochzählend), Bestwert */
 import { gsap } from 'gsap';
 import type { Mode } from '../game/session.ts';
 import { RULES } from '../game/config.ts';
@@ -14,6 +14,9 @@ export class Hud {
   readonly combo = $<HTMLElement>('combo');
   readonly flowBadge = $<HTMLElement>('flowBadge');
   readonly score = $<HTMLElement>('score');
+  readonly streak = $<HTMLElement>('streak');
+  readonly best = $<HTMLElement>('best');
+  private lastPips = 0;
   private shownScore = { v: 0 };
   private lastTimeText = '';
   private lastMult = 1;
@@ -26,6 +29,8 @@ export class Hud {
     this.lastMult = 1;
     this.combo.textContent = '×1';
     this.setStrikes(0);
+    this.setStreak(0);
+    this.setPaused(false);
     this.setFlow(false, true);
     this.setCrit(false);
     this.lastTimeText = '';
@@ -70,7 +75,33 @@ export class Hud {
     this.strikes.setAttribute('aria-label', `Abmahnungen: ${n} von ${RULES.suddenStrikes}`);
   }
 
+  /** Serien-Punkte: jeder richtige Treffer füllt einen Punkt, fünf = Flow */
+  setStreak(streak: number): void {
+    const pips = Array.from(this.streak.children) as HTMLElement[];
+    const n = Math.min(pips.length, Math.max(0, streak));
+    pips.forEach((p, i) => {
+      const on = i < n;
+      if (on && !p.classList.contains('on')) gsap.fromTo(p, { scale: 2.6 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' });
+      p.classList.toggle('on', on);
+    });
+    if (n < this.lastPips) gsap.fromTo(this.streak, { x: -6 }, { x: 0, duration: 0.35, ease: 'elastic.out(1, 0.3)' });
+    this.lastPips = n;
+  }
+
+  /** Bestwert dieses Geräts als Ziel; beaten = in dieser Runde übertroffen */
+  setBest(v: number, beaten = false): void {
+    this.best.textContent = beaten ? 'Neuer Bestwert' : v > 0 ? `Best ${v.toLocaleString('de-DE')}` : '';
+    this.best.classList.toggle('beaten', beaten);
+    if (beaten) gsap.fromTo(this.best, { scale: 1.6 }, { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.4)' });
+  }
+
+  /** Uhr steht (während der Erklärung nach einem Fehler) */
+  setPaused(on: boolean): void {
+    this.timerPill.classList.toggle('paused', on);
+  }
+
   setCombo(mult: number, streak: number): void {
+    this.setStreak(streak);
     this.combo.textContent = `×${mult}`;
     if (mult !== this.lastMult || streak > 0) {
       gsap.fromTo(this.combo, { scale: mult > this.lastMult ? 1.5 : 1.2 }, { scale: 1, duration: 0.4, ease: 'elastic.out(1, 0.4)' });
@@ -93,5 +124,6 @@ export class Hud {
   }
 
   scoreRect(): DOMRect { return this.score.getBoundingClientRect(); }
+  comboRect(): DOMRect { return this.combo.getBoundingClientRect(); }
   timerRect(): DOMRect { return this.timerPill.getBoundingClientRect(); }
 }

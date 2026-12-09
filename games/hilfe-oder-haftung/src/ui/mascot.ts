@@ -1,10 +1,10 @@
-﻿/* Maskottchen „Paragrafi“ – Blender-Renders (public/img/paragrafi-*.webp), Bewegung per GSAP */
+/* Guide-Figur im Sprecher-Stil – flache SVG-Posen (public/img/guide-*.svg, art/build-guide.mjs), Bewegung per GSAP */
 import { gsap } from 'gsap';
 import { motion } from '../fx/motion.ts';
 
 export type Pose = 'neutral' | 'happy' | 'shock' | 'explain' | 'cool';
 const POSES: Pose[] = ['neutral', 'happy', 'shock', 'explain', 'cool'];
-export const poseSrc = (p: Pose): string => `img/paragrafi-${p}.webp`;
+export const poseSrc = (p: Pose): string => `img/guide-${p}.svg`;
 
 /** Bilder vorladen, damit der erste Auftritt nicht ruckelt */
 export function preloadMascot(): void {
@@ -12,12 +12,15 @@ export function preloadMascot(): void {
 }
 
 /**
- * Spiel-Maskottchen: taucht unten links kurz auf (Reaktion), verschwindet wieder.
+ * Guide-Figur im Spiel: taucht unten links kurz auf (Reaktion), verschwindet wieder.
  * Im Flow bleibt es mit Sonnenbrille sichtbar.
  */
 export class Mascot {
   readonly el: HTMLElement;
   private readonly img: HTMLImageElement;
+  /** zweite Ebene: die vorherige Pose blendet aus, während die neue einspringt */
+  private readonly ghost: HTMLImageElement;
+  private pose: Pose = 'neutral';
   private hideCall: gsap.core.Tween | null = null;
   private visible = false;
   private sticky = false;
@@ -29,14 +32,33 @@ export class Mascot {
     this.img = document.createElement('img');
     this.img.alt = '';
     this.img.src = poseSrc('neutral');
-    this.el.append(this.img);
+    this.ghost = document.createElement('img');
+    this.ghost.alt = '';
+    this.ghost.className = 'ghost';
+    this.el.append(this.ghost, this.img);
     parent.append(this.el);
     gsap.set(this.el, { yPercent: 120, opacity: 0 });
   }
 
+  get isVisible(): boolean {
+    return this.visible;
+  }
+
+  private setPose(p: Pose): void {
+    if (p === this.pose) return;
+    const prev = this.pose;
+    this.pose = p;
+    this.img.src = poseSrc(p);
+    if (!this.visible || motion.reduced) return;
+    this.ghost.src = poseSrc(prev);
+    gsap.killTweensOf([this.ghost, this.img]);
+    gsap.fromTo(this.ghost, { opacity: 1 }, { opacity: 0, duration: 0.16, ease: 'power1.in' });
+    gsap.fromTo(this.img, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: 'power1.out' });
+  }
+
   /** Reaktion zeigen; hold = Sekunden sichtbar (0 = bis hide()/anderer Aufruf) */
   react(pose: Pose, hold = 1.3): void {
-    this.img.src = poseSrc(pose);
+    this.setPose(pose);
     this.hideCall?.kill(); this.hideCall = null;
     const rm = motion.reduced;
     gsap.killTweensOf(this.el);
@@ -50,10 +72,10 @@ export class Mascot {
     }
     if (pose === 'shock' && !rm) gsap.fromTo(this.el, { x: -5 }, { x: 0, duration: 0.4, ease: 'elastic.out(1.4, 0.2)' });
     if (hold > 0 && !this.sticky) this.hideCall = gsap.delayedCall(hold, () => this.hide());
-    else if (hold > 0 && this.sticky) this.hideCall = gsap.delayedCall(hold, () => { this.img.src = poseSrc('cool'); });
+    else if (hold > 0 && this.sticky) this.hideCall = gsap.delayedCall(hold, () => this.setPose('cool'));
   }
 
-  /** Flow: Paragrafi bleibt mit Sonnenbrille */
+  /** Flow: die Figur bleibt mit Sonnenbrille */
   setSticky(on: boolean): void {
     this.sticky = on;
     if (on) this.react('cool', 0);
@@ -73,6 +95,10 @@ export class Mascot {
     this.hideCall?.kill(); this.hideCall = null;
     gsap.killTweensOf(this.el);
     gsap.set(this.el, { yPercent: 120, opacity: 0, x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 });
+    gsap.killTweensOf([this.ghost, this.img]);
+    gsap.set(this.ghost, { opacity: 0 });
+    gsap.set(this.img, { opacity: 1 });
+    this.pose = 'neutral';
     this.img.src = poseSrc('neutral');
   }
 }

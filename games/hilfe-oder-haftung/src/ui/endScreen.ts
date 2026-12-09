@@ -1,4 +1,4 @@
-/* Endscreen: Werte zählen nacheinander hoch, Rekord-Feier, Top 10, Haftungsfälle, Kapitel-Auswertung, CTA */
+/* Endscreen: Ergebnis + Rang, Kacheln, nächster Schritt (Stand-Gespräch), Top 10, Kapitel-Auswertung, Haftungsfälle, Fehler, CTA */
 import { gsap } from 'gsap';
 import { CHAPTERS, CHAPTER_KEYS, ANSWER_LABEL, type Chapter } from '../data/types.ts';
 import type { RoundSummary } from '../game/session.ts';
@@ -6,6 +6,7 @@ import { NAME_MAX, addToLeaderboard, getBest, getLeaderboard, submitBest, type L
 import { audio } from '../fx/audio.ts';
 import type { Particles } from '../fx/particles.ts';
 import { dur } from '../fx/motion.ts';
+import { RANKS } from '../game/config.ts';
 import { poseSrc, type Pose } from './mascot.ts';
 import { icon } from './icons.ts';
 
@@ -61,10 +62,9 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
 
   // Kopf
   const top = h('header', 'topbar');
-  const brand = h('div', 'brand', 'lecturi');
-  brand.setAttribute('role', 'img');
-  brand.setAttribute('aria-label', 'lecturio');
-  brand.append(h('span', 'o'));
+  const brand = h('img', 'brand');
+  brand.src = 'img/lecturio-logo.svg';
+  brand.alt = 'Lecturio';
   const mute = h('button', 'icon-btn');
   mute.innerHTML = icon('volume');
   mute.type = 'button';
@@ -80,13 +80,25 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
   const big = h('div', 'bigscore', '0');
   const sub = h('div', 'muted small', 'Punkte');
   const rec = h('div', 'record', 'Neuer Rekord');
-  const bestLine = h('div', 'best-line', record ? '' : prevBest > 0 ? `Bestwert auf diesem Gerät: ${fmt(prevBest)}` : '');
-  // Paragrafi reagiert auf das Ergebnis
+  if (!(record && s.score > 0)) rec.hidden = true;
+  const gap = prevBest - s.score;
+  const bestLine = h('div', 'best-line', record || prevBest <= 0 ? '' : gap > 0 ? `Noch ${fmt(gap)} Punkte bis zum Bestwert auf diesem Gerät (${fmt(prevBest)})` : `Bestwert eingestellt: ${fmt(prevBest)}`);
+  // Rang + nächstes Ziel: gibt dem Ergebnis einen Namen und einen Grund für die nächste Runde
+  const ri = RANKS.reduce((acc, [min], i) => (s.score >= min ? i : acc), 0);
+  const nextRank = RANKS[ri + 1];
+  const rank = h('div', 'rank');
+  rank.append(h('span', 'rank-lbl', 'Dein Rang'), h('b', '', RANKS[ri][1]));
+  const prog = h('div', 'rank-prog');
+  const progFill = h('div');
+  prog.append(progFill);
+  const rankRatio = nextRank ? (s.score - RANKS[ri][0]) / (nextRank[0] - RANKS[ri][0]) : 1;
+  const goal = h('div', 'rank-goal', nextRank ? `Noch ${fmt(nextRank[0] - s.score)} Punkte bis „${nextRank[1]}“` : 'Höchster Rang erreicht');
+  // Die Guide-Figur reagiert auf das Ergebnis
   const pose: Pose = record || s.accuracy >= 0.85 ? (s.flowTime > 0 ? 'cool' : 'happy') : s.accuracy < 0.5 ? 'shock' : 'explain';
   const mascot = h('img', 'mascot-end');
   mascot.src = poseSrc(pose);
   mascot.alt = '';
-  head.append(mascot, t, big, sub, rec, bestLine);
+  head.append(mascot, t, big, sub, rec, rank, prog, goal, bestLine);
   gsap.fromTo(mascot, { y: 30, opacity: 0, scale: 0.8 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, delay: 0.2, ease: 'back.out(2)' });
   root.append(head);
 
@@ -108,6 +120,40 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
     return { tile, b };
   });
   root.append(tiles);
+
+  // Kapitel-Auswertung
+  const bars = h('div', 'card-box bars');
+  bars.append(h('div', 'section-title', 'Deine KI-Kompetenz nach Kapitel'));
+  const weak = weakestChapter(s);
+  const fills: { el: HTMLElement; v: number }[] = [];
+  CHAPTER_KEYS.forEach((k, i) => {
+    const c = s.chapters[k];
+    if (!c.n) return;
+    const row = h('div', `row${k === weak ? ' weak' : ''}`);
+    const bar = h('div', 'bar');
+    const fill = h('div');
+    bar.append(fill);
+    row.append(h('span', 'lbl', `${i + 1}. ${CHAPTERS[k]}`), bar, h('span', 'val', `${c.ok}/${c.n}`));
+    bars.append(row);
+    fills.push({ el: fill, v: c.ok / c.n });
+  });
+  if (!fills.length) bars.append(h('p', 'small muted', 'Noch keine Karten beantwortet.'));
+
+  // Nächster Schritt: das schwächste Kapitel als Aufhänger für das Gespräch am Stand – direkt unter den Kacheln
+  const hook = h('div', 'hook');
+  const hookIco = h('span', 'hook-ico');
+  hookIco.innerHTML = icon('flag');
+  const hookTxt = h('p');
+  if (weak) {
+    const n = CHAPTER_KEYS.indexOf(weak) + 1;
+    hookTxt.append(document.createTextNode('Ausbaufähig: '), h('b', '', CHAPTERS[weak]), document.createTextNode(` – genau dazu gibt’s in der Unterweisung Kapitel ${n}. `), h('b', '', 'Sprich uns am Stand an!'));
+  } else if (fills.length) {
+    hookTxt.append(document.createTextNode('Alle Kapitel fehlerfrei – stark! Die Unterweisung macht dein ganzes Team so fit. '), h('b', '', 'Sprich uns am Stand an!'));
+  } else {
+    hookTxt.append(document.createTextNode('Die Lecturio-Unterweisung macht dein Team KI-kompetent. '), h('b', '', 'Sprich uns am Stand an!'));
+  }
+  hook.append(hookIco, hookTxt);
+  root.append(hook);
 
   // Bestenliste
   const lbBox = h('div', 'card-box');
@@ -147,6 +193,8 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
     audio.pling(rank < 3 ? 8 : 4);
   });
 
+  root.append(bars);
+
   // Haftungsfälle
   const cases = h('div', 'card-box');
   cases.append(h('div', 'section-title', 'Deine Haftungsfälle'));
@@ -160,33 +208,6 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
     cases.append(h('p', 'small', s.mistakes.length ? 'Glück gehabt: Keiner deiner Fehler ist (noch) zum Haftungsfall geworden.' : 'Keine Haftungsfälle – sauber gearbeitet!'));
   }
   root.append(cases);
-
-  // Kapitel-Auswertung
-  const bars = h('div', 'card-box bars');
-  bars.append(h('div', 'section-title', 'Deine KI-Kompetenz nach Kapitel'));
-  const weak = weakestChapter(s);
-  const fills: { el: HTMLElement; v: number }[] = [];
-  CHAPTER_KEYS.forEach((k, i) => {
-    const c = s.chapters[k];
-    if (!c.n) return;
-    const row = h('div', `row${k === weak ? ' weak' : ''}`);
-    const bar = h('div', 'bar');
-    const fill = h('div');
-    bar.append(fill);
-    row.append(h('span', 'lbl', `${i + 1}. ${CHAPTERS[k]}`), bar, h('span', 'val', `${c.ok}/${c.n}`));
-    bars.append(row);
-    fills.push({ el: fill, v: c.ok / c.n });
-  });
-  if (!fills.length) bars.append(h('p', 'small muted', 'Noch keine Karten beantwortet.'));
-  if (weak) {
-    const n = CHAPTER_KEYS.indexOf(weak) + 1;
-    const p = h('p', 'weak-note');
-    p.append(document.createTextNode('Ausbaufähig: '), h('b', '', CHAPTERS[weak]), document.createTextNode(` – genau dazu gibt’s in der Unterweisung Kapitel ${n}.`));
-    bars.append(p);
-  } else if (fills.length) {
-    bars.append(h('p', 'weak-note', 'Alle Kapitel fehlerfrei – stark! Die Unterweisung macht dein ganzes Team so fit.'));
-  }
-  root.append(bars);
 
   // Fehler zum Nachlesen
   if (s.mistakes.length) {
@@ -234,6 +255,15 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
     } });
     tl.to(rec, { scale: 1.08, duration: 0.5, yoyo: true, repeat: 3, ease: 'sine.inOut' }, '>');
   }
+  tl.fromTo(rank, { scale: 2.4, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.24, ease: 'power4.in', onComplete: () => {
+    audio.pling(ri * 2 + 2);
+    const r = rank.getBoundingClientRect();
+    opts.particles.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 26 + ri * 8, speed: 420, colors: ['#ffb30f', '#ffd375', '#ffffff'] });
+  } });
+  tl.fromTo(rank, { y: 0 }, { y: -4, duration: 0.1, yoyo: true, repeat: 1 });
+  tl.to(progFill, { scaleX: Math.max(0.02, rankRatio), duration: 0.7, ease: 'power2.out' }, '<');
+  tl.fromTo(goal, { opacity: 0 }, { opacity: 1, duration: 0.3 }, '<0.2');
+  tl.fromTo(hook, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }, '>-0.1');
   tileEls.forEach(({ tile, b }, i) => {
     const [val, , f] = tileData[i];
     const o = { v: 0 };

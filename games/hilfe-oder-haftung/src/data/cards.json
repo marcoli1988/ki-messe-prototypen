@@ -12,7 +12,7 @@
       "explain": "Auch Betreiber, die KI nur nutzen, haben Pflichten – z. B. KI-Kompetenz nach Art. 4.",
       "hint": "Die KI-Verordnung unterscheidet Anbieter und Betreiber. Wer ist hier gemeint?",
       "source": "Art. 3 Nr. 4, Art. 4 KI-VO",
-      "image": "img/schulung.webp"
+      "image": "img/schulung.svg"
     },
     {
       "id": "k1-schulung-doku",
@@ -24,7 +24,7 @@
       "explain": "Genau so: KI-Kompetenz sicherstellen – und im Zweifel nachweisen können.",
       "hint": "Was hilft, wenn jemand fragt, ob euer Team KI-kompetent ist?",
       "source": "Art. 4 KI-VO",
-      "image": "img/schulung.webp"
+      "image": "img/schulung.svg"
     },
     {
       "id": "k1-keine-schulung",
@@ -36,7 +36,7 @@
       "explain": "Art. 4 verlangt ausreichende KI-Kompetenz bei allen, die im Auftrag des Unternehmens mit KI arbeiten.",
       "hint": "Seit Februar 2025 gilt eine Pflicht zur KI-Kompetenz.",
       "source": "Art. 4 KI-VO",
-      "image": "img/schulung.webp"
+      "image": "img/schulung.svg"
     },
     {
       "id": "k1-inventar",
@@ -48,7 +48,7 @@
       "explain": "Ein KI-Inventar ist die Basis, um Risikoklassen und Pflichten zu erkennen.",
       "hint": "Ohne Überblick keine Einstufung – und ohne Einstufung keine Pflichten-Klarheit.",
       "source": "Art. 6, Art. 26 KI-VO",
-      "image": "img/schulung.webp"
+      "image": "img/schulung.svg"
     },
     {
       "id": "k1-externe",
@@ -60,7 +60,7 @@
       "explain": "Art. 4 erfasst auch Personen, die im Auftrag des Unternehmens mit KI arbeiten – also auch Externe.",
       "hint": "Art. 4 spricht von Personal UND anderen Personen, die im Auftrag tätig sind.",
       "source": "Art. 4 KI-VO",
-      "image": "img/schulung.webp"
+      "image": "img/schulung.svg"
     },
     {
       "id": "k1-ausland",
@@ -72,7 +72,7 @@
       "explain": "Entscheidend ist der Einsatz in der EU: Betreiber hier sind verpflichtet – egal, woher das Tool stammt.",
       "hint": "Wo wird das Tool eingesetzt?",
       "source": "Art. 2 KI-VO",
-      "image": "img/ki.webp"
+      "image": "img/ki.svg"
     },
     {
       "id": "k1-rush-2030",
@@ -83,7 +83,7 @@
       "answer": "haftung",
       "explain": "Verbote und KI-Kompetenzpflicht gelten seit Februar 2025, weitere Pflichten folgen gestaffelt.",
       "source": "Art. 113 KI-VO",
-      "image": "img/ki.webp"
+      "image": "img/ki.svg"
     },
     {
       "id": "k1-boss-schulung",
@@ -98,7 +98,7 @@
       "source": "Art. 4 KI-VO",
       "consequenceTitle": "Datenpanne",
       "consequenceText": "Erinnerst du dich an den KI-Zugang ohne Schulung? Ein Team hat Kundendaten ins Tool kopiert – jetzt prüft die Datenschutzbehörde.",
-      "image": "img/schulung.webp"
+      "image": "img/schulung.svg"
     },
     {
       "id": "k1-gold-unterweisung",
@@ -109,7 +109,7 @@
       "answer": "hilfe",
       "explain": "Genau das verlangt Art. 4: KI-Kompetenz aufbauen – am besten nachweisbar.",
       "source": "Art. 4 KI-VO",
-      "image": "img/schulung.webp"
+      "image": "img/schulung.svg"
     },
     {
       "id": "k2-kundenliste",
@@ -123,7 +123,7 @@
       "source": "Art. 5, 6, 28 DSGVO",
       "consequenceTitle": "Meldung an die Datenschutzbehörde",
       "consequenceText": "Erinnerst du dich an die Kundenliste im öffentlichen KI-Tool? Ein Kunde hat Auskunft verlangt – jetzt muss eine Datenpanne gemeldet werden.",
-      "image": "img/daten.webp"
+      "image": "img/daten.svg"
     },
     {
       "id": "k2-anonym",
@@ -134,7 +134,7 @@
       "answer": "hilfe",
       "explain": "Anonymisieren vor dem Prompten – vorbildlich.",
       "source": "Art. 5 DSGVO (Datenminimierung)",
-      "image": "img/daten.webp"
+      "image": "img/daten.svg"
     },
     {
       "id": "k2-zugangsdaten",
@@ -145,7 +145,7 @@
       "answer": "haftung",
       "explain": "Passwörter und Zugangsdaten gehören niemals in einen Prompt.",
       "source": "IT-Sicherheitsrichtlinie",
-      "image": "img/daten.webp"
+      "image": "img/daten.svg"
     },
     {
       "id": "k2-gliederung",
@@ -156,7 +156,7 @@
       "answer": "hilfe",
       "explain": "Unkritischer, sinnvoller Einsatz – solange keine vertraulichen Infos im Prompt stehen.",
       "source": "KI-Richtlinie (Beispiel)",
-      "image": "img/dokument.webp"
+      "image": "img/dokument.svg"
     },
     {
       "id": "k2-uebernahme",
@@ -170,7 +170,7 @@
       "source": "§ 2 GeschGehG",
       "consequenceTitle": "Geschäftsgeheimnis verloren",
       "consequenceText": "Erinnerst du dich an den Übernahmevertrag im Gratis-Tool? Details sind beim Wettbewerb aufgetaucht – der Deal platzt.",
-      "image": "img/daten.webp"
+      "image": "img/daten.svg"
     },
     {
       "id": "k2-firmentool",
@@ -181,7 +181,7 @@
       "answer": "hilfe",
       "explain": "Freigegebene Tools sind der richtige Weg.",
       "source": "KI-Richtlinie (Beispiel)",
-      "image": "img/laptop.webp"
+      "image": "img/laptop.svg"
     },
     {
       "id": "k2-rolle-ziel",
@@ -192,7 +192,7 @@
       "answer": "hilfe",
       "explain": "Klare Prompts plus menschliche Prüfung = sicheres Prompten.",
       "source": "Unterweisung Kap. 2",
-      "image": "img/chatbot.webp"
+      "image": "img/chatbot.svg"
     },
     {
       "id": "k2-trick-quellcode",
@@ -205,7 +205,7 @@
       "explain": "Quellcode ist Geschäftsgeheimnis, Schlüssel gehören nie in Prompts – nur freigegebene Tools nutzen.",
       "hint": "Schau genau hin, was alles im Prompt landet.",
       "source": "§ 2 GeschGehG, IT-Sicherheitsrichtlinie",
-      "image": "img/laptop.webp"
+      "image": "img/laptop.svg"
     },
     {
       "id": "k2-trick-arztbrief",
@@ -220,7 +220,7 @@
       "source": "Art. 9 DSGVO",
       "consequenceTitle": "Beschwerde der Kollegin",
       "consequenceText": "Erinnerst du dich an den Arztbrief im KI-Tool? Die Kollegin hat davon erfahren und sich beim Datenschutz beschwert.",
-      "image": "img/daten.webp"
+      "image": "img/daten.svg"
     },
     {
       "id": "k2-trick-protokoll",
@@ -233,7 +233,7 @@
       "explain": "Freigegebenes Tool, keine Namen – so geht sicheres Prompten.",
       "hint": "Welches Tool, welche Daten? Das Detail entscheidet.",
       "source": "KI-Richtlinie (Beispiel)",
-      "image": "img/dokument.webp"
+      "image": "img/dokument.svg"
     },
     {
       "id": "k2-rush-passwort",
@@ -244,7 +244,7 @@
       "answer": "haftung",
       "explain": "Passwörter nie in Prompts – egal wie eilig.",
       "source": "IT-Sicherheitsrichtlinie",
-      "image": "img/daten.webp"
+      "image": "img/daten.svg"
     },
     {
       "id": "k2-gold-platzhalter",
@@ -255,7 +255,7 @@
       "answer": "hilfe",
       "explain": "Pseudonymisieren vor dem Prompten – genau richtig.",
       "source": "Art. 5 DSGVO (Datenminimierung)",
-      "image": "img/dokument.webp"
+      "image": "img/dokument.svg"
     },
     {
       "id": "k2-boss-datenbank",
@@ -270,7 +270,7 @@
       "source": "Art. 6, 28 DSGVO",
       "consequenceTitle": "Bußgeldverfahren",
       "consequenceText": "Erinnerst du dich an die Kundendatenbank im Chatbot? Die Datenschutzbehörde ermittelt – und die Geschäftsführung fragt, wer das hochgeladen hat.",
-      "image": "img/daten.webp"
+      "image": "img/daten.svg"
     },
     {
       "id": "k3-emotion-callcenter",
@@ -282,7 +282,7 @@
       "explain": "Emotionserkennung am Arbeitsplatz ist verboten – Ausnahmen nur aus medizinischen oder Sicherheitsgründen.",
       "hint": "Art. 5 nennt Emotionserkennung am Arbeitsplatz ausdrücklich.",
       "source": "Art. 5 Abs. 1 lit. f KI-VO",
-      "image": "img/kamera.webp"
+      "image": "img/kamera.svg"
     },
     {
       "id": "k3-social-scoring",
@@ -293,7 +293,7 @@
       "answer": "verboten",
       "explain": "Social Scoring ist verboten.",
       "source": "Art. 5 Abs. 1 lit. c KI-VO",
-      "image": "img/recruiting.webp"
+      "image": "img/recruiting.svg"
     },
     {
       "id": "k3-ranking-bewerbung",
@@ -304,7 +304,7 @@
       "answer": "hoch",
       "explain": "KI im Recruiting steht in Anhang III – Hochrisiko.",
       "source": "Anhang III Nr. 4 KI-VO",
-      "image": "img/recruiting.webp"
+      "image": "img/recruiting.svg"
     },
     {
       "id": "k3-kredit",
@@ -315,7 +315,7 @@
       "answer": "hoch",
       "explain": "Kreditwürdigkeitsprüfung natürlicher Personen = Hochrisiko.",
       "source": "Anhang III Nr. 5 lit. b KI-VO",
-      "image": "img/recruiting.webp"
+      "image": "img/recruiting.svg"
     },
     {
       "id": "k3-chatbot",
@@ -326,7 +326,7 @@
       "answer": "transparenz",
       "explain": "Nutzer:innen müssen erfahren, dass sie mit einer KI schreiben.",
       "source": "Art. 50 Abs. 1 KI-VO",
-      "image": "img/chatbot.webp"
+      "image": "img/chatbot.svg"
     },
     {
       "id": "k3-deepfake-video",
@@ -337,7 +337,7 @@
       "answer": "transparenz",
       "explain": "Deepfakes müssen als KI-erzeugt offengelegt werden – Persönlichkeitsrechte gelten zusätzlich.",
       "source": "Art. 50 Abs. 4 KI-VO",
-      "image": "img/deepfake.webp"
+      "image": "img/deepfake.svg"
     },
     {
       "id": "k3-spamfilter",
@@ -348,7 +348,7 @@
       "answer": "minimal",
       "explain": "Minimales Risiko – keine besonderen Pflichten aus der KI-Verordnung.",
       "source": "Erwägungsgrund 165 KI-VO",
-      "image": "img/ki.webp"
+      "image": "img/ki.svg"
     },
     {
       "id": "k3-rechtschreibung",
@@ -359,7 +359,7 @@
       "answer": "minimal",
       "explain": "Minimales Risiko.",
       "source": "Erwägungsgrund 165 KI-VO",
-      "image": "img/dokument.webp"
+      "image": "img/dokument.svg"
     },
     {
       "id": "k3-pair-newsletter",
@@ -372,7 +372,7 @@
       "answer": "minimal",
       "explain": "Zweck: Texte entwerfen – minimales Risiko.",
       "source": "Art. 6 KI-VO (Zweck entscheidet)",
-      "image": "img/dokument.webp"
+      "image": "img/dokument.svg"
     },
     {
       "id": "k3-pair-bewerbung",
@@ -385,7 +385,7 @@
       "answer": "hoch",
       "explain": "Gleiches Tool, anderer Zweck: Recruiting = Hochrisiko!",
       "source": "Anhang III Nr. 4 KI-VO",
-      "image": "img/recruiting.webp"
+      "image": "img/recruiting.svg"
     },
     {
       "id": "k3-manipulation",
@@ -396,7 +396,7 @@
       "answer": "verboten",
       "explain": "Unterschwellige, manipulative Techniken mit erheblichem Schaden sind verboten.",
       "source": "Art. 5 Abs. 1 lit. a KI-VO",
-      "image": "img/ki.webp"
+      "image": "img/ki.svg"
     },
     {
       "id": "k3-gesichtsdatenbank",
@@ -407,7 +407,7 @@
       "answer": "verboten",
       "explain": "Ungezieltes Auslesen von Gesichtsbildern für solche Datenbanken ist verboten.",
       "source": "Art. 5 Abs. 1 lit. e KI-VO",
-      "image": "img/kamera.webp"
+      "image": "img/kamera.svg"
     },
     {
       "id": "k3-befoerderung",
@@ -418,7 +418,7 @@
       "answer": "hoch",
       "explain": "Leistungsbewertung und Beförderungsentscheidungen = Hochrisiko.",
       "source": "Anhang III Nr. 4 lit. b KI-VO",
-      "image": "img/recruiting.webp"
+      "image": "img/recruiting.svg"
     },
     {
       "id": "k3-sprachassistent",
@@ -429,7 +429,7 @@
       "answer": "transparenz",
       "explain": "Wer mit einer KI spricht, muss das erfahren.",
       "source": "Art. 50 Abs. 1 KI-VO",
-      "image": "img/chatbot.webp"
+      "image": "img/chatbot.svg"
     },
     {
       "id": "k3-pruefungsaufsicht",
@@ -440,7 +440,7 @@
       "answer": "hoch",
       "explain": "Überwachung bei Prüfungen in der Bildung = Hochrisiko.",
       "source": "Anhang III Nr. 3 lit. d KI-VO",
-      "image": "img/kamera.webp"
+      "image": "img/kamera.svg"
     },
     {
       "id": "k3-lager",
@@ -451,7 +451,7 @@
       "answer": "minimal",
       "explain": "Keine Auswirkung auf Rechte von Menschen – minimales Risiko.",
       "source": "Erwägungsgrund 165 KI-VO",
-      "image": "img/fakten.webp"
+      "image": "img/fakten.svg"
     },
     {
       "id": "k3-biometrie",
@@ -462,7 +462,7 @@
       "answer": "verboten",
       "explain": "Biometrische Kategorisierung nach sensiblen Merkmalen ist verboten.",
       "source": "Art. 5 Abs. 1 lit. g KI-VO",
-      "image": "img/kamera.webp"
+      "image": "img/kamera.svg"
     },
     {
       "id": "k3-rush-emotion",
@@ -473,7 +473,7 @@
       "answer": "haftung",
       "explain": "Emotionserkennung am Arbeitsplatz ist verbotene Praxis.",
       "source": "Art. 5 Abs. 1 lit. f KI-VO",
-      "image": "img/kamera.webp"
+      "image": "img/kamera.svg"
     },
     {
       "id": "k4-studie",
@@ -487,7 +487,7 @@
       "source": "Unterweisung Kap. 4",
       "consequenceTitle": "Reputationsschaden",
       "consequenceText": "Erinnerst du dich an die „87 %-Studie“? Ein Kunde hat nachgefragt – die Studie existiert nicht. Peinlich vor dem ganzen Vorstand.",
-      "image": "img/fakten.webp"
+      "image": "img/fakten.svg"
     },
     {
       "id": "k4-quellen-pruefen",
@@ -498,7 +498,7 @@
       "answer": "hilfe",
       "explain": "Genau richtig – du bleibst für das Ergebnis verantwortlich.",
       "source": "Unterweisung Kap. 4",
-      "image": "img/fakten.webp"
+      "image": "img/fakten.svg"
     },
     {
       "id": "k4-uebersetzung",
@@ -509,7 +509,7 @@
       "answer": "hilfe",
       "explain": "KI als Assistenz, Mensch prüft – perfekt.",
       "source": "Unterweisung Kap. 4",
-      "image": "img/dokument.webp"
+      "image": "img/dokument.svg"
     },
     {
       "id": "k4-automation-bias",
@@ -520,7 +520,7 @@
       "answer": "haftung",
       "explain": "Klassischer Automation Bias: Überzeugend heißt nicht richtig.",
       "source": "Unterweisung Kap. 4",
-      "image": "img/fakten.webp"
+      "image": "img/fakten.svg"
     },
     {
       "id": "k4-chatbot-rabatt",
@@ -534,7 +534,7 @@
       "source": "§§ 145 ff. BGB (Zurechnung von Erklärungen)",
       "consequenceTitle": "Streit um Chatbot-Zusage",
       "consequenceText": "Erinnerst du dich an den Chatbot ohne Kontrolle? Er hat 90 % Rabatt versprochen – ein Kunde besteht jetzt darauf.",
-      "image": "img/chatbot.webp"
+      "image": "img/chatbot.svg"
     },
     {
       "id": "k4-code-review",
@@ -545,7 +545,7 @@
       "answer": "hilfe",
       "explain": "KI-Code kann Fehler und Sicherheitslücken enthalten – Tests und Review sind Pflicht.",
       "source": "Unterweisung Kap. 4",
-      "image": "img/laptop.webp"
+      "image": "img/laptop.svg"
     },
     {
       "id": "k4-trick-vertrag",
@@ -558,7 +558,7 @@
       "explain": "Zusammenfassungen können Wichtiges weglassen. Bei Verträgen: Original prüfen.",
       "hint": "Was machst du mit der Zusammenfassung?",
       "source": "Unterweisung Kap. 4",
-      "image": "img/dokument.webp"
+      "image": "img/dokument.svg"
     },
     {
       "id": "k4-rush-zahlen",
@@ -569,7 +569,7 @@
       "answer": "haftung",
       "explain": "Veröffentlichte Zahlen immer gegenprüfen – KI kann sich verrechnen.",
       "source": "Unterweisung Kap. 4",
-      "image": "img/fakten.webp"
+      "image": "img/fakten.svg"
     },
     {
       "id": "k4-gold-brainstorming",
@@ -580,7 +580,7 @@
       "answer": "hilfe",
       "explain": "KI als Ideengeber, du entscheidest – ideal.",
       "source": "Unterweisung Kap. 4",
-      "image": "img/ki.webp"
+      "image": "img/ki.svg"
     },
     {
       "id": "k4-boss-presse",
@@ -593,7 +593,7 @@
       "explain": "Ihr bleibt für veröffentlichte Inhalte verantwortlich: KI-Texte vorher prüfen.",
       "hint": "Wer haftet für falsche Aussagen in einer Pressemitteilung?",
       "source": "Unterweisung Kap. 4",
-      "image": "img/fakten.webp"
+      "image": "img/fakten.svg"
     },
     {
       "id": "k5-deepfake-gf",
@@ -604,7 +604,7 @@
       "answer": "haftung",
       "explain": "Deepfakes müssen als KI-erzeugt offengelegt werden – und die Person muss einverstanden sein.",
       "source": "Art. 50 Abs. 4 KI-VO, § 22 KUG",
-      "image": "img/deepfake.webp"
+      "image": "img/deepfake.svg"
     },
     {
       "id": "k5-logo-wettbewerber",
@@ -618,7 +618,7 @@
       "source": "§ 14 MarkenG, UrhG",
       "consequenceTitle": "Abmahnung",
       "consequenceText": "Erinnerst du dich an das Werbebild mit dem fremden Logo? Die Abmahnung des Wettbewerbers ist da – inklusive Anwaltskosten.",
-      "image": "img/urheber.webp"
+      "image": "img/urheber.svg"
     },
     {
       "id": "k5-bias-50plus",
@@ -629,7 +629,7 @@
       "answer": "hilfe",
       "explain": "Bias erkennen und hinterfragen – vorbildlich. Altersdiskriminierung verbietet das AGG.",
       "source": "§§ 1, 7 AGG",
-      "image": "img/recruiting.webp"
+      "image": "img/recruiting.svg"
     },
     {
       "id": "k5-chatbot-hinweis",
@@ -640,7 +640,7 @@
       "answer": "hilfe",
       "explain": "Transparenz – so verlangt es die KI-Verordnung.",
       "source": "Art. 50 Abs. 1 KI-VO",
-      "image": "img/chatbot.webp"
+      "image": "img/chatbot.svg"
     },
     {
       "id": "k5-urheber-exklusiv",
@@ -652,7 +652,7 @@
       "explain": "Rein KI-erzeugte Inhalte sind meist nicht urheberrechtlich geschützt – Exklusivität ist nicht garantiert.",
       "hint": "Urheberrecht schützt persönliche geistige Schöpfungen – von wem?",
       "source": "§ 2 Abs. 2 UrhG",
-      "image": "img/urheber.webp"
+      "image": "img/urheber.svg"
     },
     {
       "id": "k5-betriebsrat",
@@ -663,7 +663,7 @@
       "answer": "hilfe",
       "explain": "Mitbestimmung (§ 87 BetrVG) und Informationspflicht (Art. 26 Abs. 7 KI-VO) – richtig so.",
       "source": "§ 87 Abs. 1 Nr. 6 BetrVG, Art. 26 Abs. 7 KI-VO",
-      "image": "img/richtlinie.webp"
+      "image": "img/richtlinie.svg"
     },
     {
       "id": "k5-boss-bewerbungstool",
@@ -678,7 +678,7 @@
       "source": "Anhang III Nr. 4, Art. 26 KI-VO, Art. 22 DSGVO, AGG",
       "consequenceTitle": "Klage wegen Diskriminierung",
       "consequenceText": "Erinnerst du dich an das Bewerbungs-Tool von vorhin? Eine Bewerberin klagt jetzt wegen Diskriminierung (AGG).",
-      "image": "img/recruiting.webp"
+      "image": "img/recruiting.svg"
     },
     {
       "id": "k5-trick-stimme",
@@ -691,7 +691,7 @@
       "explain": "Auch die Stimme ist durch das Persönlichkeitsrecht geschützt – ohne Einwilligung tabu.",
       "hint": "Wessen Stimme ist das eigentlich?",
       "source": "Allg. Persönlichkeitsrecht, Art. 50 Abs. 4 KI-VO",
-      "image": "img/deepfake.webp"
+      "image": "img/deepfake.svg"
     },
     {
       "id": "k5-rush-bild",
@@ -702,7 +702,7 @@
       "answer": "haftung",
       "explain": "Bearbeiten ändert nichts: Ohne Lizenz ist das eine Urheberrechtsverletzung.",
       "source": "§§ 15, 23 UrhG",
-      "image": "img/deepfake.webp"
+      "image": "img/deepfake.svg"
     },
     {
       "id": "k5-gold-kennzeichnung",
@@ -713,7 +713,7 @@
       "answer": "hilfe",
       "explain": "Transparenz bei Deepfakes – genau richtig.",
       "source": "Art. 50 Abs. 4 KI-VO",
-      "image": "img/urheber.webp"
+      "image": "img/urheber.svg"
     },
     {
       "id": "k6-plugin",
@@ -727,7 +727,7 @@
       "source": "KI-Richtlinie (Beispiel)",
       "consequenceTitle": "Sicherheitsvorfall",
       "consequenceText": "Erinnerst du dich an das KI-Browser-Plugin? Es hat alle Seiten mitgelesen – auch das Kundenportal. Die IT-Sicherheit schlägt Alarm.",
-      "image": "img/laptop.webp"
+      "image": "img/laptop.svg"
     },
     {
       "id": "k6-melden",
@@ -738,7 +738,7 @@
       "answer": "hilfe",
       "explain": "Vorfälle melden – richtig so.",
       "source": "KI-Richtlinie (Beispiel)",
-      "image": "img/richtlinie.webp"
+      "image": "img/richtlinie.svg"
     },
     {
       "id": "k6-kennzeichnen",
@@ -749,7 +749,7 @@
       "answer": "hilfe",
       "explain": "Transparenz im Team schafft Vertrauen.",
       "source": "KI-Richtlinie (Beispiel)",
-      "image": "img/urheber.webp"
+      "image": "img/urheber.svg"
     },
     {
       "id": "k6-richtlinie",
@@ -760,7 +760,7 @@
       "answer": "hilfe",
       "explain": "Klare Regeln geben Sicherheit – Kernstück der Handlungsempfehlungen.",
       "source": "Unterweisung Kap. 6",
-      "image": "img/richtlinie.webp"
+      "image": "img/richtlinie.svg"
     },
     {
       "id": "k6-privataccount",
@@ -771,7 +771,7 @@
       "answer": "haftung",
       "explain": "Private Accounts sind Schatten-KI: kein Vertrag, keine Kontrolle über die Daten.",
       "source": "KI-Richtlinie (Beispiel), Art. 28 DSGVO",
-      "image": "img/daten.webp"
+      "image": "img/daten.svg"
     },
     {
       "id": "k6-human-oversight",
@@ -782,7 +782,7 @@
       "answer": "hilfe",
       "explain": "Menschliche Aufsicht und Protokolle gehören zu den Betreiberpflichten bei Hochrisiko-KI.",
       "source": "Art. 26 KI-VO",
-      "image": "img/richtlinie.webp"
+      "image": "img/richtlinie.svg"
     },
     {
       "id": "k6-trick-tool",
@@ -795,7 +795,7 @@
       "explain": "Geprüft und freigegeben – so soll es sein.",
       "hint": "Ist das Tool freigegeben? Das Detail verrät es.",
       "source": "KI-Richtlinie (Beispiel)",
-      "image": "img/laptop.webp"
+      "image": "img/laptop.svg"
     },
     {
       "id": "k6-rush-fehler",
@@ -806,7 +806,7 @@
       "answer": "hilfe",
       "explain": "Fehler sofort melden – richtig!",
       "source": "KI-Richtlinie (Beispiel)",
-      "image": "img/richtlinie.webp"
+      "image": "img/richtlinie.svg"
     },
     {
       "id": "k6-boss-neffe",
@@ -819,7 +819,7 @@
       "explain": "Auch für die Chefetage gilt: Neue KI-Tools erst prüfen und freigeben lassen.",
       "hint": "Gelten Freigabeprozesse nur für Mitarbeitende?",
       "source": "KI-Richtlinie (Beispiel), Art. 28 DSGVO",
-      "image": "img/chef.webp"
+      "image": "img/chef.svg"
     },
     {
       "id": "k6-boss-ansprechperson",
@@ -831,7 +831,7 @@
       "answer": "hilfe",
       "explain": "Auch Druck kann richtig sein: Zuständigkeit plus Schulung ist vorbildlich.",
       "source": "Art. 4 KI-VO, Unterweisung Kap. 6",
-      "image": "img/chef.webp"
+      "image": "img/chef.svg"
     },
     {
       "id": "k6-gold-nachfragen",
@@ -842,7 +842,7 @@
       "answer": "hilfe",
       "explain": "Erst fragen, dann nutzen – perfekt.",
       "source": "KI-Richtlinie (Beispiel)",
-      "image": "img/richtlinie.webp"
+      "image": "img/richtlinie.svg"
     }
   ]
 }

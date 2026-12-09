@@ -77,7 +77,7 @@ export class Particles {
     const { x, y } = this.local(clientX, clientY);
     let count = o.count ?? 40;
     if (motion.reduced) count = Math.ceil(count * 0.2);
-    const colors = o.colors ?? ['#5aaa32', '#fdd98a', '#f5a623', '#ffffff'];
+    const colors = o.colors ?? ['#59a731', '#ffd375', '#ffb30f', '#ffffff'];
     const speed = o.speed ?? 520;
     for (let i = 0; i < count; i++) {
       const p = this.pool.find((q) => !q.alive);
@@ -125,7 +125,7 @@ export class Particles {
     p.vr = (Math.random() - 0.5) * 0.6;
     p.size = 6 + Math.random() * 12;
     p.maxLife = p.life = 4 + Math.random() * 3;
-    p.color = Math.random() < 0.5 ? '#fdd98a' : '#ffffff';
+    p.color = Math.random() < 0.5 ? '#ffd375' : '#ffffff';
     p.gravity = 0;
     p.drag = 0;
   }

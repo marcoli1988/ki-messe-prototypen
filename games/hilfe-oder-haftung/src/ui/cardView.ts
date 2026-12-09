@@ -1,5 +1,5 @@
-/* Karten-DOM: gut lesbarer Text, Illustrations-Slot (Phase 2: Bilder), Stempel, Glow, Typ-Extras */
-import type { CardData, Chapter } from '../data/types.ts';
+/* Karten-DOM: Illustration oben (flache SVG-Szene), Chips, gut lesbarer Text, Stempel, Glow, Typ-Extras */
+import type { CardData } from '../data/types.ts';
 import { CHAPTERS, TYPE_LABEL } from '../data/types.ts';
 import { gsap } from 'gsap';
 import { iconEl, type IconName } from './icons.ts';
@@ -17,15 +17,6 @@ export interface CardRefs {
   ringFg: SVGCircleElement | null;
   ringText: SVGTextElement | null;
 }
-
-const TINT: Record<Chapter, string> = {
-  k1: '#e7f4df',
-  k2: '#fff3da',
-  k3: '#fde6c4',
-  k4: '#fdf0c4',
-  k5: '#fbe3e1',
-  k6: '#dff0ea',
-};
 
 export const RING_C = 2 * Math.PI * 19;
 
@@ -45,24 +36,26 @@ export function createCardView(card: CardData): CardRefs {
   root.setAttribute('aria-roledescription', 'Karte');
   root.setAttribute('aria-label', `${TYPE_LABEL[card.type]}: ${card.text}`);
 
-  const head = el('header', 'card-head');
-  const type = el('span', 'card-type');
-  const ti = TYPE_ICON[card.type];
-  if (ti) type.append(iconEl(ti));
-  type.append(TYPE_LABEL[card.type]);
-  head.append(type, el('span', 'card-chap', CHAPTERS[card.chapter]));
-  root.append(head);
-
-  // Illustrations-Slot: Themen-Illustration (Blender-Render) auf getöntem Feld – keine Emojis
-  const illu = el('div', 'illu has-img');
-  illu.style.setProperty('--tint', TINT[card.chapter]);
+  // Illustration: flache Themen-Szene (art/build-illustrations.mjs), füllt die freie Kartenhöhe – keine Emojis
+  const illu = el('div', 'illu');
   const img = el('img', 'illu-img');
-  img.src = card.image ?? 'img/ki.webp';
+  img.src = card.image ?? 'img/ki.svg';
   img.alt = '';
   img.decoding = 'async';
   img.draggable = false;
   illu.append(img);
   root.append(illu);
+
+  // Chips: Kartentyp nur bei Sonderkarten, dazu das Kapitel
+  const head = el('header', 'card-head');
+  const ti = TYPE_ICON[card.type];
+  if (ti) {
+    const type = el('span', 'card-type');
+    type.append(iconEl(ti), TYPE_LABEL[card.type]);
+    head.append(type);
+  }
+  head.append(el('span', 'card-chap', CHAPTERS[card.chapter]));
+  root.append(head);
 
   if (card.badge) root.append(el('div', 'badge', card.badge));
   root.append(el('p', 'card-text', card.text));

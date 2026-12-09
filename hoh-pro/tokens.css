@@ -1,0 +1,86 @@
+/* Hilfe oder Haftung? – Design-Tokens (Redesign Phase 0).
+   Farbwerte aus Material/style abgelesen (SVGs + PPTX-Theme), noch nicht gegen den offiziellen Brand-Guide geprüft.
+   Noch nicht im Spiel eingebunden – aktuell nur von design/index.html genutzt. */
+
+@font-face { font-family: "Noto Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("fonts/NotoSans-Regular.woff") format("woff"); }
+@font-face { font-family: "Noto Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/NotoSans-SemiBold.woff") format("woff"); }
+@font-face { font-family: "Noto Sans"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/NotoSans-Bold.woff") format("woff"); }
+
+:root {
+  /* Schiefer – Grundton der Marke */
+  --slate-900: #3f3d56;
+  --slate-700: #4e4d5c;
+  --slate-600: #656478;
+  --slate-400: #9a99a9;
+  --slate-300: #b5b4c1;
+  --slate-200: #d1d0d8;
+  --slate-100: #ececef;
+  --slate-50: #f6f6f8;
+  --white: #fff;
+
+  /* Amber – Akzent */
+  --amber-700: #db9600;
+  --amber-500: #ffb30f;
+  --amber-300: #ffd375;
+  --amber-100: #fff3da;
+
+  /* Grün – Marke und „Hilfe“ */
+  --green-700: #3d7a1f;
+  --green-600: #4c9628;   /* Flächen mit weißer Schrift (Kontrast 3,6:1, nur große fette Schrift) */
+  --green-500: #59a731;   /* Markengrün */
+  --green-100: #e6f3de;
+
+  /* Rosé – „Haftung“ und Fehler */
+  --rose-700: #a84848;
+  --rose-600: #c45f5f;    /* Flächen mit weißer Schrift */
+  --rose-500: #d98282;    /* Markenrosé */
+  --rose-100: #fbeaea;
+
+  /* Blau – Information, EU */
+  --blue-700: #3f5f93;
+  --blue-500: #6182b6;
+  --blue-100: #e4ebf5;
+
+  /* Rollen */
+  --bg: var(--slate-50);
+  --surface: var(--white);
+  --text: var(--slate-900);
+  --text-soft: var(--slate-600);
+  --border: var(--slate-200);
+  --accent: var(--amber-500);
+  --yes: var(--green-600);
+  --no: var(--rose-600);
+
+  /* Schrift */
+  --font: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-display: 32px;
+  --fs-title: 22px;
+  --fs-card: 19px;
+  --fs-body: 16px;
+  --fs-small: 13px;
+  --fs-label: 12px;
+
+  /* Abstände (4er-Raster) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+
+  /* Radien – abgerundet wie die Markenformen */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-pill: 999px;
+
+  /* Schatten – weich, schieferfarben getönt, kein harter 3D-Rand */
+  --shadow-1: 0 1px 2px rgba(63, 61, 86, .08), 0 2px 8px rgba(63, 61, 86, .06);
+  --shadow-2: 0 2px 4px rgba(63, 61, 86, .06), 0 12px 28px rgba(63, 61, 86, .14);
+
+  /* Bewegung */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: 120ms;
+  --dur: 240ms;
+}

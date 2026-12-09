@@ -1,4 +1,4 @@
-// Ordnet jeder Karte eine Themen-Illustration (public/img/<motiv>.webp) zu.
+// Ordnet jeder Karte eine Themen-Illustration (public/img/<motiv>.svg, erzeugt von art/build-illustrations.mjs) zu.
 // Aufruf: node art/map-images.mjs   (schreibt src/data/cards.json neu, Formatierung 2 Leerzeichen)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
@@ -28,8 +28,8 @@ let fallback = 0;
 for (const c of data.cards) {
   let art = byId[c.id];
   if (!art) { art = c.type === 'boss' ? 'chef' : BY_CHAPTER[c.chapter]; fallback++; console.log('Fallback:', c.id, '→', art); }
-  if (!existsSync(new URL(`../public/img/${art}.webp`, import.meta.url))) throw new Error('Bild fehlt: ' + art);
-  c.image = `img/${art}.webp`;
+  if (!existsSync(new URL(`../public/img/${art}.svg`, import.meta.url))) throw new Error('Bild fehlt: ' + art);
+  c.image = `img/${art}.svg`;
 }
 writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
 console.log(`${data.cards.length} Karten zugeordnet, ${fallback} per Fallback.`);

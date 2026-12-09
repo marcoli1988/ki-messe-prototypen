@@ -89,7 +89,7 @@ export function banner(layer: HTMLElement, text: string, o: BannerOptions = {}):
     tl.fromTo(plate, { opacity: 0 }, { opacity: 1, duration: 0.15 }).to(plate, { opacity: 0, duration: 0.2, delay: hold });
     return;
   }
-  tl.fromTo(plate, { scale: 0.2, rotation: -10, opacity: 0 }, { scale: 1, rotation: -3, opacity: 1, duration: 0.32, ease: 'back.out(2.6)' })
+  tl.fromTo(plate, { scale: 0.5, y: 14, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.3, ease: 'back.out(2)' })
     .fromTo(shine, { xPercent: -160 }, { xPercent: 360, duration: 0.6, ease: 'power1.inOut' }, 0.12)
     .to(plate, { scale: 1.05, duration: hold / 2, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0.32)
     .to(plate, { y: -46, scale: 0.9, opacity: 0, duration: 0.28, ease: 'power2.in' });

@@ -67,9 +67,12 @@ tests/logic.test.mjs   Tests (Deck, Scoring, Zeit, Flow, Konsequenzen, Sudden De
 
 | Regel | Wert (`src/game/config.ts`) |
 |---|---|
-| Startzeit Klassik | 45 s |
+| Startzeit Klassik | 60 s |
 | richtig / Risikokarte / Goldkarte | +1 s / +1,5 s / +3 s |
-| falsch | −3 s |
+| falsch | −2 s |
+| Aufwärmphase | die ersten 5 Karten sind leichte Standardkarten; Risiko- und Trickkarten erst ab Karte 10 |
+| Neuer Kartentyp | Uhr steht, solange der Tooltip ihn erklärt |
+| Modus | erste Runde immer Klassik; Sudden Death bietet der Endscreen an |
 | Konsequenz-Karte / Joker | −5 s (Sudden Death: −300 / −150 Punkte) |
 | max. Rundendauer | 150 s (auch im Sudden Death → „Feierabend!“) |
 | Combo | ×1 … ×4 (+1 je 3 richtige in Folge) |
@@ -128,6 +131,7 @@ Kapitel k1 9 · k2 13 · k3 18 · k4 10 · k5 10 · k6 11; 10 Karten mit Konsequ
 | `?time=999` | Startzeit in Sekunden (hebt auch die 150-s-Grenze entsprechend an) |
 | `?end=1` | Endscreen sofort mit Demodaten (Einträge werden nicht gespeichert) |
 | `?fast=1` | ohne Countdown/Tooltips, kürzere Wartezeiten und Erklärungen |
+| `?kiosk=1` | Messe-Betrieb: blendet den Link „Alle Spiele“ aus |
 
 Kombinierbar, z. B. `index.html?seed=7&type=trick&fast=1`.
 

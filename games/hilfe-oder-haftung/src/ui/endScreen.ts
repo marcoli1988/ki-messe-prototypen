@@ -152,7 +152,9 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
   } else {
     hookTxt.append(document.createTextNode('Die Lecturio-Unterweisung macht dein Team KI-kompetent. '), h('b', '', 'Sprich uns am Stand an!'));
   }
-  hook.append(hookIco, hookTxt);
+  const hookBody = h('div');
+  hookBody.append(h('b', 'hook-title', 'Dein nächster Schritt'), hookTxt);
+  hook.append(hookIco, hookBody);
   root.append(hook);
 
   // Bestenliste

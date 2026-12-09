@@ -2,7 +2,8 @@
  * Deck-Builder: zieht Karten nach und nach (nicht vorab gemischt), damit
  *  – die Schwierigkeit mit der Zeit steigt,
  *  – Kartentypen gut verteilt sind (keine zwei Sonderkarten direkt nacheinander),
- *  – Risikokarten erst nach den ersten ~6 Karten kommen,
+ *  – die Runde mit einer Aufwärmphase beginnt (WARMUP leichte Standardkarten),
+ *  – anspruchsvolle Typen (Risiko, Trick) erst ab Karte 10 kommen – Einsteiger sehen sie selten, Könner regelmäßig,
  *  – Paar-Karten („Gleiches Tool, anderer Zweck“) direkt nacheinander erscheinen.
  */
 import type { CardData, CardType } from '../data/types.ts';
@@ -13,12 +14,15 @@ const SPECIAL: CardType[] = ['rush', 'boss', 'trick', 'gold'];
 /** Grundgewicht und frühester Kartenindex je Typ */
 const TYPE_RULES: Record<CardType, { weight: number; from: number }> = {
   standard: { weight: 1, from: 0 },
-  risk: { weight: 0.45, from: 6 },
-  rush: { weight: 0.16, from: 4 },
-  boss: { weight: 0.14, from: 5 },
-  trick: { weight: 0.16, from: 7 },
-  gold: { weight: 0.1, from: 8 },
+  risk: { weight: 0.45, from: 10 },
+  rush: { weight: 0.16, from: 7 },
+  boss: { weight: 0.14, from: 8 },
+  trick: { weight: 0.16, from: 10 },
+  gold: { weight: 0.12, from: 5 },
 };
+
+/** So viele leichte Standardkarten zum Einstieg – genug, um den ersten Flow (5 in Folge) erreichen zu können */
+export const WARMUP = 5;
 
 export interface DeckOptions {
   /** Erzwingt diesen Typ als erste Karte und macht ihn danach häufiger (?type=…) */
@@ -104,7 +108,7 @@ export class Deck {
       let w = rule.weight;
       if (t === forced) w *= 5;
       else if (i < rule.from) return 0;
-      if (i < 3 && t !== 'standard' && t !== forced) return 0;
+      if (i < WARMUP && t !== 'standard' && t !== forced) return 0;
       if (SPECIAL.includes(t) && prev && SPECIAL.includes(prev.type)) return 0;
       if (t === 'risk' && prev?.type === 'risk' && prev2?.type === 'risk') return 0;
       if (t === 'gold' && this.history.slice(t === forced ? -2 : -8).some((c) => c.type === 'gold')) return 0;
@@ -119,8 +123,8 @@ export class Deck {
       if (ti < 0) return null; // → Pool wird neu aufgefüllt
     }
     let pool = this.available(types[ti]);
-    // Einstieg: die ersten drei Karten sind leicht
-    if (i < 3 && pool.some((c) => c.difficulty === 1)) pool = pool.filter((c) => c.difficulty === 1);
+    // Aufwärmphase: leichte Karten
+    if (i < WARMUP && pool.some((c) => c.difficulty === 1)) pool = pool.filter((c) => c.difficulty === 1);
     const target = targetDifficulty(i);
     const dw = pool.map((c) => {
       let w = Math.exp(-((c.difficulty - target) ** 2) / 0.6);

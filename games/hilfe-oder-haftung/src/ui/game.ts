@@ -71,6 +71,8 @@ export class GameController {
   private introTl: gsap.core.Timeline | null = null;
   private feedbackTimer: gsap.core.Tween | null = null;
   private feedbackEl: HTMLElement | null = null;
+  /** Uhr steht, während ein Tooltip einen neuen Kartentyp erklärt */
+  private tooltipHold = false;
   private consequenceEl: HTMLElement | null = null;
   private consequenceReadyAt = 0;
   private hintEl: HTMLElement | null = null;
@@ -198,6 +200,7 @@ export class GameController {
     this.hud.setCrit(false);
     gsap.set([this.vignette, this.critVignette, this.ticker, this.tooltip], { opacity: 0 });
     this.tooltip.classList.remove('show');
+    this.tooltipHold = false;
     this.deps.particles.clear();
     audio.stopMusic(0.2);
   }
@@ -211,7 +214,8 @@ export class GameController {
     if (this.phase === 'idle' || this.phase === 'countdown' || this.phase === 'ending') return;
     const dt = Math.min(0.25, deltaMs / 1000);
     // Während der Fehler-Erklärung steht die Uhr (endet nach wenigen Sekunden von selbst)
-    const res = this.phase === 'feedback' ? { rushTimeout: null, ended: false } : s.tick(dt);
+    // … und solange der Tooltip einen neuen Kartentyp erklärt
+    const res = this.phase === 'feedback' || this.tooltipHold ? { rushTimeout: null, ended: false } : s.tick(dt);
     const t = s.displayTime;
     this.hud.updateTime(t, this.mode);
 
@@ -457,7 +461,7 @@ export class GameController {
     this.lastMult = res.multiplier;
     if (res.streak >= 10 && res.streak % 5 === 0) {
       flash(this.overlay, 'green', 0.25);
-      banner(this.overlay, `${res.streak}er-Serie`, { sub: 'Fehlerfrei', tone: 'green', rays: true, at: 0.38 });
+      banner(this.overlay, `${res.streak}er-Serie`, { sub: 'Fehlerfrei', tone: 'green', at: 0.38 });
     }
     if (this.best > 0 && !this.bestBeaten && s.score > this.best) {
       this.bestBeaten = true;
@@ -824,6 +828,8 @@ export class GameController {
     if (!text) return;
     this.tooltip.textContent = text;
     this.tooltip.classList.add('show');
+    this.tooltipHold = true;
+    this.hud.setPaused(this.mode === 'classic');
     this.tooltipTween?.kill();
     gsap.fromTo(this.tooltip, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25, ease: 'back.out(2)' });
     this.tooltipTween = gsap.delayedCall(2.8, () => this.hideTooltip());
@@ -833,17 +839,23 @@ export class GameController {
   private hideTooltip(): void {
     if (!this.tooltip.classList.contains('show')) return;
     this.tooltip.classList.remove('show');
+    this.tooltipHold = false;
+    if (this.phase !== 'feedback') this.hud.setPaused(false);
     this.tooltipTween?.kill();
     gsap.to(this.tooltip, { opacity: 0, duration: 0.2 });
   }
 
   private showTicker(text: string): void {
-    this.ticker.textContent = text;
+    const sp = document.createElement('span');
+    const ok = document.createElement('b');
+    ok.textContent = 'Richtig! ';
+    sp.append(ok, text);
+    this.ticker.replaceChildren(iconEl('checkCircle'), sp);
     // steht die Figur gerade unten links, rückt der Text neben sie statt unter sie
     this.ticker.classList.toggle('beside', this.mascot.isVisible);
     gsap.killTweensOf(this.ticker);
-    gsap.fromTo(this.ticker, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.2 });
-    gsap.to(this.ticker, { opacity: 0, duration: 0.4, delay: 2.2 });
+    gsap.fromTo(this.ticker, { opacity: 0, y: 8, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.22, ease: 'back.out(2)' });
+    gsap.to(this.ticker, { opacity: 0, duration: 0.4, delay: 3.4 });
   }
 
   private say(text: string): void {

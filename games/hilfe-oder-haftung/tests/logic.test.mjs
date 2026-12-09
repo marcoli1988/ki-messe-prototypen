@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateCards } from '../src/data/validate.ts';
-import { Deck, targetDifficulty } from '../src/game/deck.ts';
+import { Deck, WARMUP, targetDifficulty } from '../src/game/deck.ts';
 import { createRng } from '../src/game/rng.ts';
 import { GameSession } from '../src/game/session.ts';
 import { comboMultiplier, pointsFor, timeDeltaFor } from '../src/game/scoring.ts';
@@ -51,8 +51,8 @@ test('Deck: Einstieg leicht, Risiko erst später, keine Sonderkarten direkt nach
   for (let seed = 1; seed <= 200; seed++) {
     const d = new Deck(cards, createRng(seed));
     const seq = Array.from({ length: 60 }, () => d.draw());
-    seq.slice(0, 3).forEach((c) => { assert.equal(c.type, 'standard'); assert.equal(c.difficulty, 1); });
-    seq.slice(0, 6).forEach((c) => assert.notEqual(c.type, 'risk', `seed ${seed}: Risikokarte zu früh`));
+    seq.slice(0, WARMUP).forEach((c) => { assert.equal(c.type, 'standard'); assert.equal(c.difficulty, 1); });
+    seq.slice(0, 10).forEach((c) => assert.ok(c.type !== 'risk' && c.type !== 'trick', `seed ${seed}: ${c.type} zu früh`));
     for (let i = 1; i < seq.length; i++) {
       assert.ok(!(SPECIAL.includes(seq[i].type) && SPECIAL.includes(seq[i - 1].type)), `seed ${seed}: ${seq[i - 1].type} → ${seq[i].type} an Pos. ${i}`);
     }
@@ -107,7 +107,7 @@ test('Scoring: Combo bis ×4, Flow ×2, Gold ×3', () => {
 
 test('Session Klassik: Zeit verdienen, Fehler kosten Zeit, Flow an/aus', () => {
   const s = new GameSession(cards, { mode: 'classic', seed: 42 });
-  assert.equal(s.timeLeft, 45);
+  assert.equal(s.timeLeft, RULES.startTime);
   let flowStartedAt = -1;
   for (let i = 0; i < 6; i++) {
     const a = s.next();
@@ -136,7 +136,7 @@ test('Session Klassik: Zeit verdienen, Fehler kosten Zeit, Flow an/aus', () => {
 test('Session Klassik: Zeit läuft ab → Ende; Höchstdauer greift', () => {
   const s = new GameSession(cards, { mode: 'classic', seed: 1 });
   s.next();
-  const r = s.tick(46);
+  const r = s.tick(RULES.startTime + 1);
   assert.ok(r.ended);
   assert.equal(s.endReason, 'time');
   assert.throws(() => s.next());
@@ -242,12 +242,12 @@ test('Nochmal: neue Session startet sauber', () => {
   const a = new GameSession(cards, { mode: 'classic', seed: 5 });
   a.next(); a.answer('hilfe'); a.tick(3);
   const b = new GameSession(cards, { mode: 'classic', seed: 5 });
-  assert.equal(b.score, 0); assert.equal(b.elapsed, 0); assert.equal(b.timeLeft, 45); assert.equal(b.mistakes.length, 0);
+  assert.equal(b.score, 0); assert.equal(b.elapsed, 0); assert.equal(b.timeLeft, RULES.startTime); assert.equal(b.mistakes.length, 0);
 });
 
 test('URL-Parameter', () => {
-  const p = parseParams('?seed=123&mode=sudden&type=boss&time=999&end=1&fast=1');
-  assert.deepEqual(p, { seed: 123, mode: 'sudden', forceType: 'boss', time: 999, end: true, fast: true });
+  const p = parseParams('?seed=123&mode=sudden&type=boss&time=999&end=1&fast=1&kiosk=1');
+  assert.deepEqual(p, { seed: 123, mode: 'sudden', forceType: 'boss', time: 999, end: true, fast: true, kiosk: true });
   const q = parseParams('?type=quatsch&time=-3');
   assert.equal(q.forceType, null); assert.equal(q.time, null); assert.equal(q.mode, null);
 });

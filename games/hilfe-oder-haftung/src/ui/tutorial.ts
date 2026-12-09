@@ -44,6 +44,11 @@ export class Tutorial {
     this.samples = [yes, no].filter((c): c is CardData => !!c);
   }
 
+  /** Hat schon jemand gewischt? */
+  get dirty(): boolean {
+    return this.idx > 0;
+  }
+
   /** Von vorn beginnen (Startscreen wird gezeigt) */
   start(): void {
     this.stop();

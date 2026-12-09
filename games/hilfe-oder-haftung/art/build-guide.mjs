@@ -5,7 +5,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 
 const C = {
   coat: '#656478', coatD: '#4e4d5c', shirt: '#f6f7fb', tie: '#7b5e7b', skin: '#e5c7af', skinD: '#dbb79e',
-  hair: '#773f32', frame: '#2d2d2d', temple: '#e88c26', eye: '#3f3d56', mouth: '#a8605a', white: '#fff',
+  hair: '#773f32', hairL: '#8f5142', cheek: '#e0ad98', accent: '#ffb30f', frame: '#2d2d2d', temple: '#e88c26', eye: '#3f3d56', mouth: '#a8605a', white: '#fff',
 };
 
 const line = (pts, color, w, cap = 'round') =>
@@ -46,7 +46,11 @@ const torso = () =>
   `<path d="M62 240c0-42 6-72 34-84l24-6 24 6c28 12 34 42 34 84z" fill="${C.coat}"/>` +
   `<path d="M104 151l16 40 16-40-16-4z" fill="${C.shirt}"/>` +
   `<path d="M115 160h10l5 44-10 12-10-12z" fill="${C.tie}"/>` +
-  `<path d="M104 151l16 40-26-18zM136 151l-16 40 26-18z" fill="${C.coatD}"/>`;
+  `<path d="M104 151l16 40-26-18zM136 151l-16 40 26-18z" fill="${C.coatD}"/>` +
+  // Hemdkragen, Einstecktuch als Akzent, Knopf
+  `<path d="M104 151l9-5 7 12zM136 151l-9-5-7 12z" fill="${C.white}"/>` +
+  `<path d="M143 188l13-4 2 7-13 3z" fill="${C.accent}"/>` +
+  `<circle cx="120" cy="226" r="2.6" fill="${C.coatD}"/>`;
 
 function head({ brows, eyes = 2.8, mouth, shades = false, tilt = 0 }) {
   const lens = (x) => shades
@@ -55,8 +59,12 @@ function head({ brows, eyes = 2.8, mouth, shades = false, tilt = 0 }) {
   return `<g class="hd"><g transform="rotate(${tilt} 120 130)">` +
     `<rect x="109" y="120" width="22" height="36" rx="9" fill="${C.skinD}"/>` +
     `<ellipse cx="87" cy="96" rx="6" ry="9" fill="${C.skinD}"/><ellipse cx="153" cy="96" rx="6" ry="9" fill="${C.skinD}"/>` +
+    `<path d="M109 128h22v8q-11 7-22 0z" fill="#c9a58d"/>` +
     `<ellipse cx="120" cy="92" rx="33" ry="39" fill="${C.skin}"/>` +
+    `<ellipse cx="99" cy="106" rx="7" ry="4.5" fill="${C.cheek}" opacity=".55"/><ellipse cx="141" cy="106" rx="7" ry="4.5" fill="${C.cheek}" opacity=".55"/>` +
     `<path d="M86 90c-5-36 13-54 37-54 25 0 40 15 35 50-6-9-10-19-12-28-15 9-36 11-49 11-6 5-9 12-11 21z" fill="${C.hair}"/>` +
+    `<path d="M104 52q16-10 36-3" fill="none" stroke="${C.hairL}" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M120 97q-4 7 1 9" fill="none" stroke="${C.skinD}" stroke-width="2.6" stroke-linecap="round"/>` +
     (shades ? '' : `<g class="eye"><circle cx="107" cy="92" r="${eyes}" fill="${C.eye}"/><circle cx="133" cy="92" r="${eyes}" fill="${C.eye}"/></g>`) +
     line([[86, 89], [96, 90]], C.temple, 3.5, 'butt') + line([[144, 90], [154, 89]], C.temple, 3.5, 'butt') +
     lens(shades ? 95 : 96) + lens(shades ? 122 : 122) + line([[118, 90], [122, 90]], C.frame, 3, 'butt') +

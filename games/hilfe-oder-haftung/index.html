@@ -21,7 +21,7 @@
       <img class="brand" src="img/lecturio-logo.svg" alt="Lecturio" width="114" height="26">
       <div class="topbar-actions">
         <button class="icon-btn" type="button" data-mute aria-label="Ton aus"><i data-icon="volume"></i></button>
-        <a class="back" href="../index.html">Alle Spiele</a>
+        <a class="back ext" href="../index.html">Alle Spiele</a>
       </div>
     </header>
     <div class="start-scroll">
@@ -37,19 +37,8 @@
         <p class="try-msg" id="tryMsg" role="status">Wisch die Karte: rechts = Hilfe, links = Haftung.</p>
       </div>
 
-      <div class="modes" role="radiogroup" aria-label="Spielmodus">
-        <button class="mode" type="button" role="radio" data-mode="classic" aria-checked="true">
-          <span class="mode-ico"><i data-icon="clock"></i></span>
-          <span class="mode-txt"><b>Klassik</b><small>Zeit verdienen: richtig +1 s, falsch −3 s</small></span>
-        </button>
-        <button class="mode" type="button" role="radio" data-mode="sudden" aria-checked="false">
-          <span class="mode-ico"><i data-icon="alert"></i></span>
-          <span class="mode-txt"><b>Sudden Death</b><small>Keine Uhr – nach 3 Abmahnungen ist Schluss</small></span>
-        </button>
-      </div>
-
       <div class="card-box lb-box">
-        <div class="lb-head"><b><i data-icon="trophy"></i> Top 5</b><span class="muted small" id="startLbMode">Klassik</span></div>
+        <div class="lb-head"><b><i data-icon="trophy"></i> Top 5 heute zu schlagen</b><span class="muted small" id="startLbMode">Klassik</span></div>
         <ol class="lb" id="startLB"></ol>
       </div>
       <p class="fineprint">Prototyp – Inhalte sind Entwürfe und werden fachlich geprüft. Keine Datenübertragung: Bestenliste nur auf diesem Gerät.</p>
@@ -92,7 +81,7 @@
       <div class="tooltip" id="tooltip" role="status"></div>
     </div>
 
-    <div class="ticker" id="ticker" aria-hidden="true"></div>
+    <div class="ticker-slot"><div class="ticker" id="ticker" aria-hidden="true"></div></div>
     <div class="controls">
       <button class="joker" type="button" id="joker"><i data-icon="scale"></i> Rechtsabteilung fragen <small id="jokerCost">−5 s</small></button>
       <div class="answers">
@@ -107,8 +96,8 @@
     <div class="end-scroll" id="endScroll"></div>
     <div class="sticky-footer end-actions">
       <button class="btn" type="button" id="againBtn">Nochmal</button>
-      <button class="btn secondary" type="button" id="modeBtn">Modus wechseln</button>
-      <a class="btn ghost" href="../index.html">Alle Spiele</a>
+      <button class="btn secondary two-line" type="button" id="modeBtn"><b>Sudden Death</b><small>3 Fehler = Schluss</small></button>
+      <button class="btn ghost" type="button" id="homeBtn">Start</button>
     </div>
   </section>
 

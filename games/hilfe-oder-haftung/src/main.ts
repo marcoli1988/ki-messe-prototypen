@@ -35,6 +35,8 @@ if (import.meta.env.DEV) {
 // ---------- Parameter ----------
 const params = parseParams(location.search);
 if (params.fast) motion.speed = 0.35;
+if (params.kiosk) document.documentElement.classList.add('kiosk');
+const DEFAULT_MODE: Mode = params.mode ?? 'classic';
 let mode: Mode = params.mode ?? 'classic';
 
 // ---------- Grafiken vorladen (Maskottchen + Themen-Illustrationen, zusammen ~140 KB) ----------
@@ -99,13 +101,16 @@ document.addEventListener('pointerdown', unlock, { passive: true });
 document.addEventListener('keydown', unlock);
 
 // ---------- Startscreen ----------
-const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.mode'));
+// Die erste Runde ist immer Klassik; den anderen Modus bietet erst der Endscreen an.
 function setMode(m: Mode): void {
   mode = m;
-  modeButtons.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
+  const other = m === 'classic';
+  $('modeBtn').replaceChildren(
+    Object.assign(document.createElement('b'), { textContent: other ? 'Sudden Death' : 'Klassik' }),
+    Object.assign(document.createElement('small'), { textContent: other ? '3 Fehler = Schluss' : 'Spiel gegen die Uhr' }),
+  );
   refreshStart();
 }
-modeButtons.forEach((b) => b.addEventListener('click', () => { audio.click(); setMode(b.dataset.mode as Mode); }));
 
 function refreshStart(): void {
   $('startLbMode').textContent = mode === 'classic' ? 'Klassik' : 'Sudden Death';
@@ -126,7 +131,8 @@ function showEnd(summary: RoundSummary, demo: boolean): void {
   show('screen-end');
 }
 $('againBtn').addEventListener('click', startRound);
-$('modeBtn').addEventListener('click', () => { game.cleanup(); show('screen-start'); });
+$('modeBtn').addEventListener('click', () => { audio.click(); setMode(mode === 'classic' ? 'sudden' : 'classic'); startRound(); });
+$('homeBtn').addEventListener('click', () => { game.cleanup(); setMode(DEFAULT_MODE); show('screen-start'); });
 
 // ---------- Tastatur ----------
 document.addEventListener('keydown', (e) => {
@@ -134,8 +140,6 @@ document.addEventListener('keydown', (e) => {
   const onBody = document.activeElement === document.body || document.activeElement === null;
   if (current === 'screen-start' && onBody) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startRound(); }
-    if (e.key === 'ArrowLeft') setMode('classic');
-    if (e.key === 'ArrowRight') setMode('sudden');
   } else if (current === 'screen-end' && onBody && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
     startRound();
@@ -146,9 +150,11 @@ document.addEventListener('keydown', (e) => {
 const IDLE_MS = 90_000;
 window.setInterval(() => {
   if (current === 'screen-end' && !game.isRunning && performance.now() - lastInteraction > IDLE_MS) {
-    setMode(params.mode ?? 'classic');
+    setMode(DEFAULT_MODE);
     show('screen-start');
   }
+  // angefangene Übungskarten für die nächste Person zurücksetzen
+  if (current === 'screen-start' && tutorial.dirty && performance.now() - lastInteraction > 45_000) tutorial.start();
 }, 1000);
 document.addEventListener('scroll', () => { lastInteraction = performance.now(); }, { capture: true, passive: true });
 document.addEventListener('input', () => { lastInteraction = performance.now(); });

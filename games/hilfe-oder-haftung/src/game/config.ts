@@ -3,7 +3,7 @@ import type { CardType } from '../data/types.ts';
 
 export const RULES = {
   /** Startzeit im Klassik-Modus (s) */
-  startTime: 45,
+  startTime: 60,
   /** Harte Obergrenze der Rundendauer (s) – Messe-Durchsatz */
   maxDuration: 150,
   /** Zeitgutschrift bei richtiger Antwort (s) */
@@ -11,7 +11,7 @@ export const RULES = {
   timeCorrectRisk: 1.5,
   timeCorrectGold: 3,
   /** Zeitabzug (s) */
-  timeWrong: -3,
+  timeWrong: -2,
   timeConsequence: -5,
   timeJoker: -5,
   /** Sudden Death: Punktabzug statt Zeitabzug */
@@ -43,16 +43,16 @@ export const BASE_POINTS: Record<CardType, number> = {
 };
 /**
  * Ränge auf dem Endscreen (ab Punktzahl). Kalibriert an einer Simulation mit 1500 Runden je Spielertyp
- * (Median Klassik: Neuling ~450, Durchschnitt ~950, gut ~2300, sehr gut ~5600, Experte ~12700) –
- * die Spielertypen sind Annahmen; nach echten Messe-Runden nachjustieren.
+ * (Median Klassik: Neuling ~750, Durchschnitt ~1650, gut ~3900, sehr gut ~8800, Experte ~18400) –
+ * die Spielertypen sind Annahmen; nach den ersten echten Runden nachjustieren.
  */
 export const RANKS: [number, string][] = [
   [0, 'KI-Neuling'],
   [600, 'KI-Anwender:in'],
-  [1500, 'Compliance-Kenner:in'],
-  [3500, 'Compliance-Profi'],
-  [8000, 'KI-Beauftragte:r'],
-  [15000, 'Compliance-Legende'],
+  [2000, 'Compliance-Kenner:in'],
+  [5000, 'Compliance-Profi'],
+  [10000, 'KI-Beauftragte:r'],
+  [18000, 'Compliance-Legende'],
 ];
 export const GOLD_FACTOR = 3;
 export const DIFFICULTY_BONUS = 25;

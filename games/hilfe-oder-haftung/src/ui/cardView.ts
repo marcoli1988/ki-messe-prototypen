@@ -2,6 +2,7 @@
 import type { CardData, Chapter } from '../data/types.ts';
 import { CHAPTERS, TYPE_LABEL } from '../data/types.ts';
 import { gsap } from 'gsap';
+import { iconEl, type IconName } from './icons.ts';
 
 export interface CardRefs {
   root: HTMLElement;
@@ -28,6 +29,10 @@ const TINT: Record<Chapter, string> = {
 
 export const RING_C = 2 * Math.PI * 19;
 
+const TYPE_ICON: Partial<Record<CardData['type'], IconName>> = {
+  risk: 'alert', rush: 'clock', boss: 'briefcase', trick: 'search', gold: 'star',
+};
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -41,21 +46,22 @@ export function createCardView(card: CardData): CardRefs {
   root.setAttribute('aria-label', `${TYPE_LABEL[card.type]}: ${card.text}`);
 
   const head = el('header', 'card-head');
-  head.append(el('span', 'card-type', TYPE_LABEL[card.type]), el('span', 'card-chap', CHAPTERS[card.chapter]));
+  const type = el('span', 'card-type');
+  const ti = TYPE_ICON[card.type];
+  if (ti) type.append(iconEl(ti));
+  type.append(TYPE_LABEL[card.type]);
+  head.append(type, el('span', 'card-chap', CHAPTERS[card.chapter]));
   root.append(head);
 
-  // Illustrations-Slot: Emoji-Platzhalter auf getöntem Feld, später Bild (card.image)
-  const illu = el('div', 'illu');
+  // Illustrations-Slot: Themen-Illustration (Blender-Render) auf getöntem Feld – keine Emojis
+  const illu = el('div', 'illu has-img');
   illu.style.setProperty('--tint', TINT[card.chapter]);
-  if (card.image) {
-    const img = el('img');
-    img.src = card.image;
-    img.alt = '';
-    img.decoding = 'async';
-    illu.append(img);
-  } else {
-    illu.append(el('span', 'illu-emoji', card.icon ?? (card.type === 'boss' ? '👔' : '🤖')));
-  }
+  const img = el('img', 'illu-img');
+  img.src = card.image ?? 'img/ki.webp';
+  img.alt = '';
+  img.decoding = 'async';
+  img.draggable = false;
+  illu.append(img);
   root.append(illu);
 
   if (card.badge) root.append(el('div', 'badge', card.badge));
@@ -63,7 +69,7 @@ export function createCardView(card: CardData): CardRefs {
 
   const hints: Record<string, string> = {
     risk: 'In die passende Richtung wischen',
-    trick: '🔍 Gedrückt halten = genauer hinsehen',
+    trick: 'Gedrückt halten = genauer hinsehen',
     boss: '← Haftung · Hilfe →  (Druck hin oder her)',
   };
   root.append(el('footer', 'card-hint', hints[card.type] ?? '← Haftung · Hilfe →'));
@@ -76,7 +82,7 @@ export function createCardView(card: CardData): CardRefs {
     holdRing = el('div', 'hold-ring');
     root.append(detail, holdRing);
   }
-  if (card.type === 'boss' && card.pressure) root.append(el('div', 'pressure', `⏰ ${card.pressure}`));
+  if (card.type === 'boss' && card.pressure) root.append(el('div', 'pressure', card.pressure));
 
   let ringFg: SVGCircleElement | null = null;
   let ringText: SVGTextElement | null = null;
@@ -102,8 +108,8 @@ export function createCardView(card: CardData): CardRefs {
   const glowYes = el('div', 'glow glow-yes');
   const glowNo = el('div', 'glow glow-no');
   const glowRisk = el('div', 'glow glow-risk');
-  const stampYes = el('div', 'stamp stamp-yes', 'HILFE ✓');
-  const stampNo = el('div', 'stamp stamp-no', 'HAFTUNG ⚖');
+  const stampYes = el('div', 'stamp stamp-yes', 'HILFE');
+  const stampNo = el('div', 'stamp stamp-no', 'HAFTUNG');
   const stampRisk = el('div', 'stamp stamp-risk', '');
   root.append(glowYes, glowNo, glowRisk, stampYes, stampNo, stampRisk);
   gsap.set(stampRisk, { xPercent: -50, rotation: -8 });

@@ -87,8 +87,7 @@ Steuerung: Wischen / Buttons. Tastatur: `←` Haftung, `→` Hilfe, `↑ ↓ ←
   "type": "standard",              // standard | risk | rush | boss | trick | gold
   "chapter": "k2",                 // k1…k6 (Kapitel der Unterweisung)
   "difficulty": 1,                 // 1 leicht … 3 schwer
-  "icon": "📇",                    // Platzhalter-Illustration (Phase 2: Bild)
-  "image": "img/k2-kundenliste.webp", // optional, ersetzt das Emoji (Datei in public/ ablegen)
+  "image": "img/daten.webp",       // Themen-Illustration (wird von art/map-images.mjs gesetzt)
   "text": "Du kopierst …",         // Kartentext, empfohlen ≤ 160 Zeichen
   "answer": "haftung",             // hilfe | haftung   (risk: verboten | hoch | transparenz | minimal)
   "explain": "Personenbezogene …", // Erklärung, empfohlen ≤ 140 Zeichen
@@ -133,7 +132,19 @@ Kombinierbar, z. B. `index.html?seed=7&type=trick&fast=1`.
 - Bestenliste/Bestwert getrennt je Modus, nur im `localStorage` des Geräts (Spitzname max. 12 Zeichen).
 - Sound startet erst nach der ersten Interaktion; Ton-Taste oben rechts (Zustand wird gespeichert).
 
-## Phase 2 (Ausblick)
+## Phase 2: Grafik & Sound
 
-Jede Karte hat einen Illustrations-Slot (`.illu`, getöntes Feld je Kapitel). Für Blender-Renderings Bilder unter
-`public/img/` ablegen und per `"image": "img/…"` in der Karte referenzieren – das Emoji entfällt dann automatisch.
+**Illustrationen (Blender 5.2, EEVEE, freigestellt, WebP, zusammen ~140 KB)**
+- Quelldatei: `art/hoh-art.blend` – Collections `Mascot` (Paragrafi) und `Props/P_<motiv>` (13 Themen-Motive).
+- Export: `public/img/<motiv>.webp` (448 px) und `public/img/paragrafi-<pose>.webp` (480 px).
+- Motive: daten, chatbot, recruiting, deepfake, kamera, schulung, dokument, laptop, fakten, urheber, richtlinie, chef, ki.
+- Zuordnung Karte → Motiv: `node art/map-images.mjs` schreibt `"image"` in `cards.json`
+  (Liste im Skript pflegen; neue Karten ohne Eintrag bekommen ein Motiv je Kapitel).
+- **Gestaltungsregel: keine Emojis.** Symbole nur als Linien-Icons aus `src/ui/icons.ts` (im HTML: `<i data-icon="clock"></i>`).
+
+**Maskottchen „Paragrafi“** (`src/ui/mascot.ts`) – Posen: neutral, happy, shock, explain, cool
+- Startscreen (wippt), Tooltips neuer Kartentypen & Joker (explain), Combo alle 3 / Goldkarte (happy),
+  Fehler & Haftungsfall (shock), Compliance-Flow (cool, bleibt sichtbar), Endscreen je nach Ergebnis.
+
+**Sound** (`src/fx/audio.ts` + `src/fx/audio/*`): reine WebAudio-Synthese mit Kompressor/Limiter, Hall und Ducking;
+adaptive Musik (Combo-/Flow-/Spannungs-Schichten, 7 Akkordfolgen, Tonart je Runde); geschichtete SFX mit Zufallsvariation.

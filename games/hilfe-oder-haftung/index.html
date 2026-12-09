@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5aaa32">
+<meta name="description" content="Hilfe oder Haftung? – das KI-Kompetenz-Swipe-Spiel von Lecturio">
+<title>Hilfe oder Haftung? – Lecturio</title>
+<link rel="stylesheet" href="/styles.css">
+<!-- Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. -->
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ===== START ===== -->
+  <section class="screen screen-start" id="screen-start" aria-labelledby="t-start">
+    <div class="deco diamond" aria-hidden="true"></div>
+    <div class="deco tri" aria-hidden="true"></div>
+    <div class="deco diamond sm" aria-hidden="true"></div>
+    <header class="topbar">
+      <div class="brand" role="img" aria-label="lecturio">lecturi<span class="o"></span></div>
+      <div class="topbar-actions">
+        <button class="icon-btn" type="button" data-mute aria-label="Ton aus">🔊</button>
+        <a class="back" href="../index.html">Alle Spiele</a>
+      </div>
+    </header>
+    <div class="start-scroll">
+      <span class="tag">KI-Kompetenz-Check</span>
+      <h1 id="t-start">Hilfe oder Haftung?</h1>
+      <div class="rule"></div>
+      <p class="lead">Zwischen hilfreicher KI und echtem Haftungsfall liegen oft nur Sekunden. Wie sicher entscheidest du?</p>
+
+      <div class="attract" id="attract" aria-hidden="true"></div>
+
+      <div class="modes" role="radiogroup" aria-label="Spielmodus">
+        <button class="mode" type="button" role="radio" data-mode="classic" aria-checked="true">
+          <span class="mode-ico">⏱</span>
+          <span class="mode-txt"><b>Klassik</b><small>Zeit verdienen: richtig +1 s, falsch −3 s</small></span>
+        </button>
+        <button class="mode" type="button" role="radio" data-mode="sudden" aria-checked="false">
+          <span class="mode-ico">⚠️</span>
+          <span class="mode-txt"><b>Sudden Death</b><small>Keine Uhr – nach 3 Abmahnungen ist Schluss</small></span>
+        </button>
+      </div>
+
+      <div class="howto">
+        <ul>
+          <li><span class="k k-yes">Hilfe 👉</span><span>Wisch nach <b>rechts</b>, wenn der KI-Einsatz in Ordnung ist.</span></li>
+          <li><span class="k k-no">👈 Haftung</span><span>Wisch nach <b>links</b> bei Verstoß oder Risiko.</span></li>
+          <li><span class="k k-risk">⚠️ 4 Wege</span><span>Risikokarten: nach oben, unten, links oder rechts.</span></li>
+          <li><span class="k k-flow">🔥 Flow</span><span>5 richtige in Folge = doppelte Punkte.</span></li>
+        </ul>
+      </div>
+
+      <div class="card-box lb-box">
+        <div class="lb-head"><b>🏆 Top 5</b><span class="muted small" id="startLbMode">Klassik</span></div>
+        <ol class="lb" id="startLB"></ol>
+      </div>
+      <p class="fineprint">Prototyp – Inhalte sind Entwürfe und werden fachlich geprüft. Keine Datenübertragung: Bestenliste nur auf diesem Gerät.</p>
+    </div>
+    <div class="sticky-footer">
+      <button class="btn" type="button" id="startBtn">Los geht’s</button>
+    </div>
+  </section>
+
+  <!-- ===== SPIEL ===== -->
+  <section class="screen screen-game" id="screen-game" aria-label="Spiel">
+    <div class="flow-bg" aria-hidden="true"></div>
+    <div class="hud">
+      <div class="hud-left">
+        <div class="timer-pill" id="timerPill" role="timer" aria-label="Restzeit"><span class="ico" aria-hidden="true">⏱</span><span id="timeVal">45</span><small>s</small></div>
+        <div class="strikes" id="strikes" aria-label="Abmahnungen: 0 von 3"><i></i><i></i><i></i></div>
+      </div>
+      <div class="hud-mid">
+        <div class="combo" id="combo" aria-label="Multiplikator">×1</div>
+        <div class="flow-badge" id="flowBadge" aria-hidden="true">🔥 FLOW ×2</div>
+      </div>
+      <div class="hud-right">
+        <div class="score" id="score" aria-label="Punkte">0</div>
+        <button class="icon-btn" type="button" data-mute aria-label="Ton aus">🔊</button>
+      </div>
+    </div>
+    <div class="timerbar" aria-hidden="true"><div id="timerFill"></div></div>
+
+    <div class="stage" id="stage">
+      <div class="stack" id="stack">
+        <div class="card back b2" aria-hidden="true"></div>
+        <div class="card back b1" aria-hidden="true"></div>
+      </div>
+      <button class="dir dir-up" type="button" data-dir="up"><span>🚫</span>Verboten</button>
+      <button class="dir dir-left" type="button" data-dir="left"><span>🔶</span>Hoch&shy;risiko</button>
+      <button class="dir dir-right" type="button" data-dir="right"><span>💬</span>Transpa&shy;renz&shy;pflicht</button>
+      <button class="dir dir-down" type="button" data-dir="down"><span>✅</span>Minimal</button>
+      <div class="tooltip" id="tooltip" role="status"></div>
+    </div>
+
+    <div class="ticker" id="ticker" aria-hidden="true"></div>
+    <div class="controls">
+      <button class="joker" type="button" id="joker"><span>⚖</span> Rechtsabteilung fragen <small id="jokerCost">−5 s</small></button>
+      <div class="answers">
+        <button class="ans no" type="button" id="btnNo">👈 Haftung</button>
+        <button class="ans yes" type="button" id="btnYes">Hilfe 👉</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ENDE ===== -->
+  <section class="screen screen-end" id="screen-end" aria-labelledby="t-end">
+    <div class="end-scroll" id="endScroll"></div>
+    <div class="sticky-footer end-actions">
+      <button class="btn" type="button" id="againBtn">Nochmal</button>
+      <button class="btn secondary" type="button" id="modeBtn">Modus wechseln</button>
+      <a class="btn ghost" href="../index.html">Alle Spiele</a>
+    </div>
+  </section>
+
+  <div class="vignette" id="vignette" aria-hidden="true"></div>
+  <div class="vignette crit" id="critVignette" aria-hidden="true"></div>
+  <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+  <div class="overlay-layer" id="overlay"></div>
+  <div class="sr-only" id="live" aria-live="polite"></div>
+</div>
+<noscript>Bitte JavaScript aktivieren, um das Spiel zu starten.</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

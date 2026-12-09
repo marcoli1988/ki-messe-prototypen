@@ -1,0 +1,786 @@
+/*
+ * Rundensteuerung (UI-Zustandsmaschine) – verbindet GameSession (Logik) mit Karten-DOM, Physik, FX und Audio.
+ *
+ * Phasen:  idle → countdown → intro ⇄ ready → resolving → (feedback | consequence) → intro … → ending → idle
+ * Regeln:  Entscheidungen nur in „ready“ (bzw. intro wird sofort abgeschlossen), nie doppelt;
+ *          der Timer läuft während der Runde immer weiter (auch bei Erklärungen/Konsequenzen).
+ */
+import { gsap } from 'gsap';
+import type { CardData, Dir } from '../data/types.ts';
+import { ANSWER_LABEL, RISK_BY_DIR, RISK_LABEL, answerForDir } from '../data/types.ts';
+import { RULES } from '../game/config.ts';
+import type { Params } from '../game/params.ts';
+import { GameSession, type Active, type AnswerResult, type Mode, type RoundSummary } from '../game/session.ts';
+import { audio } from '../fx/audio.ts';
+import { vibrate } from '../fx/haptics.ts';
+import { dur, motion } from '../fx/motion.ts';
+import type { Particles } from '../fx/particles.ts';
+import { shake } from '../fx/shake.ts';
+import { createCardView, updateRushRing, type CardRefs } from './cardView.ts';
+import { DragController } from './drag.ts';
+import { Hud } from './hud.ts';
+
+type Phase = 'idle' | 'countdown' | 'intro' | 'ready' | 'resolving' | 'feedback' | 'consequence' | 'ending';
+
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+const TOOLTIPS: Record<string, (mode: Mode) => string> = {
+  risk: () => '⚠️ Risikokarte: Wisch in die passende Richtung – oder tipp auf ein Feld.',
+  rush: () => '⏱ Eilkarte: Du hast nur wenige Sekunden!',
+  boss: () => '👔 Chef:innen-Karte: Druck von oben, mehr Punkte – aber oft trotzdem Haftung.',
+  trick: () => '🔍 Trickkarte: Gedrückt halten zeigt ein verstecktes Detail. Die Uhr läuft weiter!',
+  gold: (m) => (m === 'classic' ? '⭐ Goldkarte: ×3 Punkte und +3 Sekunden!' : '⭐ Goldkarte: ×3 Punkte!'),
+};
+
+export interface GameDeps {
+  cards: CardData[];
+  params: Params;
+  particles: Particles;
+  onEnd(summary: RoundSummary): void;
+}
+
+export class GameController {
+  private readonly deps: GameDeps;
+  private readonly app = $<HTMLElement>('app');
+  private readonly screen = $<HTMLElement>('screen-game');
+  private readonly stage = $<HTMLElement>('stage');
+  private readonly stack = $<HTMLElement>('stack');
+  private readonly backs: HTMLElement[];
+  private readonly tooltip = $<HTMLElement>('tooltip');
+  private readonly ticker = $<HTMLElement>('ticker');
+  private readonly joker = $<HTMLButtonElement>('joker');
+  private readonly jokerCost = $<HTMLElement>('jokerCost');
+  private readonly overlay = $<HTMLElement>('overlay');
+  private readonly vignette = $<HTMLElement>('vignette');
+  private readonly critVignette = $<HTMLElement>('critVignette');
+  private readonly live = $<HTMLElement>('live');
+  private readonly dirButtons: HTMLButtonElement[];
+  private readonly hud = new Hud();
+
+  private session: GameSession | null = null;
+  private phase: Phase = 'idle';
+  private active: Active | null = null;
+  private view: CardRefs | null = null;
+  private drag: DragController | null = null;
+  private introTl: gsap.core.Timeline | null = null;
+  private feedbackTimer: gsap.core.Tween | null = null;
+  private consequenceEl: HTMLElement | null = null;
+  private consequenceReadyAt = 0;
+  private hintEl: HTMLElement | null = null;
+  private introduced = new Set<string>();
+  private beatAcc = 0;
+  private running = false;
+  private mode: Mode = 'classic';
+  private endTimer: number | null = null;
+  private tooltipTween: gsap.core.Tween | null = null;
+  private lastRushSecond = -1;
+  private countdownTl: gsap.core.Timeline | null = null;
+  /** Runden-Generation: verhindert, dass verzögerte Aufrufe einer alten Runde in die neue funken */
+  private gen = 0;
+
+  constructor(deps: GameDeps) {
+    this.deps = deps;
+    this.backs = Array.from(this.stack.querySelectorAll<HTMLElement>('.card.back')).reverse(); // [b1, b2]
+    this.dirButtons = Array.from(this.stage.querySelectorAll<HTMLButtonElement>('.dir'));
+
+    $<HTMLButtonElement>('btnNo').addEventListener('click', () => this.decide('left', null));
+    $<HTMLButtonElement>('btnYes').addEventListener('click', () => this.decide('right', null));
+    this.dirButtons.forEach((b) => b.addEventListener('click', () => this.decide(b.dataset.dir as Dir, null)));
+    this.joker.addEventListener('click', () => this.useJoker());
+    this.tooltip.addEventListener('click', () => this.hideTooltip());
+    gsap.set(this.tooltip, { xPercent: -50 });
+  }
+
+  get isRunning(): boolean {
+    return this.phase !== 'idle';
+  }
+
+  // ======================================================================
+  // Rundenstart / -ende
+  // ======================================================================
+  start(mode: Mode): void {
+    this.cleanup();
+    const p = this.deps.params;
+    this.mode = mode;
+    this.session = new GameSession(this.deps.cards, {
+      mode,
+      seed: p.seed ?? (Date.now() & 0x7fffffff),
+      startTime: p.time ?? RULES.startTime,
+      maxDuration: p.time ? Math.max(RULES.maxDuration, p.time + 5) : RULES.maxDuration,
+      forceType: p.forceType,
+    });
+    this.screen.classList.toggle('sudden', mode === 'sudden');
+    this.jokerCost.textContent = mode === 'classic' ? '−5 s' : `${RULES.suddenJokerPoints} P.`;
+    this.hud.reset(mode, this.session.displayTime);
+    this.joker.disabled = true;
+    gsap.set(this.backs[0], { y: 12, scale: 0.95, opacity: 1 });
+    gsap.set(this.backs[1], { y: 24, scale: 0.9, opacity: 1 });
+    audio.setIntensity(0, false);
+    this.running = true;
+    gsap.ticker.add(this.update);
+    if (p.fast) this.begin();
+    else this.countdown();
+  }
+
+  private countdown(): void {
+    this.phase = 'countdown';
+    const wrap = document.createElement('div');
+    wrap.className = 'countdown';
+    const num = document.createElement('div');
+    num.className = 'num';
+    wrap.append(num);
+    this.overlay.append(wrap);
+    const tl = gsap.timeline({ onComplete: () => { wrap.remove(); this.countdownTl = null; this.begin(); } });
+    this.countdownTl = tl;
+    ['3', '2', '1', 'Los!'].forEach((s, i) => {
+      const last = i === 3;
+      tl.call(() => {
+        num.textContent = s;
+        num.classList.toggle('go', last);
+        audio.beep(last);
+        if (last) vibrate(20);
+      });
+      tl.fromTo(num, { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.28, ease: 'back.out(2.5)' });
+      tl.to(num, { scale: last ? 1.6 : 0.6, opacity: 0, duration: last ? 0.35 : 0.3, ease: 'power2.in' }, last ? '+=0.15' : '+=0.32');
+    });
+    tl.to(wrap, { opacity: 0, duration: 0.2 }, '-=0.2');
+  }
+
+  private begin(): void {
+    if (!this.session) return;
+    audio.startMusic();
+    this.nextCard();
+  }
+
+  /** Alles zurücksetzen (Nochmal / Modus wechseln / Abbruch) */
+  cleanup(): void {
+    this.gen++;
+    this.running = false;
+    this.countdownTl?.kill(); this.countdownTl = null;
+    gsap.killTweensOf(this.stack);
+    gsap.set(this.stack, { clearProps: 'transform' });
+    gsap.ticker.remove(this.update);
+    gsap.globalTimeline.timeScale(1);
+    if (this.endTimer !== null) { window.clearTimeout(this.endTimer); this.endTimer = null; }
+    this.introTl?.kill(); this.introTl = null;
+    this.feedbackTimer?.kill(); this.feedbackTimer = null;
+    this.tooltipTween?.kill();
+    this.drag?.destroy(); this.drag = null;
+    this.stage.querySelectorAll('.card:not(.back)').forEach((n) => { gsap.killTweensOf(n); n.remove(); });
+    this.overlay.querySelectorAll(':scope > *').forEach((n) => { gsap.killTweensOf(n); n.remove(); });
+    this.consequenceEl = null;
+    this.hintEl?.remove(); this.hintEl = null;
+    this.view = null;
+    this.active = null;
+    this.session = null;
+    this.phase = 'idle';
+    this.introduced.clear();
+    this.beatAcc = 0;
+    this.lastRushSecond = -1;
+    this.screen.classList.remove('flow', 'risk-mode', 'busy');
+    this.hud.setCrit(false);
+    gsap.set([this.vignette, this.critVignette, this.ticker, this.tooltip], { opacity: 0 });
+    this.tooltip.classList.remove('show');
+    this.deps.particles.clear();
+    audio.stopMusic(0.2);
+  }
+
+  // ======================================================================
+  // Spielschleife
+  // ======================================================================
+  private update = (_t: number, deltaMs: number): void => {
+    const s = this.session;
+    if (!s || !this.running) return;
+    if (this.phase === 'idle' || this.phase === 'countdown' || this.phase === 'ending') return;
+    const dt = Math.min(0.25, deltaMs / 1000);
+    const res = s.tick(dt);
+    const t = s.displayTime;
+    this.hud.updateTime(t, this.mode);
+
+    // Eilkarte: Ring + Ticken
+    if (this.active?.kind === 'card' && this.active.rushTotal !== null && this.view && !this.active.resolved) {
+      updateRushRing(this.view, this.active.rushLeft ?? 0, this.active.rushTotal);
+      const sec = Math.ceil(this.active.rushLeft ?? 0);
+      if (sec !== this.lastRushSecond) { this.lastRushSecond = sec; if (sec > 0) audio.tick(); }
+    }
+    if (res.rushTimeout) this.resolve(res.rushTimeout, null, null);
+
+    // Letzte 10 Sekunden: Herzschlag
+    const crit = t <= 10 && !s.ended;
+    this.hud.setCrit(crit);
+    if (crit) {
+      this.beatAcc += dt;
+      const interval = t < 5 ? 0.55 : 0.85;
+      if (this.beatAcc >= interval) { this.beatAcc = 0; this.heartbeat(); }
+    } else {
+      this.beatAcc = 0.6;
+      if (Number(gsap.getProperty(this.critVignette, 'opacity')) > 0 && !gsap.isTweening(this.critVignette)) gsap.to(this.critVignette, { opacity: 0, duration: 0.3 });
+    }
+
+    if (s.ended && this.phase !== ('ending' as Phase)) this.endRound();
+  };
+
+  private heartbeat(): void {
+    audio.heartbeat();
+    vibrate(8);
+    this.hud.pulseTimer();
+    gsap.fromTo(this.critVignette, { opacity: 1 }, { opacity: 0.25, duration: 0.5, ease: 'power2.out' });
+    if (!motion.reduced) gsap.fromTo(this.stack, { scale: 1.015 }, { scale: 1, duration: 0.3, ease: 'power2.out' });
+  }
+
+  // ======================================================================
+  // Karten
+  // ======================================================================
+  private nextCard(): void {
+    const s = this.session;
+    if (!s || s.ended || this.phase === 'ending') return;
+    this.hideHint();
+    const a = s.next();
+    this.active = a;
+    if (a.kind === 'consequence') { this.showConsequence(); return; }
+    const card = a.card;
+    this.screen.classList.toggle('risk-mode', card.type === 'risk');
+    this.lastRushSecond = -1;
+
+    const view = createCardView(card);
+    this.view = view;
+    this.stack.append(view.root);
+    if (view.ringFg && a.rushTotal) updateRushRing(view, a.rushTotal, a.rushTotal);
+
+    this.drag = new DragController(view.root, { fourWay: card.type === 'risk', hold: card.type === 'trick' }, {
+      canDrag: () => {
+        if (this.phase === 'intro') this.introTl?.progress(1);
+        return this.phase === 'ready';
+      },
+      onProgress: (x, y, p, d) => this.paintDrag(x, y, p, d),
+      onCommit: (d, vx, vy) => this.decide(d, { vx, vy }),
+      onHold: () => this.revealDetail(),
+      onHoldState: (h) => this.holdState(h),
+    });
+
+    // Intro: Karte rückt vom Stapel nach vorne, Stapel rückt nach
+    this.phase = 'intro';
+    this.joker.disabled = true;
+    const flow = s.flow;
+    const d = dur(flow ? 0.18 : 0.26);
+    this.introTl?.kill();
+    const tl = gsap.timeline({ onComplete: () => this.onIntroDone() });
+    tl.fromTo(view.root, { y: 12, scale: 0.95, opacity: 0.4, rotation: 0 }, { y: 0, scale: 1, opacity: 1, duration: d, ease: 'back.out(1.6)' }, 0);
+    tl.fromTo(this.backs[0], { y: 24, scale: 0.9 }, { y: 12, scale: 0.95, duration: d, ease: 'power2.out' }, 0);
+    tl.fromTo(this.backs[1], { y: 34, scale: 0.85, opacity: 0 }, { y: 24, scale: 0.9, opacity: 1, duration: d, ease: 'power2.out' }, 0);
+    this.introTl = tl;
+
+    // Mini-Tooltip beim ersten Auftauchen eines Sondertyps
+    if (card.type !== 'standard' && !this.introduced.has(card.type) && !this.deps.params.fast) {
+      this.introduced.add(card.type);
+      this.showTooltip(TOOLTIPS[card.type]?.(this.mode) ?? '');
+    }
+    this.say(`${card.text}${card.type === 'risk' ? ' Welche Risikoklasse?' : ' Hilfe oder Haftung?'}`);
+  }
+
+  private onIntroDone(): void {
+    this.introTl = null;
+    if (this.phase !== 'intro') return;
+    this.phase = 'ready';
+    this.joker.disabled = !this.session || this.session.jokerUsed;
+  }
+
+  /** Stempel + Glow beim Ziehen */
+  private paintDrag(_x: number, _y: number, p: number, d: Dir | null): void {
+    const v = this.view;
+    const c = this.active?.kind === 'card' ? this.active.card : null;
+    if (!v || !c || this.phase !== 'ready') return;
+    const k = Math.min(1, Math.max(0, (p - 0.12) / 0.88));
+    if (c.type === 'risk') {
+      const label = d ? RISK_LABEL[RISK_BY_DIR[d]] : '';
+      if (v.stampRisk.textContent !== label) v.stampRisk.textContent = label;
+      v.stampRisk.style.opacity = d ? String(k) : '0';
+      v.glowRisk.style.opacity = String(k);
+      this.dirButtons.forEach((b) => b.classList.toggle('hot', !!d && p > 0.55 && b.dataset.dir === d));
+    } else {
+      v.stampYes.style.opacity = d === 'right' ? String(k) : '0';
+      v.stampNo.style.opacity = d === 'left' ? String(k) : '0';
+      v.glowYes.style.opacity = d === 'right' ? String(k) : '0';
+      v.glowNo.style.opacity = d === 'left' ? String(k) : '0';
+    }
+  }
+
+  private holdState(holding: boolean): void {
+    const ring = this.view?.holdRing;
+    if (!ring || this.phase !== 'ready') return;
+    gsap.killTweensOf(ring);
+    // kurze Verzögerung, damit beim normalen Wischen kein Ring aufblitzt
+    if (holding) gsap.fromTo(ring, { opacity: 0, scale: 0.3 }, { opacity: 0.9, scale: 1, duration: 0.45, delay: 0.15, ease: 'none' });
+    else gsap.to(ring, { opacity: 0, scale: 0.3, duration: 0.15 });
+  }
+
+  /** Trickkarte: verstecktes Detail aufzoomen */
+  revealDetail(): void {
+    const v = this.view;
+    if (!v?.detail || this.phase !== 'ready' || this.active?.kind !== 'card' || this.active.revealed) return;
+    this.session?.reveal();
+    audio.reveal();
+    vibrate(15);
+    v.detail.setAttribute('aria-hidden', 'false');
+    gsap.fromTo(v.detail, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(2.2)' });
+    const illu = v.root.querySelector('.illu');
+    if (illu) gsap.fromTo(illu, { scale: 1 }, { scale: 1.06, duration: 0.3, yoyo: true, repeat: 1 });
+    if (v.holdRing) gsap.to(v.holdRing, { opacity: 0, scale: 1.6, duration: 0.3 });
+    this.say(`Detail: ${this.active.card.detail ?? ''}`);
+  }
+
+  // ======================================================================
+  // Entscheiden
+  // ======================================================================
+  /** Entscheidung per Wischen (vel gesetzt) oder Taste/Button (vel = null) */
+  decide(dir: Dir, vel: { vx: number; vy: number } | null): void {
+    if (this.phase === 'feedback') { this.dismissFeedback(); return; }
+    if (this.phase === 'intro') this.introTl?.progress(1);
+    if (this.phase !== 'ready' || !this.session || this.active?.kind !== 'card') return;
+    const answer = answerForDir(this.active.card, dir);
+    if (!answer) return; // z. B. ↑ bei normaler Karte
+    const res = this.session.answer(answer);
+    if (!res) return;
+    this.resolve(res, dir, vel);
+  }
+
+  private resolve(res: AnswerResult, dir: Dir | null, vel: { vx: number; vy: number } | null): void {
+    if (!this.view || !this.session) return;
+    this.phase = 'resolving';
+    this.joker.disabled = true;
+    this.hideTooltip();
+    this.hideHint();
+    this.dirButtons.forEach((b) => b.classList.remove('hot'));
+    const pos = this.drag?.freeze() ?? { x: 0, y: 0, vx: 0, vy: 0 };
+    audio.setIntensity(res.streak, this.session.flow);
+    if (res.correct) this.onCorrect(res, dir ?? 'right', vel, pos);
+    else this.onWrong(res);
+  }
+
+  private cardCenter(): { x: number; y: number } {
+    const r = (this.view?.root ?? this.stack).getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  private onCorrect(res: AnswerResult, dir: Dir, vel: { vx: number; vy: number } | null, pos: { x: number; y: number }): void {
+    const v = this.view!;
+    const s = this.session!;
+    const el = v.root;
+    // Stempel voll zeigen (auch bei Tasten/Buttons)
+    if (res.card.type === 'risk') {
+      v.stampRisk.textContent = RISK_LABEL[RISK_BY_DIR[dir]];
+      v.stampRisk.style.opacity = '1';
+      v.glowRisk.style.opacity = '1';
+    } else {
+      (dir === 'right' ? v.stampYes : v.stampNo).style.opacity = '1';
+      (dir === 'right' ? v.glowYes : v.glowNo).style.opacity = '1';
+    }
+    const c = this.cardCenter();
+    audio.whoosh();
+    audio.pling(res.streak);
+    vibrate(15);
+
+    // Abflug mit Schwung + Motion-Blur-Optik (Skew/Stretch nur per Transform)
+    const sr = this.stage.getBoundingClientRect();
+    const speed = vel ? Math.hypot(vel.vx, vel.vy) : 0;
+    const d = dur(Math.max(0.2, 0.38 - speed / 12000));
+    const horiz = dir === 'left' || dir === 'right';
+    const sign = dir === 'right' || dir === 'down' ? 1 : -1;
+    const tx = horiz ? sign * (sr.width * 0.75 + 260) : pos.x + (vel ? vel.vx * 0.1 : 0);
+    const ty = horiz ? pos.y + (vel ? vel.vy * 0.15 : 0) - 30 : sign * (sr.height * 0.6 + 260);
+    this.detach(el);
+    gsap.to(el, {
+      x: tx, y: ty,
+      rotation: horiz ? sign * 28 : sign * 8,
+      skewX: horiz ? -sign * 10 : 0,
+      scaleX: horiz ? 1.08 : 1,
+      scaleY: horiz ? 1 : 1.08,
+      opacity: 0,
+      duration: d,
+      ease: 'power2.in',
+      onComplete: () => { el.remove(); },
+    });
+    this.drag?.destroy(); this.drag = null;
+
+    this.deps.particles.burst(c.x, c.y, { count: res.card.type === 'gold' ? 70 : 34 + Math.min(30, res.streak * 3), colors: res.card.type === 'gold' ? ['#d9a520', '#fdd98a', '#fff'] : undefined });
+    this.popScore(`+${res.points}${s.flow ? ' 🔥' : ''}`, c.x, c.y, false);
+    if (res.timeDelta) this.popTime(res.timeDelta, c.x, c.y);
+    this.hud.setCombo(res.multiplier, res.streak);
+    if (res.flowStarted) this.enterFlow();
+    this.showTicker(`✓ ${res.card.explain}`);
+    this.say(`Richtig. ${res.card.explain}`);
+
+    if (res.ended) { this.endRound(); return; }
+    this.view = null;
+    this.later(dur(s.flow ? 0.08 : 0.15), () => this.nextCard());
+  }
+
+  private onWrong(res: AnswerResult): void {
+    const v = this.view!;
+    const el = v.root;
+    const timeout = res.choice === null;
+    [v.stampYes, v.stampNo, v.stampRisk, v.glowYes, v.glowRisk].forEach((n) => (n.style.opacity = '0'));
+    v.glowNo.style.opacity = '1';
+
+    // Karte federt zurück und bleibt stehen
+    gsap.to(el, { x: 0, y: 0, rotation: 0, rotationX: 0, rotationY: 0, duration: 0.45, ease: 'elastic.out(1, 0.55)' });
+
+    // BUSSGELD- bzw. ZU-SPÄT-Stempel knallt drauf
+    const stamp = document.createElement('div');
+    stamp.className = `stamp ${timeout ? 'stamp-time' : 'stamp-fine'}`;
+    stamp.textContent = timeout ? 'ZU SPÄT!' : 'BUSSGELD';
+    el.append(stamp);
+    gsap.set(stamp, { xPercent: -50, rotation: -12 });
+    gsap.fromTo(stamp, { scale: 3.2, opacity: 0 }, {
+      scale: 1, opacity: 1, duration: 0.2, ease: 'power4.in',
+      onComplete: () => {
+        audio.stamp();
+        vibrate([60, 40, 60]);
+        shake(this.app, 12, 0.4);
+        gsap.fromTo(this.vignette, { opacity: 1 }, { opacity: 0, duration: 0.7, ease: 'power2.out' });
+      },
+    });
+    if (res.flowBroken) this.exitFlow();
+    this.hud.setCombo(1, 0);
+    const c = this.cardCenter();
+    if (this.mode === 'classic') this.popTime(res.timeDelta, c.x, c.y - 40);
+    else this.hud.setStrikes(res.strikes);
+    if (res.ended) { this.endRound(); return; }
+
+    // Kurze Erklärung (Antippen = weiter, sonst automatisch)
+    const correct = res.card.type === 'risk' ? RISK_LABEL[res.card.answer as keyof typeof RISK_LABEL] : ANSWER_LABEL[res.card.answer];
+    const fb = document.createElement('div');
+    fb.className = 'feedback';
+    const b = document.createElement('b');
+    b.textContent = `${timeout ? 'Zu langsam! ' : ''}Richtig wäre: ${correct}`;
+    const p = document.createElement('p');
+    p.textContent = res.card.explain + (res.consequenceScheduled ? ' 📁 Das könnte noch Folgen haben …' : '');
+    const tap = document.createElement('span');
+    tap.className = 'tap';
+    tap.textContent = 'Antippen = weiter';
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    fb.append(b, p, tap, bar);
+    el.append(fb);
+    fb.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.dismissFeedback(); });
+    el.addEventListener('pointerdown', () => this.dismissFeedback());
+    gsap.to(fb, { opacity: 1, y: 0, duration: 0.3, delay: 0.15, ease: 'power3.out' });
+    this.say(`Falsch. Richtig wäre ${correct}. ${res.card.explain}`);
+    this.phase = 'feedback';
+    this.drag?.destroy(); this.drag = null;
+    this.feedbackTimer = gsap.fromTo(bar, { scaleX: 1 }, {
+      scaleX: 0, duration: dur(2.2), ease: 'none', delay: 0.15,
+      onComplete: () => this.dismissFeedback(),
+    });
+  }
+
+  /** Erklärung schließen → Karte fliegt ab, nächste Karte */
+  dismissFeedback(): void {
+    if (this.phase !== 'feedback' || !this.view) return;
+    this.feedbackTimer?.kill(); this.feedbackTimer = null;
+    const el = this.view.root;
+    this.view = null;
+    this.phase = 'resolving';
+    audio.whoosh();
+    this.detach(el);
+    gsap.to(el, { y: '+=420', rotation: -14, opacity: 0, duration: dur(0.35), ease: 'power2.in', onComplete: () => el.remove() });
+    this.later(dur(0.12), () => this.nextCard());
+  }
+
+  // ======================================================================
+  // Konsequenz-Karten
+  // ======================================================================
+  private showConsequence(): void {
+    const a = this.active;
+    if (!a || a.kind !== 'consequence') return;
+    this.phase = 'consequence';
+    this.joker.disabled = true;
+    this.screen.classList.remove('risk-mode');
+    const dim = document.createElement('div');
+    dim.className = 'conseq-dim';
+    dim.setAttribute('role', 'alertdialog');
+    dim.setAttribute('aria-label', 'Haftungsfall');
+    const akte = document.createElement('div');
+    akte.className = 'akte';
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = 'AKTE';
+    const stamp = document.createElement('div');
+    stamp.className = 'stamp';
+    stamp.textContent = 'HAFTUNGSFALL';
+    const h3 = document.createElement('h3');
+    h3.textContent = `📁 ${a.card.title}`;
+    const p = document.createElement('p');
+    p.textContent = a.card.text;
+    const cost = document.createElement('span');
+    cost.className = 'cost';
+    cost.textContent = this.mode === 'classic' ? `${RULES.timeConsequence} s` : `${RULES.suddenConsequencePoints} Punkte`;
+    const ok = document.createElement('button');
+    ok.className = 'ok';
+    ok.type = 'button';
+    ok.textContent = 'Verstanden';
+    akte.append(label, stamp, h3, p, cost, ok);
+    dim.append(akte);
+    this.overlay.append(dim);
+    this.consequenceEl = dim;
+    this.consequenceReadyAt = performance.now() + 450;
+    dim.addEventListener('click', () => this.acknowledge());
+
+    gsap.fromTo(dim, { opacity: 0 }, { opacity: 1, duration: 0.25 });
+    gsap.fromTo(akte, { y: -window.innerHeight * 0.8, rotation: -18 }, {
+      y: 0, rotation: -2, duration: 0.55, ease: 'bounce.out',
+      onStart: () => { audio.whoosh(); },
+    });
+    this.later(0.3, () => {
+      audio.consequence();
+      vibrate([80, 50, 120]);
+      shake(this.app, 16, 0.5);
+      gsap.fromTo(this.vignette, { opacity: 1 }, { opacity: 0, duration: 1 });
+    });
+    gsap.fromTo(stamp, { scale: 2.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.2, delay: 0.6, ease: 'power4.in' });
+    this.say(`Haftungsfall: ${a.card.title}. ${a.card.text}`);
+    window.setTimeout(() => ok.focus({ preventScroll: true }), 500);
+  }
+
+  acknowledge(): void {
+    if (this.phase !== 'consequence' || !this.session || !this.consequenceEl) return;
+    if (performance.now() < this.consequenceReadyAt) return;
+    const res = this.session.acknowledge();
+    if (!res) return;
+    const dim = this.consequenceEl;
+    this.consequenceEl = null;
+    this.phase = 'resolving';
+    const akte = dim.querySelector('.akte');
+    const r = akte?.getBoundingClientRect();
+    if (r) {
+      if (res.timeDelta) this.popTime(res.timeDelta, r.left + r.width / 2, r.top + r.height / 2);
+      if (res.points) { this.popScore(`${res.points}`, r.left + r.width / 2, r.top + r.height / 2, true); }
+    }
+    audio.stamp();
+    gsap.to(akte, { x: window.innerWidth, rotation: 20, duration: dur(0.4), ease: 'power2.in' });
+    gsap.to(dim, { opacity: 0, duration: dur(0.4), onComplete: () => dim.remove() });
+    if (res.ended) { this.endRound(); return; }
+    this.later(dur(0.3), () => this.nextCard());
+  }
+
+  // ======================================================================
+  // Joker
+  // ======================================================================
+  useJoker(): void {
+    if (this.phase === 'intro') this.introTl?.progress(1);
+    if (this.phase !== 'ready' || !this.session) return;
+    const j = this.session.useJoker();
+    if (!j) return;
+    this.joker.disabled = true;
+    audio.joker();
+    const r = this.joker.getBoundingClientRect();
+    if (j.timeDelta) this.popTime(j.timeDelta, r.left + r.width / 2, r.top);
+    if (j.points) this.popScore(`${j.points}`, r.left + r.width / 2, r.top, true);
+    this.hideHint();
+    const box = document.createElement('div');
+    box.className = 'hint-box passive';
+    gsap.set(box, { xPercent: -50 });
+    const b = document.createElement('b');
+    b.textContent = '⚖ Die Rechtsabteilung meint:';
+    const p = document.createElement('p');
+    p.textContent = j.hint;
+    box.append(b, p);
+    this.overlay.append(box);
+    this.hintEl = box;
+    gsap.fromTo(box, { opacity: 0, y: 20, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'back.out(2)' });
+    gsap.to(box, { opacity: 0, duration: 0.3, delay: dur(5), onComplete: () => { if (this.hintEl === box) this.hideHint(); } });
+    this.say(`Hinweis der Rechtsabteilung: ${j.hint}`);
+    if (this.session.ended) this.endRound();
+  }
+
+  private hideHint(): void {
+    if (!this.hintEl) return;
+    const h = this.hintEl;
+    this.hintEl = null;
+    gsap.killTweensOf(h);
+    gsap.to(h, { opacity: 0, duration: 0.15, onComplete: () => h.remove() });
+  }
+
+  // ======================================================================
+  // Flow
+  // ======================================================================
+  private enterFlow(): void {
+    this.screen.classList.add('flow');
+    this.hud.setFlow(true);
+    this.deps.particles.ambient(true);
+    audio.flowStart();
+    const banner = document.createElement('div');
+    banner.className = 'pop passive';
+    banner.textContent = '🔥 COMPLIANCE-FLOW!';
+    banner.style.fontSize = '30px';
+    banner.style.color = '#47891f';
+    this.overlay.append(banner);
+    const ar = this.app.getBoundingClientRect();
+    gsap.set(banner, { x: ar.width / 2, y: ar.height * 0.42, xPercent: -50, yPercent: -50 });
+    gsap.timeline({ onComplete: () => banner.remove() })
+      .fromTo(banner, { scale: 0.3, opacity: 0 }, { scale: 1.1, opacity: 1, duration: 0.3, ease: 'back.out(3)' })
+      .to(banner, { scale: 1.3, opacity: 0, duration: 0.4, delay: 0.5 });
+    this.say('Compliance-Flow! Doppelte Punkte.');
+  }
+
+  private exitFlow(): void {
+    this.screen.classList.remove('flow');
+    this.hud.setFlow(false);
+    this.deps.particles.ambient(false);
+    audio.flowBreak();
+  }
+
+  // ======================================================================
+  // Rundenende mit Zeitlupe
+  // ======================================================================
+  private endRound(): void {
+    const s = this.session;
+    if (!s || this.phase === 'ending') return;
+    this.phase = 'ending';
+    this.joker.disabled = true;
+    this.feedbackTimer?.kill();
+    this.drag?.destroy(); this.drag = null;
+    this.hideTooltip();
+    this.hideHint();
+    this.hud.setCrit(false);
+    this.hud.updateTime(s.displayTime, this.mode);
+    audio.stopMusic(0.8);
+    audio.gameOver();
+    gsap.to(this.critVignette, { opacity: 0, duration: 0.3 });
+
+    // Liegt noch eine unentschiedene Karte da → in Zeitlupe abstürzen lassen
+    if (this.view && this.active?.kind === 'card' && !this.active.resolved) {
+      const el = this.view.root;
+      gsap.to(el, { y: '+=380', rotation: 18, opacity: 0, duration: 1.1, ease: 'power2.in' });
+    }
+    const reason = s.endReason ?? 'time';
+    const text = reason === 'strikes' ? '3 ABMAHNUNGEN!' : reason === 'cap' ? 'FEIERABEND!' : 'ZEIT!';
+    const wrap = document.createElement('div');
+    wrap.className = 'final-stamp passive';
+    const st = document.createElement('div');
+    st.className = 'stamp';
+    st.textContent = text;
+    wrap.append(st);
+    this.overlay.append(wrap);
+    // Zeitlupe: globale GSAP-Zeit verlangsamen (Partikel folgen)
+    if (!motion.reduced) gsap.globalTimeline.timeScale(0.3);
+    gsap.fromTo(st, { scale: 3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.12, ease: 'power4.in', onComplete: () => { audio.stamp(); shake(this.app, 8, 0.3); } });
+    this.say(`Runde vorbei: ${text}`);
+    const summary = s.summary();
+    this.endTimer = window.setTimeout(() => {
+      this.endTimer = null;
+      gsap.globalTimeline.timeScale(1);
+      this.cleanup();
+      this.deps.onEnd(summary);
+    }, dur(1600));
+  }
+
+  /** Verzögerter Aufruf, der nur innerhalb derselben Runde ausgeführt wird */
+  private later(sec: number, fn: () => void): void {
+    const g = this.gen;
+    gsap.delayedCall(sec, () => { if (g === this.gen) fn(); });
+  }
+
+  /** Abfliegende Karte aus dem Stapel lösen (fixe Pixelgröße), damit Größenwechsel des Stapels sie nicht verzerren */
+  private detach(el: HTMLElement): void {
+    if (el.parentElement !== this.stack) return;
+    const w = el.offsetWidth;
+    const hgt = el.offsetHeight;
+    el.style.left = `${this.stack.offsetLeft}px`;
+    el.style.top = `${this.stack.offsetTop}px`;
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    el.style.width = `${w}px`;
+    el.style.height = `${hgt}px`;
+    el.style.pointerEvents = 'none';
+    this.stage.insertBefore(el, this.stack.nextSibling);
+  }
+
+  // ======================================================================
+  // Popups, Tooltip, Ticker
+  // ======================================================================
+  private toLocal(x: number, y: number): { x: number; y: number } {
+    const r = this.app.getBoundingClientRect();
+    return { x: x - r.left, y: y - r.top };
+  }
+
+  private popScore(text: string, cx: number, cy: number, negative: boolean): void {
+    const el = document.createElement('div');
+    el.className = `pop passive${negative ? ' neg' : ''}`;
+    el.textContent = text;
+    this.overlay.append(el);
+    const from = this.toLocal(cx, cy);
+    const sr = this.hud.scoreRect();
+    const to = this.toLocal(sr.left + sr.width / 2, sr.top + sr.height / 2);
+    gsap.set(el, { x: from.x, y: from.y, xPercent: -50, yPercent: -50 });
+    gsap.timeline({ onComplete: () => { el.remove(); if (this.session) this.hud.setScore(this.session.score); } })
+      .fromTo(el, { scale: 0.4, opacity: 0 }, { scale: 1.3, opacity: 1, duration: 0.18, ease: 'back.out(3)' })
+      .to(el, { scale: 1, duration: 0.1 })
+      .to(el, { x: to.x, y: to.y, scale: 0.5, opacity: 0.5, duration: 0.42, ease: 'power2.in' });
+  }
+
+  private popTime(delta: number, cx: number, cy: number): void {
+    if (!delta) return;
+    const el = document.createElement('div');
+    el.className = `pop time passive${delta < 0 ? ' neg' : ''}`;
+    el.textContent = `${delta > 0 ? '+' : '−'}${String(Math.abs(delta)).replace('.', ',')} s`;
+    this.overlay.append(el);
+    const from = this.toLocal(cx, cy + 36);
+    const tr = this.hud.timerRect();
+    const to = this.toLocal(tr.left + tr.width / 2, tr.top + tr.height / 2);
+    gsap.set(el, { x: from.x, y: from.y, xPercent: -50, yPercent: -50 });
+    gsap.timeline({ onComplete: () => { el.remove(); this.hud.pulseTimer(); if (delta > 0) audio.timeBonus(); } })
+      .fromTo(el, { scale: 0.5, opacity: 0 }, { scale: 1.15, opacity: 1, duration: 0.2, ease: 'back.out(3)' })
+      .to(el, { x: to.x, y: to.y, scale: 0.6, opacity: 0.6, duration: 0.5, ease: 'power2.in', delay: 0.05 });
+  }
+
+  private showTooltip(text: string): void {
+    if (!text) return;
+    this.tooltip.textContent = text;
+    this.tooltip.classList.add('show');
+    this.tooltipTween?.kill();
+    gsap.fromTo(this.tooltip, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.25, ease: 'back.out(2)' });
+    this.tooltipTween = gsap.delayedCall(2.8, () => this.hideTooltip());
+  }
+
+  private hideTooltip(): void {
+    if (!this.tooltip.classList.contains('show')) return;
+    this.tooltip.classList.remove('show');
+    this.tooltipTween?.kill();
+    gsap.to(this.tooltip, { opacity: 0, duration: 0.2 });
+  }
+
+  private showTicker(text: string): void {
+    this.ticker.textContent = text;
+    gsap.killTweensOf(this.ticker);
+    gsap.fromTo(this.ticker, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.2 });
+    gsap.to(this.ticker, { opacity: 0, duration: 0.4, delay: 2.2 });
+  }
+
+  private say(text: string): void {
+    this.live.textContent = text;
+  }
+
+  // ======================================================================
+  // Tastatur
+  // ======================================================================
+  onKey(e: KeyboardEvent): void {
+    if (this.phase === 'idle' || this.phase === 'countdown' || this.phase === 'ending') return;
+    const map: Record<string, Dir> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+    const dir = map[e.key];
+    if (dir) {
+      e.preventDefault();
+      if (this.phase === 'feedback') { this.dismissFeedback(); return; }
+      this.decide(dir, null);
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (this.phase === 'feedback') this.dismissFeedback();
+      else if (this.phase === 'consequence') this.acknowledge();
+      return;
+    }
+    if (e.key === 'l' || e.key === 'L') this.revealDetail();
+    if (e.key === 'j' || e.key === 'J') this.useJoker();
+  }
+}

@@ -9,6 +9,8 @@ export interface Params {
   time: number | null;
   end: boolean;
   fast: boolean;
+  /** Messe-Betrieb: keine Links aus dem Spiel heraus */
+  kiosk: boolean;
 }
 
 const TYPES: ForceType[] = ['standard', 'risk', 'rush', 'boss', 'trick', 'gold', 'consequence'];
@@ -31,5 +33,6 @@ export function parseParams(search: string): Params {
     time: time !== null && time > 0 ? Math.min(time, 9999) : null,
     end: q.get('end') === '1',
     fast: q.get('fast') === '1',
+    kiosk: q.get('kiosk') === '1',
   };
 }

@@ -1,6 +1,8 @@
 /* Hilfe oder Haftung? – Lecturio-CD (Farben, Schrift, Radien: tokens.css). Animiert wird nur transform/opacity.
    Liegt in public/, damit der Build ein klassisches (file://-taugliches) Skript + separates CSS erzeugt.
    Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. */
+/* Größe der Guide-Figur im Spiel */
+:root { --mascot: clamp(96px, 15vh, 144px); }
 :root {
   /* Alt-Namen, auf die Tokens (tokens.css) abgebildet */
   --green: var(--green-600);
@@ -95,7 +97,7 @@ h2 { font-size: 22px; margin: 8px 0; font-weight: 700; }
 .try-stage .card-text { font-size: clamp(15px, 1.2vh + 7px, 18px); line-height: 1.3; margin: 0 4px; }
 .try-stage .card-hint { margin-top: 4px; }
 .try-stage .stamp { font-size: 17px; top: 14px; padding: 3px 9px; border-width: 3px; }
-.try-guide { position: absolute; left: -6px; bottom: 4px; width: 104px; height: 104px; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 8px rgba(63,61,86,.2)); }
+.try-guide { position: absolute; left: -10px; bottom: 4px; width: 116px; height: 116px; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 8px rgba(63,61,86,.2)); }
 .try-done {
   position: absolute; inset: 8px 6px 8px 96px; border-radius: 20px; background: var(--green-100); display: flex; flex-direction: column;
   align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 14px;
@@ -221,13 +223,18 @@ h2 { font-size: 22px; margin: 8px 0; font-weight: 700; }
 .illu img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; pointer-events: none; }
 
 /* Guide-Figur (Halbfigur, taucht von unten auf) */
-.mascot { position: absolute; z-index: 8; pointer-events: none; width: clamp(84px, 13vh, 124px); aspect-ratio: 1; }
-.mascot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(63,61,86,.2)); }
+.mascot { position: absolute; z-index: 8; pointer-events: none; width: var(--mascot); aspect-ratio: 1; }
+/* Jubel-Animation: Sprite deckungsgleich über dem Posenbild */
+.guide-cheer { position: absolute; inset: 0; background-repeat: no-repeat; background-position: 0 0; display: none; }
+.cheering > .guide-cheer { display: block; }
+.cheering > img { visibility: hidden; }
+.mascot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.mascot { filter: drop-shadow(0 4px 8px rgba(63,61,86,.2)); }
 .mascot .ghost { opacity: 0; }
 #screen-game > .mascot-game { position: absolute; left: 2px; bottom: 128px; transform-origin: 50% 100%; }
 .mascot-start { position: relative; display: block; margin: -6px auto 0; width: 120px; pointer-events: none; }
-.mascot-end { position: relative; display: block; margin: 0 auto -10px; width: 110px; }
-.mascot-end { width: 88px; height: 88px; object-fit: contain; display: block; margin: 0 auto 4px; border-radius: 50%; background: var(--amber-100); }
+.mascot-end { position: relative; width: 104px; height: 104px; margin: 0 auto 4px; border-radius: 50%; background: var(--blue-100); overflow: hidden; }
+.mascot-end img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .badge { align-self: flex-start; background: var(--amber-100); color: #8a5d00; font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 99px; margin: 0 6px 8px; }
 .card-text { font-size: clamp(16px, 1.6vh + 9px, 21px); font-weight: 600; line-height: 1.35; margin: 0 6px; flex: 0 0 auto; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
 .risk-mode .card-text { font-size: clamp(14px, 1.3vh + 8px, 18px); }
@@ -355,7 +362,7 @@ h2 { font-size: 22px; margin: 8px 0; font-weight: 700; }
 }
 .ticker .ico { width: 20px; height: 20px; flex: 0 0 auto; }
 .ticker-slot:has(.beside) { justify-content: flex-end; }
-.ticker.beside { max-width: calc(100% - clamp(84px, 13vh, 124px)); }
+.ticker.beside { max-width: calc(100% - var(--mascot)); }
 
 /* Controls */
 .controls { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; }
@@ -510,7 +517,8 @@ details summary { cursor: pointer; font-weight: 700; padding: 4px 0; min-height:
   .try-stage .card .illu { display: none; }
   .try-stage .card { justify-content: center; }
   .try-msg { min-height: 0; }
-  #screen-game > .mascot-game { width: 76px; bottom: 110px; }
+  :root { --mascot: 88px; }
+  #screen-game > .mascot-game { bottom: 110px; }
   .illu { min-height: 56px; }
   h1 { margin-top: 4px; }
   .lead { font-size: 15px; }

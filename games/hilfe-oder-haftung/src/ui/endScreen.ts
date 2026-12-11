@@ -5,9 +5,9 @@ import type { RoundSummary } from '../game/session.ts';
 import { NAME_MAX, addToLeaderboard, getBest, getLeaderboard, submitBest, type LbEntry } from '../game/storage.ts';
 import { audio } from '../fx/audio.ts';
 import type { Particles } from '../fx/particles.ts';
-import { dur } from '../fx/motion.ts';
+import { dur, motion } from '../fx/motion.ts';
 import { RANKS } from '../game/config.ts';
-import { poseSrc, type Pose } from './mascot.ts';
+import { createCheerLayer, playCheer, poseSrc, type Pose } from './mascot.ts';
 import { icon } from './icons.ts';
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -95,9 +95,17 @@ export function renderEnd(root: HTMLElement, s: RoundSummary, opts: EndOptions):
   const goal = h('div', 'rank-goal', nextRank ? `Noch ${fmt(nextRank[0] - s.score)} Punkte bis „${nextRank[1]}“` : 'Höchster Rang erreicht');
   // Die Guide-Figur reagiert auf das Ergebnis
   const pose: Pose = record || s.accuracy >= 0.85 ? (s.flowTime > 0 ? 'cool' : 'happy') : s.accuracy < 0.5 ? 'shock' : 'explain';
-  const mascot = h('img', 'mascot-end');
-  mascot.src = poseSrc(pose);
-  mascot.alt = '';
+  const mascot = h('div', 'mascot-end');
+  const mascotImg = h('img');
+  mascotImg.src = poseSrc(pose);
+  mascotImg.alt = '';
+  mascot.append(mascotImg);
+  if (pose === 'happy' && !motion.reduced) {
+    const cheer = createCheerLayer();
+    mascot.append(cheer);
+    mascot.classList.add('cheering');
+    playCheer(cheer, 0.7);
+  }
   head.append(mascot, t, big, sub, rec, rank, prog, goal, bestLine);
   gsap.fromTo(mascot, { y: 30, opacity: 0, scale: 0.8 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, delay: 0.2, ease: 'back.out(2)' });
   root.append(head);

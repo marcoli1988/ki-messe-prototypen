@@ -1,0 +1,13 @@
+Animation sprite sheet of the woman from the reference character sheet: exactly the same character (dark brown hair in a low bun with a side-swept fringe, round dark glasses, amber-yellow blazer with lighter lapels, white top, slate-grey trousers), same flat vector style, same proportions, same colours.
+
+Layout: one single horizontal row of exactly 6 frames, evenly spaced, with a clear empty gap between frames so that no frame touches its neighbour. No frame borders, no grid lines, no numbers, no labels, no text. In every frame she is shown from the hips up, facing the viewer, same size, head at the same height; the figure is cut off in a straight horizontal line at the hips at exactly the same height in every frame.
+
+The 6 frames show a "celebrate" animation from left to right:
+1. Neutral: arms relaxed at her sides, calm closed-mouth smile.
+2. Anticipation: shoulders slightly hunched, head dipped a little, eyes narrowed with a smirk, both fists clenched low in front of her waist.
+3. Rising: both fists at chest height, elbows out, mouth opening in a smile.
+4. Peak: both arms thrown straight up, fists above her head, wide open happy smile, eyes closed in happy arcs.
+5. Hold: arms still up but bent outward in a V, open smile, head tilted slightly to one side.
+6. Settle: both fists at shoulder height beside her face, relaxed happy closed-mouth smile.
+
+Crisp silhouette edges, zero outline glow, zero drop shadow, isolated on a transparent background.

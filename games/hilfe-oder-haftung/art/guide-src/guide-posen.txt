@@ -1,0 +1,12 @@
+Pose sheet of the woman from the reference character sheet: exactly the same character (dark brown hair in a low bun with a side-swept fringe, round dark glasses, amber-yellow blazer with lighter lapels, white top, slate-grey trousers), same flat vector style, same proportions, same colours.
+
+Layout: one single horizontal row of exactly 5 poses, evenly spaced, with a clear empty gap between poses so that no pose touches its neighbour. No frame borders, no grid lines, no numbers, no labels, no text. In every pose she is shown from the hips up, facing the viewer, same size, head at the same height; the figure is cut off in a straight horizontal line at the hips at exactly the same height in every pose. Leave enough empty space above her head for raised arms.
+
+The 5 poses from left to right:
+1. Friendly neutral: arms relaxed at her sides, warm closed-mouth smile.
+2. Cheering: both arms thrown straight up, fists above her head, wide open happy smile, eyes closed in happy arcs.
+3. Shocked: both hands on her cheeks, eyes wide open, mouth open in an "o", eyebrows raised high.
+4. Explaining: right index finger raised beside her face, other arm relaxed, knowing friendly smile, eyebrows slightly raised.
+5. Cool: wearing dark sunglasses instead of her glasses, arms crossed in front of her chest, confident one-sided smile.
+
+Crisp silhouette edges, zero outline glow, zero drop shadow, isolated on a transparent background.

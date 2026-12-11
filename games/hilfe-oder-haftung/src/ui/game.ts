@@ -437,7 +437,7 @@ export class GameController {
     this.hud.setCombo(res.multiplier, res.streak);
     this.celebrate(res);
     if (res.flowStarted) this.enterFlow();
-    else if (res.card.type === 'gold' || (res.streak > 0 && res.streak % 3 === 0 && !s.flow)) this.mascot.react('happy', 1.1);
+    else if (res.card.type === 'gold' || (res.streak > 0 && res.streak % 3 === 0 && !s.flow)) this.mascot.react('happy', 1.7);
     this.showTicker(res.card.explain);
     this.say(`Richtig. ${res.card.explain}`);
 
@@ -536,6 +536,8 @@ export class GameController {
     fb.append(head, p, tap, bar);
     this.overlay.append(fb);
     this.feedbackEl = fb;
+    // Figur auf die Oberkante der Erklärbox setzen, sonst verdeckt die Box ihr Gesicht
+    this.mascot.lift(Math.max(0, fb.offsetHeight - parseFloat(getComputedStyle(this.mascot.el).bottom) - 10));
     fb.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.dismissFeedback(); });
     el.addEventListener('pointerdown', () => this.dismissFeedback());
     gsap.fromTo(fb, { yPercent: 105 }, { yPercent: 0, duration: dur(0.34), delay: 0.2, ease: 'power3.out' });
@@ -568,6 +570,7 @@ export class GameController {
     const fb = this.feedbackEl;
     if (!fb) return;
     this.feedbackEl = null;
+    this.mascot.lift(0);
     gsap.killTweensOf(fb);
     gsap.to(fb, { yPercent: 105, duration: dur(0.22), ease: 'power2.in', onComplete: () => fb.remove() });
   }

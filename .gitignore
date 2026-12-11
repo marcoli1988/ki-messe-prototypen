@@ -1,0 +1,5 @@
+# Lokale Geheimnisse niemals einchecken (API-Schlüssel usw.)
+.env
+.env.*
+!.env.example
+*.key

@@ -151,7 +151,7 @@ Kombinierbar, z. B. `index.html?seed=7&type=trick&fast=1`.
 - Motive: daten, chatbot, recruiting, deepfake, kamera, schulung, dokument, laptop, fakten, urheber, richtlinie, chef, ki.
 - Zuordnung Karte → Motiv: `node art/map-images.mjs` schreibt `"image"` in `cards.json`
   (Liste im Skript pflegen; neue Karten ohne Eintrag bekommen ein Motiv je Kapitel).
-- Guide-Figur im Sprecher-Stil: `node art/build-guide.mjs` schreibt `public/img/guide-<pose>.svg` (fünf Posen, zusammen ~12 KB).
+- Guide-Figur „Expertin“: mit Gemini Nano Banana 3 erzeugt (Rohbilder, Character Sheet und Prompts in `art/guide-src/`). `python art/build-guide.py` schneidet daraus `public/img/guide-<pose>.webp` (fünf Posen) und die Jubel-Animation `guide-jubel.webp` (sechs Frames), zusammen ~150 KB. Braucht Pillow und numpy.
 - Farben, Schrift (Noto Sans, `public/fonts/`), Radien und Schatten stehen in `public/tokens.css`; Vorschau der Gestaltung in `design/`.
 - **Gestaltungsregel: keine Emojis.** Symbole nur als Linien-Icons aus `src/ui/icons.ts` (im HTML: `<i data-icon="clock"></i>`).
 

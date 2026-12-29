@@ -71,3 +71,10 @@ Die Bestenliste ist von der Wisch-Version getrennt (eigener Speicher-Schlüssel)
 ## Anpassung an Bildschirmgröße und Seitenverhältnis
 
 `src/fx/fit.ts` wählt je nach Seitenverhältnis eine Hochformat- (400 × 640) oder Querformat-Grundfläche (760 × 420) und skaliert die ganze Oberfläche (`.fit`, `transform: scale`) so, dass sie den Bildschirm ohne Scrollen füllt. CSS reagiert auf die Klassen `port`/`land`, `h-700`/`h-800` (niedriges Hochformat) und `short` (niedriges Querformat) am `<html>` statt auf Media Queries; Längen in `vh`/`vw` stehen als `calc(var(--vh) * n)`. Start und Spiel passen immer auf einen Blick, nur die Auswertung scrollt.
+
+## Musik
+
+- `public/music/title.mp3` (mit Gesang): Start- und Auswertungsbildschirm. `public/music/game.mp3` (instrumental): während der Runde.
+- Beide Dateien enthalten eine eingebackene Schleife; die Schleifenpunkte stehen in `src/fx/audio/tracks.ts` (Titel 26,24 s → 95,44 s, Runde 28,67 s → 114,27 s). Wer eine Datei ersetzt, muss die Punkte dort anpassen.
+- Übergänge (`audio.setScene` in `src/fx/audio.ts`): Der Titelsong beginnt mit der ersten Berührung (Browser erlauben vorher keinen Ton), blendet im Countdown aus, das Instrumental startet mit „Los!“ und blendet am Rundenende aus; in der Auswertung setzt der Titelsong am Schleifenanfang weich wieder ein und läuft beim Wechsel zurück zum Start durch.
+- Können die Dateien nicht geladen werden (z. B. Start per Doppelklick von der Festplatte), spielt in der Runde die synthetische Musik; Titel und Auswertung bleiben dann ohne Musik.

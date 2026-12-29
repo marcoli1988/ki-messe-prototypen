@@ -1,12 +1,14 @@
 /*
- * Sound komplett per WebAudio-Synthese (keine Audiodateien).
- * Mix: Musik-Bus (Filter → Ducking → Volume) + SFX-Bus (+ Hall-Send) → Glue-Kompressor → Limiter → Mute → Ausgang.
+ * Effekte per WebAudio-Synthese; Musik aus Dateien (audio/tracks.ts): Titel/Auswertung mit Gesang, Runde instrumental.
+ * Fehlen die Dateien (z. B. Start per Doppelklick von der Festplatte), spielt in der Runde die synthetische Musik.
+ * Mix: Musik-Bus (Filter → Ducking) + SFX-Bus (+ Hall-Send) → Glue-Kompressor → Limiter → Mute → Ausgang.
  * AudioContext entsteht erst nach der ersten Nutzerinteraktion (unlock()), pausiert bei verstecktem Tab.
  * Bausteine: audio/core.ts (Stimmen), audio/sfx.ts (Effekte), audio/music.ts (adaptive Musik).
  */
 import { makeImpulse, makeKit, makeNoise, pick, type Kit } from './audio/core.ts';
 import { Music, type MusicState } from './audio/music.ts';
 import * as fx from './audio/sfx.ts';
+import { TRACKS, Tracks, prefetchTracks } from './audio/tracks.ts';
 
 const MASTER = 0.9;
 const MUSIC_LEVEL = 0.34; // Musik bewusst zurückhaltend
@@ -15,6 +17,8 @@ const SFX_LEVEL = 0.85;
 const KEYS = [0, 2, -3, 5, -5];
 
 export type SwipeDir = 'left' | 'right' | 'up' | 'down';
+/** Wo das Spiel gerade ist: Titel, Countdown vor der Runde, Runde, Auswertung */
+export type Scene = 'title' | 'countdown' | 'game' | 'end';
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -25,6 +29,10 @@ export class AudioEngine {
   private musicVol!: GainNode;
   private kit!: Kit;
   private music: Music | null = null;
+  private tracks: Tracks | null = null;
+  private scene: Scene = 'title';
+  /** Runde läuft mit Datei-Musik (sonst synthetisch) */
+  private fileGame = false;
   muted = false;
 
   // Zustand
@@ -112,12 +120,16 @@ export class AudioEngine {
     this.musicDuck = c.createGain();
     this.musicVol = c.createGain();
     this.musicVol.gain.value = 0;
-    this.musicFilter.connect(this.musicDuck).connect(this.musicVol).connect(glue);
+    // Synthetische Musik: Volume → Filter; Datei-Musik geht direkt in den Filter (eigene Pegel und Blenden)
+    this.musicVol.connect(this.musicFilter);
+    this.musicFilter.connect(this.musicDuck).connect(glue);
 
     const noiseBuf = makeNoise(c);
     this.kit = makeKit(c, noiseBuf, this.sfxBus, verbSend);
     this.music = new Music(c, noiseBuf, () => this.target(), () => this.muted || document.hidden);
-    this.music.input.connect(this.musicFilter);
+    this.music.input.connect(this.musicVol);
+    this.tracks = new Tracks(c, this.musicFilter, () => this.applyScene());
+    this.applyScene();
 
     // iOS: stummer Puffer „entsperrt“ die Ausgabe
     const s = c.createBufferSource();
@@ -161,6 +173,8 @@ export class AudioEngine {
   }
 
   private filterTarget(): number {
+    // Datei-Musik klingt ungefiltert; der Filter dient dort nur dem kurzen „Abtauchen“ bei Fehlern
+    if (this.tracks?.current) return 18000;
     const tg = this.target();
     return (tg.flow ? 7500 : tg.combo ? 3300 : 1800) + (tg.tension ? 700 : 0);
   }
@@ -176,7 +190,7 @@ export class AudioEngine {
 
   /** Fehler: Musik kurz „abtauchen“ lassen */
   private sweepDown(): void {
-    if (!this.ctx || !this.musicOn) return;
+    if (!this.ctx || !(this.musicOn || this.tracks?.current)) return;
     const f = this.musicFilter.frequency;
     const t = this.now;
     f.cancelScheduledValues(t);
@@ -187,7 +201,7 @@ export class AudioEngine {
 
   /** Musik unter wichtigen SFX absenken */
   private duck(depth: number, hold: number, rel: number): void {
-    if (!this.ctx || !this.musicOn) return;
+    if (!this.ctx || !(this.musicOn || this.tracks?.current)) return;
     const g = this.musicDuck.gain;
     const t = this.now;
     g.cancelScheduledValues(t);
@@ -370,16 +384,48 @@ export class AudioEngine {
   }
 
   // ---------- Musik ----------
+  /**
+   * Szenenwechsel: Titel und Auswertung spielen den Song mit Gesang, der Countdown blendet ihn aus.
+   * Die Runde selbst startet startMusic() (nach dem Countdown) und beendet stopMusic().
+   */
+  setScene(s: Scene): void {
+    this.scene = s;
+    this.applyScene();
+  }
+
+  private applyScene(): void {
+    const tr = this.tracks;
+    if (!this.ctx || !tr) return;
+    const s = this.scene;
+    if (s === 'countdown') {
+      if (tr.current === 'title') tr.stop(0.7);
+    } else if (s === 'title' || s === 'end') {
+      if (this.musicOn || tr.current === 'title') return; // läuft schon bzw. Runde blendet noch aus
+      // Titel: von vorn mit Intro. Auswertung: direkt am Schleifenanfang (voller Einsatz), weich eingeblendet.
+      const ok = s === 'title'
+        ? tr.play('title', { fadeIn: 0.8, fadeOut: 0.8 })
+        : tr.play('title', { offset: TRACKS.title.loopStart, fadeIn: 2.2, delay: 0.4, fadeOut: 0.8 });
+      if (ok) this.updateFilter();
+    }
+  }
+
   startMusic(): void {
     if (!this.ctx || !this.music || this.musicOn) return;
     this.musicOn = true;
     this.musicGen++;
     this.roundOver = false;
     this.consequenceOpen = false;
+    this.scene = 'game';
     const t = this.now;
-    this.music.key = this.key;
     this.musicDuck.gain.cancelScheduledValues(t);
     this.musicDuck.gain.setValueAtTime(1, t);
+    if (this.tracks?.play('game', { fadeIn: 0.06, fadeOut: 0.2 })) {
+      this.fileGame = true;
+      this.updateFilter();
+      return;
+    }
+    this.fileGame = false;
+    this.music.key = this.key;
     this.musicVol.gain.cancelScheduledValues(t);
     this.musicVol.gain.setValueAtTime(this.musicVol.gain.value, t);
     this.musicVol.gain.setTargetAtTime(MUSIC_LEVEL, t, 0.08);
@@ -392,6 +438,13 @@ export class AudioEngine {
     this.musicOn = false;
     this.tensionUntil = 0;
     this.tensionForced = false;
+    if (this.fileGame) {
+      this.fileGame = false;
+      if (this.tracks?.current === 'game') this.tracks.stop(fade);
+      // Wurde die Szene schon gewechselt (z. B. zurück zum Start), jetzt den Titelsong holen
+      this.applyScene();
+      return;
+    }
     const t = this.now;
     const g = this.musicVol.gain;
     g.cancelScheduledValues(t);
@@ -420,3 +473,4 @@ export class AudioEngine {
 }
 
 export const audio = new AudioEngine();
+prefetchTracks();

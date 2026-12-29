@@ -67,6 +67,8 @@ function show(id: ScreenId): void {
   to.classList.add('active');
   gsap.fromTo(to, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.3, delay: 0.12, ease: 'power2.out', clearProps: 'transform' });
   if (id === 'screen-start') refreshStart();
+  // Musik: Titel und Auswertung mit Gesang, vor der Runde ausblenden (die Runde startet ihr Instrumental selbst)
+  audio.setScene(id === 'screen-start' ? 'title' : id === 'screen-end' ? 'end' : 'countdown');
 }
 
 // ---------- Ton ----------
@@ -100,6 +102,7 @@ function refreshStart(): void {
 
 function startRound(): void {
   audio.unlock();
+  audio.setScene('countdown');
   show('screen-game');
   game.start();
 }

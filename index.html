@@ -57,6 +57,14 @@ section{margin:0 0 26px}
 .pill.star{background:var(--yellow);color:#6b4b00}
 .go{position:absolute;right:14px;bottom:12px;color:var(--green);font-size:22px;font-weight:800}
 .card.v1 .pitch{font-size:13.5px}
+/* Aktuelle Versionen hervorgehoben, ältere Prototypen zurückgenommen */
+.now .card{border:2px solid var(--green);box-shadow:0 8px 24px rgba(71,137,31,.16)}
+.now .ic{background:var(--green-l)}
+.divider{display:flex;align-items:center;gap:12px;margin:6px 0 18px;color:var(--muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.old .sec-h h2{font-size:17px;color:var(--muted)}
+.old .card{filter:grayscale(1);opacity:.55;box-shadow:none;transition:filter .15s,opacity .15s,transform .12s}
+.old .card:hover,.old .card:focus-visible{filter:none;opacity:1}
 .hidden{display:none!important}
 .foot{color:var(--muted);font-size:13px;line-height:1.5;border-top:1px dashed var(--line);padding-top:14px;margin-top:6px}
 </style>
@@ -66,7 +74,7 @@ section{margin:0 0 26px}
 <div class="wrap">
   <div class="top">
     <div class="brand">lecturi<span class="o"></span><small>Messe-Prototypen · KI-Unterweisung</small></div>
-    <div class="count">14 Prototypen</div>
+    <div class="count">3 aktuell · 13 ältere</div>
   </div>
 
   <h1>Welches Spiel bringt den Messestand zum Staunen?</h1>
@@ -74,13 +82,36 @@ section{margin:0 0 26px}
   <p class="lead">Alle bisher entwickelten Spielideen rund um die Lecturio-Unterweisung „KI-Anwendungen im Unternehmen“ – zum schnellen Ausprobieren auf Handy, Tablet oder Desktop.</p>
 
   <div class="filters" role="tablist">
-    <button class="chip on" data-f="all">Alle <span>14</span></button>
+    <button class="chip on" data-f="all">Alle <span>16</span></button>
+    <button class="chip" data-f="now">Aktuell <span>3</span></button>
     <button class="chip" data-f="v2">Story &amp; Wow <span>9</span></button>
-    <button class="chip" data-f="v1">Schnell &amp; Highscore <span>5</span></button>
-    <button class="chip" data-f="fav">⭐ Favoriten <span>3</span></button>
+    <button class="chip" data-f="v1">Schnell &amp; Highscore <span>4</span></button>
   </div>
 
-  <section data-sec="v2">
+  <section data-sec="now" class="now">
+    <div class="sec-h"><h2>Aktuelle Spielversionen</h2><p>Der Stand, an dem gerade gearbeitet wird – im Lecturio-Stil, für Hoch- und Querformat</p></div>
+    <div class="grid v2">
+      <a class="card" data-tags="now" href="hoh-pro/index.html">
+        <div class="hd"><div class="ic">⚖️</div><div><b>Hilfe oder Haftung?</b><span class="genre">Swipe-Quiz</span></div></div>
+        <p class="pitch">Kartenphysik, 3D-Illustrationen, Maskottchen Paragrafi, adaptive Musik – und alte Fehler kommen als Haftungsfall zurück.</p>
+        <div class="meta"><span class="pill star">Aktuell</span><span class="pill">Zeit verdienen</span><span class="pill">Sudden Death</span></div>
+      </a>
+      <a class="card" data-tags="now" href="kib-pro/index.html">
+        <div class="hd"><div class="ic">🧑‍💼</div><div><b>KI-Beauftragte:r – Wischen</b><span class="genre">Entscheidungsspiel · Karten</span></div></div>
+        <p class="pitch">Echte 90-Sekunden-Schicht im Lecturio-Stil: Anfragen wischen, Compliance und Produktivität in Balance halten, Eilanfragen, Chefsachen, Stichprobe der Aufsicht.</p>
+        <div class="meta"><span class="pill star">Aktuell</span><span class="pill">90 Sek.</span><span class="pill">Highscore</span></div>
+      </a>
+      <a class="card" data-tags="now" href="kib-desktop/index.html">
+        <div class="hd"><div class="ic">🖥️</div><div><b>KI-Beauftragte:r – Desktop</b><span class="genre">Entscheidungsspiel · Arbeitsplatz</span></div></div>
+        <p class="pitch">Dein virtueller Arbeitsplatz: Anfragen gehen parallel in Chat und E-Mail ein, dazwischen klingelt das Telefon. Programm öffnen, lesen, entscheiden – bevor die Kolleg:innen es einfach selbst machen.</p>
+        <div class="meta"><span class="pill star">Aktuell</span><span class="pill">90 Sek.</span><span class="pill">Highscore</span></div>
+      </a>
+    </div>
+  </section>
+
+  <div class="divider"><span>Ältere Prototypen · Ideensammlung</span></div>
+
+  <section data-sec="v2" class="old">
     <div class="sec-h"><h2>Runde 2 · Story &amp; Wow</h2><p>Komplexere Spiele mit Twist und Aha-Moment, 3–8 Minuten</p></div>
     <div class="grid v2">
       <a class="card" data-tags="v2 fav" href="v2/1-freitag-1647/index.html">
@@ -149,24 +180,9 @@ section{margin:0 0 26px}
     </div>
   </section>
 
-  <section data-sec="v1">
+  <section data-sec="v1" class="old">
     <div class="sec-h"><h2>Runde 1 · Schnell &amp; Highscore</h2><p>Kurze Arcade- und Quiz-Spiele mit lokaler Bestenliste, 60–90 Sekunden</p></div>
     <div class="grid v1">
-      <a class="card v1" data-tags="v1 fav" href="hoh-pro/index.html">
-        <div class="hd"><div class="ic">⚖️</div><div><b>Hilfe oder Haftung? PRO</b><span class="genre">Swipe-Quiz · Neuauflage</span></div></div>
-        <p class="pitch">Kartenphysik, 3D-Illustrationen, Maskottchen Paragrafi, adaptive Musik – und alte Fehler kommen als Haftungsfall zurück.</p>
-        <div class="meta"><span class="pill star">Neu · Phase 2</span><span class="pill">Zeit verdienen</span><span class="pill">Sudden Death</span></div>
-      </a>
-      <a class="card v1" data-tags="v1 fav" href="kib-pro/index.html">
-        <div class="hd"><div class="ic">🧑‍💼</div><div><b>KI-Beauftragte:r für 90 Sekunden PRO</b><span class="genre">Entscheidungsspiel · Neuauflage</span></div></div>
-        <p class="pitch">Echte 90-Sekunden-Schicht im Lecturio-Stil: Anfragen wischen, Compliance und Produktivität in Balance halten, Eilanfragen, Chefsachen, Stichprobe der Aufsicht.</p>
-        <div class="meta"><span class="pill star">Neu</span><span class="pill">90 Sek.</span><span class="pill">Highscore</span></div>
-      </a>
-      <a class="card v1" data-tags="v1 fav" href="kib-desktop/index.html">
-        <div class="hd"><div class="ic">🖥️</div><div><b>KI-Beauftragte:r für 90 Sekunden – Desktop</b><span class="genre">Entscheidungsspiel · Arbeitsplatz</span></div></div>
-        <p class="pitch">Dein virtueller Arbeitsplatz: Anfragen gehen parallel in Chat und E-Mail ein, dazwischen klingelt das Telefon. Programm öffnen, lesen, entscheiden – bevor die Kolleg:innen es einfach selbst machen.</p>
-        <div class="meta"><span class="pill star">Neu</span><span class="pill">90 Sek.</span><span class="pill">Highscore</span></div>
-      </a>
       <a class="card v1" data-tags="v1" href="1-hilfe-oder-haftung/index.html">
         <div class="hd"><div class="ic">👆</div><div><b>Hilfe oder Haftung?</b><span class="genre">Swipe-Quiz</span></div></div>
         <p class="pitch">Ist das ein sinnvoller KI-Einsatz oder ein Risiko? Wischen, so schnell du kannst.</p>
@@ -194,7 +210,7 @@ section{margin:0 0 26px}
 </div>
 
 <script>
-// Filter-Chips; Auswahl per URL-Hash merkbar (#v2, #v1, #fav)
+// Filter-Chips; Auswahl per URL-Hash merkbar (#now, #v2, #v1)
 const chips = document.querySelectorAll('.chip');
 function applyFilter(f){
   chips.forEach(c => c.classList.toggle('on', c.dataset.f === f));
@@ -202,6 +218,7 @@ function applyFilter(f){
     const tags = card.dataset.tags.split(' ');
     card.classList.toggle('hidden', !(f === 'all' || tags.includes(f)));
   });
+  document.querySelector('.divider').classList.toggle('hidden', f !== 'all');
   document.querySelectorAll('section').forEach(sec => {
     sec.classList.toggle('hidden', !sec.querySelector('.card:not(.hidden)'));
   });
@@ -209,7 +226,7 @@ function applyFilter(f){
 }
 chips.forEach(c => c.addEventListener('click', () => applyFilter(c.dataset.f)));
 const h = location.hash.slice(1);
-if (['v1', 'v2', 'fav'].includes(h)) applyFilter(h);
+if (['now', 'v1', 'v2'].includes(h)) applyFilter(h);
 </script>
 </body>
 </html>

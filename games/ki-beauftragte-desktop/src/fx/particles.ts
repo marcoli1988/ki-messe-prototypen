@@ -1,3 +1,4 @@
+import { fit } from './fit.ts';
 /*
  * Partikel auf einem Canvas-Overlay (Pooling, kein GC-Druck, DPR begrenzt).
  * Läuft nur, solange Partikel leben oder Ambient (Flow) aktiv ist.
@@ -59,7 +60,7 @@ export class Particles {
 
   resize(): void {
     const r = this.canvas.getBoundingClientRect();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min((window.devicePixelRatio || 1) * fit.scale, 2.5);
     this.w = r.width;
     this.h = r.height;
     this.canvas.width = Math.max(1, Math.round(r.width * this.dpr));

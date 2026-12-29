@@ -67,3 +67,7 @@ Die Bestenliste ist von der Wisch-Version getrennt (eigener Speicher-Schlüssel)
   - *Zurückgestellt:* Jede Anfrage (auch ein Anruf) lässt sich einmal mit „Später“ als To-do ablegen. Sie bekommt eine neue Frist (`boardTime`), bringt dann aber keinen Tempo-Bonus mehr. Höchstens `boardSlots` To-dos; sie zählen nicht zum Posteingang, es kommt also weiter Neues.
   - *Erledigt:* die letzten entschiedenen Tickets.
 - To-dos, die bei Feierabend noch liegen, kosten je `backlogPenalty` Punkte vom Firmenzustand-Bonus und stehen im Endscreen unter „Hier wäre mehr drin gewesen“.
+
+## Anpassung an Bildschirmgröße und Seitenverhältnis
+
+`src/fx/fit.ts` wählt je nach Seitenverhältnis eine Hochformat- (400 × 640) oder Querformat-Grundfläche (760 × 420) und skaliert die ganze Oberfläche (`.fit`, `transform: scale`) so, dass sie den Bildschirm ohne Scrollen füllt. CSS reagiert auf die Klassen `port`/`land`, `h-700`/`h-800` (niedriges Hochformat) und `short` (niedriges Querformat) am `<html>` statt auf Media Queries; Längen in `vh`/`vw` stehen als `calc(var(--vh) * n)`. Start und Spiel passen immer auf einen Blick, nur die Auswertung scrollt.

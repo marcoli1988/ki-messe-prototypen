@@ -1,0 +1,14 @@
+Sprite sheet of seven different office colleagues as avatar busts, drawn in exactly the same flat vector style as the woman in the reference image: clean flat shapes, no outlines, simple two-tone flat shading, minimal friendly facial features.
+
+Layout: one single horizontal row of exactly 7 busts, evenly spaced, with a clear empty gap between neighbours so that no bust touches another. Each bust shows head, neck and shoulders down to the upper chest, cut off straight at the bottom, facing the viewer, all at the same scale and on the same baseline, friendly neutral smile. No frames, no circles, no labels, no text, no numbers, no shadows.
+
+The seven people from left to right:
+1. Woman around 50, short grey-blond bob, round glasses, rose blouse.
+2. Man around 30, short brown hair, clean shaven, light blue shirt under a slate grey vest.
+3. Man around 28 with dark brown skin, short curly black hair, amber yellow sweater.
+4. Woman around 27, auburn hair in a high bun, green top.
+5. Man around 40, bald, full dark beard, slate blue polo shirt.
+6. Woman around 35, black shoulder-length hair, dark slate blazer, amber scarf.
+7. Man around 33, blond side parting, round glasses, white shirt with a green tie.
+
+Crisp silhouette edges, zero outline glow, zero drop shadow, isolated on a transparent background.

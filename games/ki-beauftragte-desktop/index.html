@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#59a731">
+<meta name="description" content="KI-Beauftragte:r für 90 Sekunden – das KI-Governance-Spiel von Lecturio">
+<title>KI-Beauftragte:r für 90 Sekunden – Lecturio</title>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+<!-- Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. -->
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ===== START ===== -->
+  <section class="screen screen-start" id="screen-start" aria-labelledby="t-start">
+    <div class="pattern" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <header class="topbar">
+      <img class="brand" src="img/lecturio-logo.svg" alt="Lecturio" width="114" height="26">
+      <div class="topbar-actions">
+        <button class="icon-btn" type="button" data-mute aria-label="Ton aus"><i data-icon="volume"></i></button>
+        <a class="back ext" href="../index.html">Alle Spiele</a>
+      </div>
+    </header>
+    <div class="start-scroll">
+      <span class="tag blue">Für Entscheider:innen · Desktop</span>
+      <h1 id="t-start">KI-Beauftragte:r für 90 Sekunden</h1>
+      <p class="lead">Glückwunsch zur Beförderung! Ab sofort entscheidest du, wie die Musterfirma GmbH KI einsetzt. Chat, E-Mail, Tickets, Telefon – die Kolleg:innen melden sich schon …</p>
+
+      <div class="hero" aria-hidden="true">
+        <img src="img/hero.webp" alt="" width="960" height="640">
+        <span class="hero-chip"><img src="img/team-sandra.webp" alt=""><span class="dots"><i></i><i></i><i></i></span></span>
+        <span class="hero-chip"><img src="img/team-murat.webp" alt=""><span class="dots"><i></i><i></i><i></i></span></span>
+        <span class="hero-chip"><img src="img/team-berg.webp" alt="">Eilt!</span>
+      </div>
+
+      <div class="card-box howto">
+        <div class="howto-title">So geht’s: Programm öffnen, Nachricht lesen, entscheiden</div>
+        <div class="how-row">
+          <div class="how v"><i data-icon="ban"></i>Verbieten</div>
+          <div class="how a"><i data-icon="clipboard"></i>Mit Auflage</div>
+          <div class="how f"><i data-icon="check"></i>Freigeben</div>
+        </div>
+        <p class="how-note">Halte <b class="c">Compliance</b> und <b class="p">Produktivität</b> im Gleichgewicht: Wer alles verbietet, bremst die Firma aus. Wer alles freigibt, riskiert Bußgelder. Fällt eine Anzeige auf 0, ist Schluss. Und: Wer zu lange nicht antwortet, wird übergangen – dann machen es die Kolleg:innen einfach selbst. Zu viel auf einmal? Lege Anfragen als To-do aufs Board.</p>
+      </div>
+
+      <div class="card-box lb-box">
+        <div class="lb-head"><b><i data-icon="trophy"></i> Top 5 heute zu schlagen</b></div>
+        <ol class="lb" id="startLB"></ol>
+      </div>
+      <p class="fineprint">Prototyp – Inhalte sind Entwürfe und werden fachlich geprüft. Keine Datenübertragung: Bestenliste nur auf diesem Gerät.</p>
+    </div>
+    <div class="sticky-footer">
+      <button class="btn" type="button" id="startBtn">Schicht beginnen</button>
+    </div>
+  </section>
+
+  <!-- ===== SPIEL ===== -->
+  <section class="screen screen-game" id="screen-game" aria-label="Spiel">
+    <div class="wall" aria-hidden="true"></div>
+    <div class="flow-bg" aria-hidden="true"></div>
+    <div class="hud">
+      <div class="hud-left">
+        <div class="timer-pill" id="timerPill" role="timer" aria-label="Restzeit"><i data-icon="clock"></i><span id="timeVal">90</span><small>s</small></div>
+      </div>
+      <div class="hud-mid">
+        <div class="combo" id="combo" aria-label="Multiplikator">×1</div>
+        <div class="streak" id="streak" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="flow-badge" id="flowBadge" aria-hidden="true"><i data-icon="scale"></i> BALANCE ×2</div>
+      </div>
+      <div class="hud-right">
+        <div class="score-box"><div class="score" id="score" aria-label="Punkte">0</div><div class="best" id="best"></div></div>
+        <button class="icon-btn" type="button" data-mute aria-label="Ton aus"><i data-icon="volume"></i></button>
+      </div>
+    </div>
+    <div class="timerbar" id="timerBar" aria-hidden="true"><div id="timerFill"></div></div>
+
+    <div class="meters" id="meters">
+      <div class="meter m-c" id="meterC">
+        <div class="m-head"><span><i data-icon="shield"></i> Compliance</span><b id="cVal">60</b></div>
+        <div class="m-bar"><div class="m-lag"></div><div class="m-fill"></div><i class="m-mark"></i></div>
+      </div>
+      <div class="scale" id="scale" aria-hidden="true"><i data-icon="scale"></i></div>
+      <div class="meter m-p" id="meterP">
+        <div class="m-head"><span><i data-icon="trend"></i> Produktivität</span><b id="pVal">60</b></div>
+        <div class="m-bar"><div class="m-lag"></div><div class="m-fill"></div><i class="m-mark"></i></div>
+      </div>
+    </div>
+
+
+    <div class="desktop" id="desktop">
+      <div class="desk-icons">
+        <button class="app-ico chat" type="button" data-app="chat"><span class="app-tile"><i data-icon="chat"></i><em class="badge" data-badge="chat"></em></span><span>Chat</span></button>
+        <button class="app-ico mail" type="button" data-app="mail"><span class="app-tile"><i data-icon="mail"></i><em class="badge" data-badge="mail"></em></span><span>E-Mail</span></button>
+        <button class="app-ico board" type="button" data-app="board"><span class="app-tile"><i data-icon="board"></i><em class="badge" data-badge="board"></em></span><span>Board</span></button>
+        <button class="app-ico phone" type="button" data-app="phone"><span class="app-tile"><i data-icon="phone"></i><em class="badge" data-badge="phone"></em></span><span>Telefon</span></button>
+      </div>
+      <div class="desk-hint" id="deskHint" aria-hidden="true"></div>
+      <section class="win chat" id="win-chat" data-win="chat" aria-label="Chat" hidden>
+        <header class="win-bar">
+          <button class="win-btn win-back" type="button" data-back="chat" aria-label="Zurück zur Übersicht"><i data-icon="arrowLeft"></i></button>
+          <i data-icon="chat"></i><b class="win-title">Chat</b>
+          <button class="win-btn" type="button" data-close="chat" aria-label="Chat schließen"><i data-icon="close"></i></button>
+        </header>
+        <div class="win-body"><div class="win-list" data-empty="Alles erledigt – keine offenen Nachrichten."></div><div class="win-detail"></div></div>
+      </section>
+      <section class="win mail" id="win-mail" data-win="mail" aria-label="E-Mail" hidden>
+        <header class="win-bar">
+          <button class="win-btn win-back" type="button" data-back="mail" aria-label="Zurück zur Übersicht"><i data-icon="arrowLeft"></i></button>
+          <i data-icon="mail"></i><b class="win-title">E-Mail</b>
+          <button class="win-btn" type="button" data-close="mail" aria-label="E-Mail schließen"><i data-icon="close"></i></button>
+        </header>
+        <div class="win-body"><div class="win-list" data-empty="Alles erledigt – keine offenen Nachrichten."></div><div class="win-detail"></div></div>
+      </section>
+      <section class="win board" id="win-board" data-win="board" aria-label="Aufgaben-Board" hidden>
+        <header class="win-bar">
+          <button class="win-btn win-back" type="button" data-back="board" aria-label="Zurück zur Übersicht"><i data-icon="arrowLeft"></i></button>
+          <i data-icon="board"></i><b class="win-title">Aufgaben-Board</b>
+          <button class="win-btn" type="button" data-close="board" aria-label="Board schließen"><i data-icon="close"></i></button>
+        </header>
+        <div class="win-body">
+          <div class="win-list board-cols">
+            <div class="col"><h4>Neu</h4><div class="col-items" id="boardNew" data-empty="Keine neuen Tickets."></div></div>
+            <div class="col"><h4>Zurückgestellt <span id="boardCount">0/3</span></h4><div class="col-items" id="boardTodo" data-empty="Hierhin legst du Anfragen mit „Später“."></div></div>
+            <div class="col"><h4>Erledigt</h4><div class="col-items" id="boardDone" data-empty="Noch nichts erledigt."></div></div>
+          </div>
+          <div class="win-detail"></div>
+        </div>
+      </section>
+      <div class="toasts" id="toasts"></div>
+      <div class="ticker-slot"><div class="ticker" id="ticker" aria-hidden="true"></div></div>
+    </div>
+    <nav class="dock" id="dock" aria-label="Programme">
+      <button class="dock-app chat" type="button" data-app="chat"><span class="app-tile"><i data-icon="chat"></i><em class="badge" data-badge="chat"></em></span><span>Chat</span></button>
+      <button class="dock-app mail" type="button" data-app="mail"><span class="app-tile"><i data-icon="mail"></i><em class="badge" data-badge="mail"></em></span><span>E-Mail</span></button>
+        <button class="dock-app board" type="button" data-app="board"><span class="app-tile"><i data-icon="board"></i><em class="badge" data-badge="board"></em></span><span>Board</span></button>
+        <button class="dock-app phone" type="button" data-app="phone"><span class="app-tile"><i data-icon="phone"></i><em class="badge" data-badge="phone"></em></span><span>Telefon</span></button>
+      <span class="dock-clock" aria-label="Uhrzeit im Büro"><b id="dayClock">09:00</b><small>Uhr</small></span>
+    </nav>
+  </section>
+
+  <!-- ===== ENDE ===== -->
+  <section class="screen screen-end" id="screen-end" aria-labelledby="t-end">
+    <div class="end-scroll" id="endScroll"></div>
+    <div class="sticky-footer end-actions two">
+      <button class="btn" type="button" id="againBtn">Nochmal</button>
+      <button class="btn ghost" type="button" id="homeBtn">Start</button>
+    </div>
+  </section>
+
+  <div class="vignette" id="vignette" aria-hidden="true"></div>
+  <div class="vignette crit" id="critVignette" aria-hidden="true"></div>
+  <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+  <div class="overlay-layer" id="overlay"></div>
+  <div class="sr-only" id="live" aria-live="polite"></div>
+</div>
+<noscript>Bitte JavaScript aktivieren, um das Spiel zu starten.</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

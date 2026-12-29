@@ -25,6 +25,12 @@ Läuft im Browser auf Handy, Tablet und Desktop. Keine Installation, keine Anmel
 ## Neuauflage: Hilfe oder Haftung? PRO (Phase 2)
 [Spielen](hoh-pro/) · Quellcode (Vite + TypeScript + GSAP): [`games/hilfe-oder-haftung/`](games/hilfe-oder-haftung/) – Build mit `npm run build` landet in `hoh-pro/`. Kartendaten zum Redigieren: [`cards.json`](games/hilfe-oder-haftung/src/data/cards.json).
 
+## Neuauflage: KI-Beauftragte:r für 90 Sekunden PRO
+[Spielen](kib-pro/) · Quellcode (Vite + TypeScript + GSAP): [`games/ki-beauftragte/`](games/ki-beauftragte/) – Build mit `npm run build` landet in `kib-pro/`. Anfragen zum Redigieren: [`requests.json`](games/ki-beauftragte/src/data/requests.json).
+
+## KI-Beauftragte:r für 90 Sekunden – Desktop-Variante
+[Spielen](kib-desktop/) · Gleiche Inhalte, andere Mechanik: virtueller Arbeitsplatz mit Chat, E-Mail und Anrufen, mehrere Anfragen gleichzeitig. Quellcode: [`games/ki-beauftragte-desktop/`](games/ki-beauftragte-desktop/) – Build mit `npm run build` landet in `kib-desktop/`.
+
 ## Hinweise
 - **Prototyp-Stand:** Alle Inhalte, insbesondere rechtliche Angaben (EU AI Act, DSGVO, Bußgelder), sind Entwürfe und müssen von Compliance/Legal geprüft werden.
 - Fiktive Firma „Musterfirma GmbH“, fiktive Personen und Behörden.

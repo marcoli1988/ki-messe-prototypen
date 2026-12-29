@@ -1,3 +1,4 @@
+import { fit } from '../fx/fit.ts';
 /*
  * Rundensteuerung (UI-Zustandsmaschine) – verbindet GameSession (Logik) mit Karten-DOM, Physik, FX und Audio.
  *
@@ -537,7 +538,8 @@ export class GameController {
     this.overlay.append(fb);
     this.feedbackEl = fb;
     // Figur auf die Oberkante der Erklärbox setzen, sonst verdeckt die Box ihr Gesicht
-    this.mascot.lift(Math.max(0, fb.offsetHeight - parseFloat(getComputedStyle(this.mascot.el).bottom) - 10));
+    // Querformat: die Erklärung steht neben der Karte, die Figur bleibt unten
+    this.mascot.lift(fit.land ? 0 : Math.max(0, fb.offsetHeight - parseFloat(getComputedStyle(this.mascot.el).bottom) - 10));
     fb.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.dismissFeedback(); });
     el.addEventListener('pointerdown', () => this.dismissFeedback());
     gsap.fromTo(fb, { yPercent: 105 }, { yPercent: 0, duration: dur(0.34), delay: 0.2, ease: 'power3.out' });

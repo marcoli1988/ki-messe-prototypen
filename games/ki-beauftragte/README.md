@@ -79,3 +79,7 @@ art/          build-art.py, Rohbilder und Prompts
 - Fachliche Prüfung aller Anfragen und Erklärungen (Compliance/Legal).
 - Balancing und Ränge beruhen auf einer Simulation mit angenommenen Spielertypen; nach echten Runden nachjustieren.
 - Test auf echten Touch-Geräten.
+
+## Anpassung an Bildschirmgröße und Seitenverhältnis
+
+`src/fx/fit.ts` wählt je nach Seitenverhältnis eine Hochformat- (400 × 640) oder Querformat-Grundfläche (760 × 420) und skaliert die ganze Oberfläche (`.fit`, `transform: scale`) so, dass sie den Bildschirm ohne Scrollen füllt. CSS reagiert auf die Klassen `port`/`land`, `h-700`/`h-800` (niedriges Hochformat) und `short` (niedriges Querformat) am `<html>` statt auf Media Queries; Längen in `vh`/`vw` stehen als `calc(var(--vh) * n)`. Start und Spiel passen immer auf einen Blick, nur die Auswertung scrollt.

@@ -1,3 +1,4 @@
+import { fit } from '../fx/fit.ts';
 /*
  * Spielsteuerung: verbindet die Logik (game/shift.ts) mit Oberfläche, Effekten und Ton.
  * Phasen: countdown → intro (Anfrage erscheint) → open (Entscheidung) → feedback (Uhr läuft) / paused (Erklärung, Ereignis: Uhr steht) → … → ending
@@ -549,7 +550,8 @@ export class GameController {
     this.sheetOpenedAt = performance.now();
     this.phase = 'paused';
     this.timerPill.classList.add('paused');
-    this.mascot.lift(Math.max(0, fb.offsetHeight - parseFloat(getComputedStyle(this.mascot.el).bottom) - 10));
+    // Querformat: die Erklärung steht neben der Karte, die Figur bleibt unten
+    this.mascot.lift(fit.land ? 0 : Math.max(0, fb.offsetHeight - parseFloat(getComputedStyle(this.mascot.el).bottom) - 10));
     fb.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.dismissSheet(); });
     this.view?.root.addEventListener('pointerdown', () => this.dismissSheet());
     gsap.fromTo(fb, { yPercent: 105 }, { yPercent: 0, duration: dur(0.34), delay: 0.2, ease: 'power3.out' });

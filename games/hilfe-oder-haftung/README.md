@@ -161,3 +161,7 @@ Kombinierbar, z. B. `index.html?seed=7&type=trick&fast=1`.
 
 **Sound** (`src/fx/audio.ts` + `src/fx/audio/*`): reine WebAudio-Synthese mit Kompressor/Limiter, Hall und Ducking;
 adaptive Musik (Combo-/Flow-/Spannungs-Schichten, 7 Akkordfolgen, Tonart je Runde); geschichtete SFX mit Zufallsvariation.
+
+## Anpassung an Bildschirmgröße und Seitenverhältnis
+
+`src/fx/fit.ts` wählt je nach Seitenverhältnis eine Hochformat- (400 × 640) oder Querformat-Grundfläche (760 × 420) und skaliert die ganze Oberfläche (`.fit`, `transform: scale`) so, dass sie den Bildschirm ohne Scrollen füllt. CSS reagiert auf die Klassen `port`/`land`, `h-700`/`h-800` (niedriges Hochformat) und `short` (niedriges Querformat) am `<html>` statt auf Media Queries; Längen in `vh`/`vw` stehen als `calc(var(--vh) * n)`. Start und Spiel passen immer auf einen Blick, nur die Auswertung scrollt.

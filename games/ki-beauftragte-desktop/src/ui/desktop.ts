@@ -311,7 +311,7 @@ export class DesktopController {
     if (crit && sec > 0) {
       audio.tick();
       if (!motion.reduced) gsap.fromTo(this.timerPill, { scale: 1.18 }, { scale: 1, duration: 0.3, ease: 'power2.out' });
-      if (sec === 10) banner(this.overlay, 'NOCH 10 SEKUNDEN', { tone: 'rose', small: true, at: 0.2 });
+      if (sec === 10) banner(this.overlay, 'NOCH 10 SEKUNDEN', { tone: 'rose', small: true, at: 0.55 });
     }
   }
 
@@ -373,7 +373,7 @@ export class DesktopController {
     audio.click();
     if (item.kind === 'boss') {
       audio.reveal();
-      banner(this.overlay, 'GESCHÄFTSFÜHRUNG', { sub: 'doppelte Wirkung', tone: 'amber', small: true, at: 0.24, hold: 0.6 });
+      banner(this.overlay, 'GESCHÄFTSFÜHRUNG', { sub: 'doppelte Wirkung', tone: 'amber', small: true, at: 0.55, hold: 0.6 });
     }
     // Symbol im Dock hüpft
     if (!motion.reduced) {
@@ -681,7 +681,7 @@ export class DesktopController {
     v.ring = bar;
     audio.beep(false);
     vibrate([40, 60, 40]);
-    banner(this.overlay, 'ANRUF', { sub: 'Eilt!', tone: 'rose', small: true, at: 0.16, hold: 0.5 });
+    banner(this.overlay, 'ANRUF', { sub: 'Eilt!', tone: 'rose', small: true, at: 0.55, hold: 0.5 });
     if (!motion.reduced) gsap.fromTo(bar, { y: -70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: 'back.out(1.6)' });
     this.paintBadges();
     this.say(`Anruf von ${req.name}, ${req.dept}. Annehmen über das Telefon-Symbol.`);

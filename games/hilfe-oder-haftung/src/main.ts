@@ -1,3 +1,4 @@
+import './fx/fit.ts'; // zuerst: Maßstab und Anordnung setzen
 /*
  * Hilfe oder Haftung? – Lecturio Messe-Spiel (Phase 1)
  * Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden.

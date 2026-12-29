@@ -1,3 +1,4 @@
+import { unit } from '../fx/fit.ts';
 /*
  * Karten-Ziehen mit eigener Feder-Physik:
  *  – Karte folgt dem Finger mit Nachlauf (gedämpfte Feder),
@@ -113,14 +114,14 @@ export class DragController {
     this.holdFired = false;
     this.pointerId = e.pointerId;
     try { this.el.setPointerCapture(e.pointerId); } catch { /* ignorieren */ }
-    this.sx = e.clientX - this.x;
-    this.sy = e.clientY - this.y;
-    this.lastPx = e.clientX; this.lastPy = e.clientY; this.lastT = performance.now();
+    this.sx = unit(e.clientX) - this.x;
+    this.sy = unit(e.clientY) - this.y;
+    this.lastPx = unit(e.clientX); this.lastPy = unit(e.clientY); this.lastT = performance.now();
     this.pvx = this.pvy = 0;
     this.tx = this.x; this.ty = this.y;
     // Greifpunkt: oben gegriffen → Rotation in Zugrichtung, unten → entgegengesetzt
     const r = this.el.getBoundingClientRect();
-    const rel = (e.clientY - r.top) / Math.max(1, r.height);
+    const rel = (unit(e.clientY) - r.top) / Math.max(1, r.height);
     const g = (0.5 - rel) * 2;
     this.grabSign = Math.abs(g) < 0.35 ? (g < 0 ? -0.35 : 0.35) : Math.max(-1, Math.min(1, g));
     this.h.onGrab?.();
@@ -141,11 +142,11 @@ export class DragController {
     if (!this.dragging || e.pointerId !== this.pointerId) return;
     const now = performance.now();
     const dt = Math.max(1, now - this.lastT);
-    this.pvx = this.pvx * 0.6 + ((e.clientX - this.lastPx) / dt) * 0.4;
-    this.pvy = this.pvy * 0.6 + ((e.clientY - this.lastPy) / dt) * 0.4;
-    this.lastPx = e.clientX; this.lastPy = e.clientY; this.lastT = now;
-    const dx = e.clientX - this.sx;
-    const dy = e.clientY - this.sy;
+    this.pvx = this.pvx * 0.6 + ((unit(e.clientX) - this.lastPx) / dt) * 0.4;
+    this.pvy = this.pvy * 0.6 + ((unit(e.clientY) - this.lastPy) / dt) * 0.4;
+    this.lastPx = unit(e.clientX); this.lastPy = unit(e.clientY); this.lastT = now;
+    const dx = unit(e.clientX) - this.sx;
+    const dy = unit(e.clientY) - this.sy;
     if (this.holdTimer !== null && Math.hypot(dx, dy) > 10) this.cancelHold();
     if (this.holdFired) return; // nach dem Aufdecken erst loslassen
     this.tx = dx;

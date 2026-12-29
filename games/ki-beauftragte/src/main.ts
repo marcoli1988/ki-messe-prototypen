@@ -1,3 +1,4 @@
+import './fx/fit.ts'; // zuerst: Maßstab und Anordnung setzen
 /*
  * KI-Beauftragte:r für 90 Sekunden – Lecturio Messe-Spiel (PRO)
  * Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden.

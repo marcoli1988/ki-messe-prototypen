@@ -2,7 +2,7 @@
    Liegt in public/, damit der Build ein klassisches (file://-taugliches) Skript + separates CSS erzeugt.
    Prototyp – Inhalte sind Entwürfe und müssen fachlich (Compliance/Legal) geprüft werden. */
 /* Größe der Guide-Figur im Spiel */
-:root { --mascot: clamp(96px, 15vh, 144px); }
+:root { --mascot: clamp(96px, calc(var(--vh) * 15), 144px); }
 :root {
   /* Alt-Namen, auf die Tokens (tokens.css) abgebildet */
   --green: var(--green-600);
@@ -33,8 +33,10 @@ button { font-family: inherit; color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* Skalierte Spielfläche: Größe und Maßstab setzt src/fx/fit.ts */
+.fit { position: fixed; left: 0; top: 0; width: var(--ew, 100%); height: var(--eh, 100%); transform: scale(var(--fit, 1)); transform-origin: 0 0; }
 .app {
-  position: relative; max-width: 640px; height: 100vh; height: 100dvh; margin: 0 auto;
+  position: relative; max-width: 640px; height: 100%; margin: 0 auto;
   background: var(--bg); overflow: hidden; box-shadow: 0 0 40px rgba(63, 61, 86, .1);
 }
 
@@ -64,7 +66,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .icon-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; font-size: 20px; cursor: pointer; display: grid; place-items: center; }
 .icon-btn:active { background: var(--cream); }
 
-h1 { font-size: clamp(30px, 8vw, 40px); line-height: 1.05; margin: 10px 0 4px; font-weight: 700; letter-spacing: -.8px; }
+h1 { font-size: clamp(30px, calc(var(--vw) * 8), 40px); line-height: 1.05; margin: 10px 0 4px; font-weight: 700; letter-spacing: -.8px; }
 h2 { font-size: 22px; margin: 8px 0; font-weight: 700; }
 .lead { font-size: 16px; color: var(--slate-700); margin: 4px 0 10px; line-height: 1.45; }
 .rule { width: 64px; height: 4px; background: var(--amber-500); border-radius: 2px; margin: 6px 0 8px; }
@@ -90,11 +92,11 @@ h2 { font-size: 22px; margin: 8px 0; font-weight: 700; }
 .try-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 10px 2px 2px; }
 .try-head b { font-size: 15px; }
 .try-head span { font-size: 12px; font-weight: 700; color: var(--muted); }
-.try-stage { position: relative; height: clamp(200px, 38vh, 340px); perspective: 800px; }
+.try-stage { position: relative; height: clamp(200px, calc(var(--vh) * 38), 340px); perspective: 800px; }
 .try-stage .card { inset: 8px 6px 8px 96px; border-radius: 20px; padding: 8px; }
 .try-stage .card .illu { min-height: 60px; }
 .try-stage .card-head { margin: 8px 4px 4px; }
-.try-stage .card-text { font-size: clamp(15px, 1.2vh + 7px, 18px); line-height: 1.3; margin: 0 4px; }
+.try-stage .card-text { font-size: clamp(15px, calc(var(--vh) * 1.2) + 7px, 18px); line-height: 1.3; margin: 0 4px; }
 .try-stage .card-hint { margin-top: 4px; }
 .try-stage .stamp { font-size: 17px; top: 14px; padding: 3px 9px; border-width: 3px; }
 .try-guide { position: absolute; left: -10px; bottom: 4px; width: 116px; height: 116px; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 8px rgba(63,61,86,.2)); }
@@ -236,8 +238,8 @@ h2 { font-size: 22px; margin: 8px 0; font-weight: 700; }
 .mascot-end { position: relative; width: 104px; height: 104px; margin: 0 auto 4px; border-radius: 50%; background: var(--blue-100); overflow: hidden; }
 .mascot-end img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .badge { align-self: flex-start; background: var(--amber-100); color: #8a5d00; font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 99px; margin: 0 6px 8px; }
-.card-text { font-size: clamp(16px, 1.6vh + 9px, 21px); font-weight: 600; line-height: 1.35; margin: 0 6px; flex: 0 0 auto; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
-.risk-mode .card-text { font-size: clamp(14px, 1.3vh + 8px, 18px); }
+.card-text { font-size: clamp(16px, calc(var(--vh) * 1.6) + 9px, 21px); font-weight: 600; line-height: 1.35; margin: 0 6px; flex: 0 0 auto; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+.risk-mode .card-text { font-size: clamp(14px, calc(var(--vh) * 1.3) + 8px, 18px); }
 .risk-mode .card { padding: 8px; }
 .risk-mode .card-head { margin: 8px 4px 6px; }
 .risk-mode .card-chap { display: none; }
@@ -460,7 +462,7 @@ canvas.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-eve
 .screen-end { background: var(--bg); }
 .end-head { text-align: center; margin-top: 4px; }
 .end-head h2 { font-size: 20px; margin: 4px 0 0; }
-.bigscore { font-size: clamp(56px, 16vw, 76px); font-weight: 700; color: var(--green); line-height: 1; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.bigscore { font-size: clamp(56px, calc(var(--vw) * 16), 76px); font-weight: 700; color: var(--green); line-height: 1; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
 .record { display: inline-block; margin-top: 8px; background: var(--orange); color: var(--ink); font-weight: 700; padding: 6px 14px; border-radius: 99px; opacity: 0; transform: scale(.4); }
 .best-line { font-size: 13px; color: var(--muted); margin-top: 4px; }
 .rank { display: flex; width: fit-content; flex-direction: column; align-items: center; margin: 8px auto 0; padding: 8px 20px 9px; border-radius: 16px; background: var(--slate-900); color: #fff; }
@@ -473,7 +475,7 @@ canvas.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-eve
 .tile { background: var(--surface); box-shadow: var(--shadow-1); border-radius: 14px; padding: 10px 6px; text-align: center; opacity: 0; transform: translateY(10px); }
 .tile b { display: block; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tile span { font-size: 12px; color: var(--muted); font-weight: 700; line-height: 1.2; display: block; }
-@media (max-width: 380px) { .tiles { gap: 6px; } .tile { padding: 8px 2px; } .tile b { font-size: 19px; } .tile span { font-size: 11.5px; } }
+
 .hook { display: flex; gap: 12px; align-items: flex-start; background: var(--amber-100); border-radius: 16px; padding: 12px 14px; margin: 8px 0; }
 .hook-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--amber-500); color: var(--ink); flex: 0 0 auto; }
 .hook-ico .ico { width: 20px; height: 20px; }
@@ -509,26 +511,24 @@ details summary { cursor: pointer; font-weight: 700; padding: 4px 0; min-height:
 .end-actions { display: grid; grid-template-columns: 1.25fr 1.15fr auto; gap: 8px; }
 .end-actions .btn { font-size: 14px; line-height: 1.15; padding: 10px 6px; min-height: 54px; }
 .end-actions .btn:first-child { font-size: 18px; }
-@media (max-width: 360px) { .end-actions { grid-template-columns: 1fr 1fr; } .end-actions .btn:first-child { grid-column: 1 / -1; } }
+
 
 /* Niedrige Höhen (z. B. 800×600, Querformat) */
-@media (max-height: 700px) {
-  .try-stage { height: 150px; }
-  .try-stage .card .illu { display: none; }
-  .try-stage .card { justify-content: center; }
-  .try-msg { min-height: 0; }
-  :root { --mascot: 88px; }
-  #screen-game > .mascot-game { bottom: 110px; }
-  .illu { min-height: 56px; }
-  h1 { margin-top: 4px; }
-  .lead { font-size: 15px; }
-  .card-hint { display: none; }
-}
-@media (max-height: 560px) {
-  .joker { min-height: 38px; padding: 4px 12px; }
-  .ans { min-height: 48px; }
-  .ticker-slot { display: none; }
-}
+/* war: @media (max-height: 700px) */
+html.h-700 .try-stage { height: 150px; }
+html.h-700 .try-stage .card .illu { display: none; }
+html.h-700 .try-stage .card { justify-content: center; }
+html.h-700 .try-msg { min-height: 0; }
+html.h-700 { --mascot: 88px; }
+html.h-700 #screen-game > .mascot-game { bottom: 110px; }
+html.h-700 .illu { min-height: 56px; }
+html.h-700 h1 { margin-top: 4px; }
+html.h-700 .lead { font-size: 15px; }
+html.h-700 .card-hint { display: none; }
+/* war: @media (max-height: 560px) */
+html.land .joker { min-height: 38px; padding: 4px 12px; }
+html.land .ans { min-height: 48px; }
+html.land .ticker-slot { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .flow-bg { animation: none; }
@@ -538,19 +538,7 @@ details summary { cursor: pointer; font-weight: 700; padding: 4px 0; min-height:
 .record[hidden] { display: none; }
 
 /* Tablet im Hochformat (Messe-Aufsteller): größere Karte, größere Übungskarte */
-@media (min-width: 600px) and (min-height: 900px) {
-  .stack { width: min(82%, 470px); max-height: 640px; }
-  .risk-mode .stack { width: min(56%, 360px); }
-  .card-text { font-size: 26px; }
-  .risk-mode .card-text { font-size: 20px; }
-  .try-stage { height: 300px; }
-  .try-stage .card-text { font-size: 19px; }
-  .try-stage .card, .try-done { left: 130px; }
-  .try-guide { width: 132px; height: 132px; }
-  .try-msg { font-size: 16px; }
-  .sheet p { font-size: 18px; }
-  .dir-left, .dir-right { width: 92px; font-size: 13.5px; }
-}
+
 
 /* Zweizeilige Buttons (Moduswechsel auf dem Endscreen) */
 .btn.two-line { flex-direction: column; gap: 1px; }
@@ -559,3 +547,82 @@ details summary { cursor: pointer; font-weight: 700; padding: 4px 0; min-height:
 .end-actions .btn.ghost { padding: 10px 12px; }
 /* Messe-Betrieb (?kiosk=1): keine Links aus dem Spiel heraus */
 .kiosk .ext { display: none; }
+
+
+/* ====================================================================
+   Anpassung an Bildschirmgröße und Seitenverhältnis (siehe src/fx/fit.ts)
+   Start und Spiel passen immer ganz auf den Bildschirm – ohne Scrollen.
+   ==================================================================== */
+/* ---------- Start: füllt die Höhe, die Übungskarte nimmt den Rest ---------- */
+.start-scroll { overflow: hidden; }
+.try { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.try-stage, html.h-700 .try-stage { flex: 1 1 auto; height: auto; min-height: 140px; max-height: 360px; }
+.try-msg { flex: 0 0 auto; }
+.lb-box { flex: 0 0 auto; }
+.lb-box .lb li { padding: 5px 10px; font-size: 14.5px; }
+html.h-800 .lb-box .lb li:nth-child(n+4), html.land .lb-box .lb li:nth-child(n+4) { display: none; }
+html.h-700 .fineprint { font-size: 11px; margin-top: 2px; }
+html.h-700 .lb-box { padding: 8px 12px; margin: 4px 0; }
+
+/* ---------- Querformat ---------- */
+html.land .app { max-width: 1040px; }
+html.land .screen { padding-left: 22px; padding-right: 22px; }
+html.land { --mascot: 92px; }
+html.land .topbar { min-height: 40px; }
+/* Start: links Titel und Bestenliste, rechts die Übungskarte */
+html.land .start-scroll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; column-gap: 28px; padding-bottom: 0; }
+html.land .start-scroll > .tag { grid-area: 1 / 1; justify-self: start; }
+html.land .start-scroll > h1 { grid-area: 2 / 1; font-size: 34px; margin: 6px 0 2px; }
+html.land .start-scroll > .lead { grid-area: 3 / 1; font-size: 15px; margin: 2px 0 6px; }
+html.land .start-scroll > .lb-box { grid-area: 4 / 1; align-self: start; margin: 4px 0; padding: 8px 12px; }
+html.land .start-scroll > .fineprint { grid-area: 5 / 1; font-size: 11px; margin: 0; }
+html.land .start-scroll > .try { grid-area: 1 / 2 / 6 / 3; margin: 0; }
+html.land .try-stage { max-height: none; }
+html.land .try-msg { min-height: 0; }
+html.land .sticky-footer { padding-top: 8px; }
+html.land .screen-start .btn { min-height: 48px; padding: 10px 20px; }
+
+/* Spiel: Karte in der Mitte, Antworten links und rechts daneben */
+html.land .screen-game.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1.25fr) auto minmax(0, .75fr); column-gap: 18px; }
+html.land .hud, html.land .timerbar { grid-column: 1 / -1; }
+html.land .stage { grid-area: 3 / 2 / 6 / 3; margin: 2px 0 0; }
+html.land .stack { inset: 4px 0 6px; width: 100%; max-height: none; }
+html.land .risk-mode .stack { inset: 46px 0 54px; width: min(62%, 240px); }
+html.land .controls, html.land .answers { display: contents; }
+html.land .risk-mode .ans { display: none; }
+html.land .ans { grid-row: 4; align-self: center; width: 100%; max-width: 230px; min-height: 104px; flex-direction: column; gap: 6px; font-size: 20px; }
+html.land #btnNo { grid-column: 1; justify-self: end; }
+html.land #btnYes { grid-column: 3; justify-self: start; }
+html.land .joker { grid-area: 5 / 3; align-self: end; justify-self: start; max-width: 100%; font-size: 13px; }
+html.land .ticker-slot { display: flex; grid-area: 3 / 3; height: auto; min-height: 0; align-items: flex-end; justify-content: flex-start; padding-bottom: 8px; overflow: hidden; }
+html.land .ticker, html.land .ticker.beside { max-width: 230px; font-size: 12.5px; line-height: 1.25; }
+html.land #screen-game > .mascot-game { left: 14px; bottom: 0; }
+/* Erklärung nach einem Fehler: rechts neben der Karte statt darüber */
+html.land .sheet { left: auto; right: 14px; top: 78px; bottom: 12px; width: calc(50% - 180px - 32px); min-height: 0; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: center; }
+html.land .sheet b { font-size: 16px; }
+html.land .sheet p { font-size: 14.5px; line-height: 1.35; }
+html.land .card-hint { display: none; }
+html.land .illu { min-height: 48px; }
+html.land .card-text { font-size: 16.5px; }
+html.land .ans, html.land .joker, html.land .ticker-slot { position: relative; z-index: 1; }
+html.land .stack { inset: 4px 0 20px; }
+html.land .joker { font-size: 12px; padding: 4px 10px; gap: 4px; white-space: nowrap; }
+html.land .ticker, html.land .ticker.beside { font-size: 12px; padding: 6px 9px; }
+html.land .ticker .ico, html.land .joker .ico { display: none; }
+/* Auswertung im Querformat: links Punkte und Rang (bleibt stehen), rechts die Details zum Scrollen */
+html.land .end-scroll { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); grid-auto-rows: max-content; grid-auto-flow: row dense; column-gap: 28px; align-content: start; overflow-x: hidden; }
+html.land .end-scroll > * { grid-column: 2; min-width: 0; }
+html.land .end-scroll > .topbar { grid-column: 1; grid-row: 1; position: sticky; top: 0; z-index: 2; min-height: 34px; }
+html.land .end-scroll > .end-head { grid-column: 1; grid-row: 2 / span 14; position: sticky; top: 34px; align-self: start; margin-top: 0; }
+html.land .mascot-end { width: 72px; height: 72px; }
+html.land .bigscore { font-size: 54px; margin-top: 2px; }
+html.land .end-head h2 { font-size: 18px; margin-top: 0; }
+html.land .rank { margin-top: 6px; padding: 6px 18px 7px; }
+html.land .rank-prog { margin-top: 8px; }
+html.land .tiles { margin-top: 0; }
+html.land .end-actions { grid-template-columns: 1.25fr 1.15fr auto; max-width: 560px; margin: 0 auto; width: 100%; }
+html.land .end-actions .btn { min-height: 46px; padding: 6px; }
+/* Auswertung: Kästen dürfen in der Scroll-Spalte nicht zusammengedrückt werden */
+.end-scroll > * { flex-shrink: 0; min-height: min-content; }
+html.land .mascot-end { width: 54px; height: 54px; }
+html.land .bigscore { font-size: 48px; }
